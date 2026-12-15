@@ -1,0 +1,272 @@
+# Arma Blender (-=S=- 5.3) para el iPhone de Jairo en una Mac de GitHub (Xcode 27).
+#
+# - Baja el código de -=S=- en una versión fija, le pone los cambios de `cambios/` y
+#   `parches/`, compila sin firmar y empaqueta un .ipa para instalar con siboot.
+# - La primera vez tarda horas: si se acaba el tiempo, guarda lo ya compilado (ccache)
+#   y lanza otra vuelta sola, que sigue desde donde quedó.
+name: Armar Blender para iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      intento:
+        description: "Vuelta número (lo pone solo cuando sigue una compilación larga)"
+        default: "1"
+  push:
+    branches: [main]
+    paths:
+      - "cambios/**"
+      - "parches/**"
+      - "herramientas/**"
+      - ".github/workflows/armar.yml"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: armar-blender-iphone
+  cancel-in-progress: false
+
+env:
+  S_REPO: https://github.com/arshlevon/-S-.git
+  S_COMMIT: 3bd739d73a3421b5face93500c25588b6ea99289
+  LIB_IOS_URL: https://github.com/arshlevon/-S-/releases/download/beta-1.04/lib-ios_arm64.tar.xz
+  LIB_IOS_SHA256: e4abcbf57a8d096e603db3e9b8eb142579297ba86352f3e3aa923ddc0b904e53
+  MAX_VUELTAS: "6"
+  CPU_IPHONE: apple-a15
+
+jobs:
+  armar:
+    runs-on: xcode-27
+    timeout-minutes: 358
+    env:
+      RAIZ: ${{ github.workspace }}/t
+      SRC: ${{ github.workspace }}/t/s
+      BUILD: ${{ github.workspace }}/t/build_ios
+      CCACHE_DIR: ${{ github.workspace }}/t/ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}/t
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      CCACHE_COMPRESSLEVEL: "3"
+      CCACHE_MAXSIZE: 6G
+      CCACHE_SLOPPINESS: clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime,ivfsoverlay,pch_defines,modules,system_headers,time_macros
+      GIT_LFS_SKIP_SMUDGE: "1"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - name: Hora de inicio
+        run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Bajar este proyecto
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Máquina, disco y Xcode
+        run: |
+          set -x
+          sw_vers || true
+          sysctl -n hw.ncpu hw.memsize
+          df -h /
+          ls -d /Applications/Xcode* || true
+          XC="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Hacer espacio si falta
+        run: |
+          libre_gb=$(df -g / | awk 'NR==2 {print $4}')
+          echo "Libre: ${libre_gb} GB"
+          if [ "$libre_gb" -lt 90 ]; then
+            actual="$(xcode-select -p | sed 's|/Contents/Developer||')"
+            for x in /Applications/Xcode*.app; do
+              [ "$x" = "$actual" ] || sudo rm -rf "$x" &
+            done
+            sudo rm -rf ~/Library/Android /usr/local/share/dotnet ~/.dotnet ~/.ghcup /usr/local/lib/node_modules &
+            wait
+            xcrun simctl delete all || true
+          fi
+          df -h /
+
+      - name: Herramientas de Metal
+        run: |
+          xcodebuild -downloadComponent MetalToolchain || echo "::warning::No se pudo bajar MetalToolchain"
+          metal_tc="$(xcodebuild -showComponent MetalToolchain 2>/dev/null | awk -F': ' '/Toolchain Identifier/ { print $2 }')"
+          if [ -n "$metal_tc" ]; then
+            echo "TOOLCHAINS=$metal_tc" >> "$GITHUB_ENV"
+            TOOLCHAINS="$metal_tc" xcrun --sdk iphoneos metal -v || true
+          fi
+
+      - name: Programas (ccache, cmake, gtimeout)
+        run: |
+          brew install ccache coreutils cmake || brew upgrade cmake || true
+          cmake --version
+          ccache --version | head -1
+          mkdir -p "$RAIZ/bin"
+          printf '#!/bin/sh\nexec ccache "%s" "$@"\n' "$(xcrun -f clang)" > "$RAIZ/bin/cc-ccache"
+          printf '#!/bin/sh\nexec ccache "%s" "$@"\n' "$(xcrun -f clang++)" > "$RAIZ/bin/cxx-ccache"
+          chmod +x "$RAIZ/bin/cc-ccache" "$RAIZ/bin/cxx-ccache"
+          cat "$RAIZ/bin/cc-ccache"
+
+      - name: Recuperar lo ya compilado (ccache)
+        uses: actions/cache/restore@v4
+        with:
+          path: t/ccache
+          key: ccache-xc27-a15-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ccache-xc27-a15-
+
+      - name: Bajar el código de -=S=-
+        run: |
+          mkdir -p "$SRC"
+          cd "$SRC"
+          git init -q
+          git remote add origin "$S_REPO"
+          git fetch -q --depth 1 origin "$S_COMMIT"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %cd %s'
+
+      - name: Archivos grandes (LFS) y librerías de Mac
+        run: |
+          cd "$SRC"
+          git lfs install --local
+          python3 build_files/utils/make_update.py --no-blender
+          git -c lfs.url=https://projects.blender.org/blender/blender.git/info/lfs lfs pull || true
+          if ! python3 "$GITHUB_WORKSPACE/repo/herramientas/revisar_lfs.py" "$SRC" --avisar | grep -q "todo bajado"; then
+            git lfs pull origin || true
+          fi
+          python3 "$GITHUB_WORKSPACE/repo/herramientas/revisar_lfs.py" "$SRC"
+          ls lib
+          du -sh lib/macos_arm64
+
+      - name: Librerías de iOS (las de -=S=- beta 1.04)
+        run: |
+          cd "$RAIZ"
+          curl -fL --retry 3 -o lib-ios.tar.xz "$LIB_IOS_URL"
+          echo "$LIB_IOS_SHA256  lib-ios.tar.xz" | shasum -a 256 -c -
+          tar -xJf lib-ios.tar.xz -C "$SRC/lib"
+          rm -f lib-ios.tar.xz
+          ls "$SRC/lib"
+          df -h /
+
+      - name: Poner los cambios para iPhone
+        run: python3 repo/herramientas/aplicar_cambios.py "$SRC"
+
+      - name: Configurar
+        run: |
+          cmake -S "$SRC" -B "$BUILD" -G Xcode \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DAPPLE_IOS_CPU="$CPU_IPHONE" \
+            -DCMAKE_XCODE_ATTRIBUTE_CC="$RAIZ/bin/cc-ccache" \
+            -DCMAKE_XCODE_ATTRIBUTE_CXX="$RAIZ/bin/cxx-ccache" \
+            -DCMAKE_XCODE_ATTRIBUTE_LD="$(xcrun -f clang)" \
+            -DCMAKE_XCODE_ATTRIBUTE_LDPLUSPLUS="$(xcrun -f clang++)" \
+            -DCMAKE_XCODE_ATTRIBUTE_COMPILER_INDEX_STORE_ENABLE=NO \
+            -DCMAKE_XCODE_ATTRIBUTE_CLANG_ENABLE_EXPLICIT_MODULES=NO \
+            -DCMAKE_XCODE_ATTRIBUTE_GCC_GENERATE_DEBUGGING_SYMBOLS=NO \
+            -DCMAKE_XCODE_ATTRIBUTE_DEBUG_INFORMATION_FORMAT=dwarf \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RAIZ/configurar.log" | tail -60
+          test -d "$BUILD/Blender.xcodeproj"
+
+      - name: Compilar (con límite de tiempo)
+        id: compilar
+        run: |
+          set +e
+          ahora=$(date +%s)
+          # Deja ~40 min al final para guardar la caché, empaquetar y publicar.
+          minutos=$(( (INICIO + 352*60 - ahora) / 60 - 40 ))
+          echo "Minutos para compilar: $minutos"
+          ccache -z > /dev/null
+          gtimeout --signal=TERM --kill-after=180 "${minutos}m" \
+            xcodebuild -project "$BUILD/Blender.xcodeproj" -target install -configuration Release \
+              -sdk iphoneos -jobs 3 -parallelizeTargets -quiet \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build > "$RAIZ/compilar.log" 2>&1
+          rc=$?
+          ccache -s
+          grep -E "error:|\*\* BUILD|fatal error" "$RAIZ/compilar.log" | head -150
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ $rc -eq 124 ] || [ $rc -eq 137 ] || [ $rc -eq 143 ]; then
+            echo "estado=tiempo" >> "$GITHUB_OUTPUT"
+            echo "::notice::Se acabó el tiempo de esta vuelta: se guarda lo compilado y sigue otra."
+            exit 0
+          fi
+          if [ $rc -ne 0 ]; then
+            echo "estado=error" >> "$GITHUB_OUTPUT"
+            tail -120 "$RAIZ/compilar.log"
+            exit 1
+          fi
+          echo "estado=listo" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar lo compilado (ccache)
+        if: always() && steps.compilar.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: t/ccache
+          key: ccache-xc27-a15-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Guardar registros
+        if: always()
+        run: |
+          mkdir -p "$RAIZ/registros"
+          for f in configurar.log compilar.log; do
+            [ -f "$RAIZ/$f" ] && gzip -c "$RAIZ/$f" > "$RAIZ/registros/$f.gz" || true
+          done
+          [ -f "$RAIZ/compilar.log" ] && grep -n -E "error:|fatal error|\*\* BUILD" "$RAIZ/compilar.log" | head -400 > "$RAIZ/registros/errores.txt" || true
+          ls -la "$RAIZ/registros"
+
+      - name: Subir registros
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registros-${{ github.run_id }}
+          path: t/registros
+          retention-days: 7
+
+      - name: Empaquetar el .ipa
+        id: ipa
+        if: steps.compilar.outputs.estado == 'listo'
+        run: |
+          APP="$BUILD/bin/Release/Blender.app"
+          test -f "$APP/Info.plist"
+          python3 repo/herramientas/revisar_app.py "$APP"
+          zsh "$SRC/release/ios/tools/package_ipa.sh" "$APP" "$RAIZ/Blender-iPhone.ipa"
+          sha=$(shasum -a 256 "$RAIZ/Blender-iPhone.ipa" | cut -d' ' -f1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          unzip -tq "$RAIZ/Blender-iPhone.ipa"
+          ls -la "$RAIZ/Blender-iPhone.ipa"
+
+      - name: Publicar el .ipa
+        if: steps.compilar.outputs.estado == 'listo'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.ipa.outputs.sha256 }}
+        run: |
+          cd repo
+          etiqueta=ultima
+          if gh release view "$etiqueta" >/dev/null 2>&1; then
+            gh release delete "$etiqueta" --yes --cleanup-tag
+          fi
+          printf 'Blender para iPhone (de -=S=- 5.3), armado desde %s.\n\nSHA-256: %s\n\nInstalar con siboot: "Custom .ipa" o desde este enlace.\n' \
+            "${GITHUB_SHA:0:12}" "$SHA" > "$RAIZ/notas.md"
+          gh release create "$etiqueta" "$RAIZ/Blender-iPhone.ipa" \
+            --target "$GITHUB_SHA" --title "Blender para iPhone (última)" \
+            --notes-file "$RAIZ/notas.md" --prerelease
+
+      - name: Seguir en otra vuelta
+        if: steps.compilar.outputs.estado == 'tiempo'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n="${{ github.event.inputs.intento || '1' }}"
+          if [ "$n" -ge "$MAX_VUELTAS" ]; then
+            echo "::error::Se llegó al máximo de vueltas ($MAX_VUELTAS)."
+            exit 1
+          fi
+          cd repo
+          gh workflow run armar.yml --ref "${GITHUB_REF_NAME}" -f intento=$((n + 1))
+          echo "Lanzada la vuelta $((n + 1))."
