@@ -33,6 +33,9 @@
 
 #import "SKButton.h"
 
+#include "BLT_lang.hh"
+#include "BLT_translation.hh"
+
 #if !__has_feature(objc_arc)
 #  error "sharit_jairo.mm must be compiled with -fobjc-arc"
 #endif
@@ -41,6 +44,359 @@
 extern "C" void GHOST_iosPerfWake();
 extern "C" void GHOST_jairoTurnoSegundoPlano(void);
 extern "C" void GHOST_jairoAplicarEscala(void);
+
+/* -------------------------------------------------------------------- */
+/** \name Español: las palabras propias de -=S=-
+ *
+ * Los botones, menús, avisos y ayudas del kit de -=S=- tienen sus textos en inglés. Con la
+ * interfaz de Blender en español, el kit los muestra con esta lista (`SKLocalized`, `SKTheme.m`):
+ * los términos del catálogo de Blender (los mismos de sus paneles) y los propios de -=S=-. Solo
+ * se cambian los textos exactos de la lista: los nombres de tus objetos y archivos se quedan.
+ * \{ */
+
+/* Kit (`SKTheme.m`). */
+extern "C" NSString *_Nonnull (*_Nullable SKLocalizeHook)(NSString *_Nonnull text);
+
+static NSDictionary<NSString *, NSString *> *jairo_palabras()
+{
+  static NSDictionary<NSString *, NSString *> *palabras = nil;
+  if (palabras == nil) {
+    palabras = @{
+      @"2D Animation" : @"Animación 2D",
+      @"Active Point" : @"Punto activo",
+      @"Active stop color" : @"Color de la parada activa",
+      @"Active stop position" : @"Posición de la parada activa",
+      @"Add" : @"Agregar",
+      @"Add Color" : @"Agregar color",
+      @"Add Driver" : @"Agregar controlador",
+      @"Add Preset..." : @"Agregar preajuste…",
+      @"Add-on Tabs" : @"Pestañas de complementos",
+      @"Add-ons" : @"Complementos",
+      @"Adjust Last Operation" : @"Ajustar última operación",
+      @"All Types" : @"Todos los tipos",
+      @"Allow Online Access" : @"Permitir acceso en línea",
+      @"Always Visible" : @"Siempre visible",
+      @"Amount in US dollars" : @"Monto en dólares",
+      @"Animation" : @"Animación",
+      @"Any Editor" : @"Cualquier editor",
+      @"Apply" : @"Aplicar",
+      @"Apply Preset" : @"Aplicar preajuste",
+      @"Apply as Shape Key" : @"Aplicar como forma clave",
+      @"Asset Shelf" : @"Banco de recursos",
+      @"Asset shelf" : @"Banco de recursos",
+      @"Auto Clamped" : @"Automática limitada",
+      @"Auto-Save Preferences" : @"Auto-guardar preferencias",
+      @"Available" : @"Disponibles",
+      @"Battery level not supported" : @"Nivel de batería no disponible",
+      @"Battery: " : @"Batería: ",
+      @"Blender's Asset Shelf" : @"Banco de recursos de Blender",
+      @"Blender's Own" : @"El de Blender",
+      @"Blender's Sidebar" : @"Barra lateral de Blender",
+      @"Blender's Toolbar" : @"Barra de herramientas de Blender",
+      @"Blocked" : @"Bloqueada",
+      @"Built-in" : @"Integrado",
+      @"Cancel" : @"Cancelar",
+      @"Catalogs" : @"Catálogos",
+      @"Choose File" : @"Elegir archivo",
+      @"Choose Folder" : @"Elegir carpeta",
+      @"Choose a Template" : @"Elegir una plantilla",
+      @"Choose a file" : @"Elegir un archivo",
+      @"Choose a folder" : @"Elegir una carpeta",
+      @"Choose an amount to give to this app's development." : @"Elige un monto para apoyar el desarrollo de esta app.",
+      @"Clear Keyframe" : @"Limpiar clave",
+      @"Clear Keyframes" : @"Limpiar claves",
+      @"Clear Theme" : @"Quitar tema",
+      @"Collapsed" : @"Contraído",
+      @"Color Ramp" : @"Rampa de color",
+      @"Compositing" : @"Componer",
+      @"Confirm" : @"Confirmar",
+      @"Connected: " : @"Conectado: ",
+      @"Constraint Name" : @"Nombre de la restricción",
+      @"Constraint Options" : @"Opciones de la restricción",
+      @"Continue Offline" : @"Continuar sin conexión",
+      @"Copies the object being sculpted" : @"Copia el objeto que estás esculpiendo",
+      @"Copy All to Selected" : @"Copiar a seleccionados (todo)",
+      @"Copy Data Path" : @"Copiar ruta de datos de la propiedad",
+      @"Copy Full Data Path" : @"Copiar ruta de datos completa",
+      @"Copy to Selected" : @"Copiar a seleccionados",
+      @"Cornice Molding" : @"Moldura de cornisa",
+      @"Crown Molding" : @"Moldura de coronamiento",
+      @"Custom Profile" : @"Perfil personalizado",
+      @"Delete" : @"Borrar",
+      @"Delete Driver" : @"Borrar controlador",
+      @"Delete Higher" : @"Borrar superiores",
+      @"Delete Keyframe" : @"Borrar clave",
+      @"Delete Keyframes" : @"Borrar claves",
+      @"Delete Lower" : @"Borrar inferiores",
+      @"Delete Points" : @"Borrar puntos",
+      @"Delete Single Driver" : @"Borrar controlador (individual)",
+      @"Deletes the object being sculpted" : @"Borra el objeto que estás esculpiendo",
+      @"Developer Tools" : @"Herramientas para desarrolladores",
+      @"Dismiss" : @"Cerrar",
+      @"Display Mode" : @"Modo de visualización",
+      @"Drag to resize the drawer; drag down to hide it" : @"Arrastra para cambiar el tamaño del cajón; arrastra hacia abajo para ocultarlo",
+      @"Drawer" : @"Cajón",
+      @"Drawer divider" : @"Divisor del cajón",
+      @"Duplicate" : @"Duplicar",
+      @"Edit" : @"Editar",
+      @"Edit Mode" : @"Modo Edición",
+      @"Editing" : @"Edición",
+      @"Editors" : @"Editores",
+      @"Effect Name" : @"Nombre del efecto",
+      @"Enabled" : @"Habilitado",
+      @"Exit Full Screen" : @"Salir de pantalla completa",
+      @"Expanded" : @"Expandido",
+      @"Experimental" : @"Experimental",
+      @"Export" : @"Exportar",
+      @"Extensions" : @"Extensiones",
+      @"Eyedropper" : @"Cuentagotas",
+      @"Fake User" : @"Usuario ficticio",
+      @"File" : @"Archivo",
+      @"File Paths" : @"Rutas de archivo",
+      @"File not found" : @"Archivo no encontrado",
+      @"Files" : @"Archivos",
+      @"Fill Screen" : @"Llenar la pantalla",
+      @"Filter" : @"Filtrar",
+      @"Filter by Type" : @"Filtrar por tipo",
+      @"Fingers" : @"Dedos",
+      @"Frame Rate" : @"Velocidad",
+      @"From" : @"Origen",
+      @"Full Screen" : @"Pantalla completa",
+      @"Game Controller" : @"Mando de juego",
+      @"Geometry Nodes" : @"Nodos de geometría",
+      @"Get Extensions" : @"Administrar extensiones",
+      @"Handle Type" : @"Tipo de asa",
+      @"Help" : @"Ayuda",
+      @"Hidden" : @"Ocultos",
+      @"Hide" : @"Ocultar",
+      @"Import" : @"Importar",
+      @"Incompatible output node" : @"Nodo de salida incompatible",
+      @"Input" : @"Entrada",
+      @"Insert Keyframe" : @"Insertar clave",
+      @"Insert Keyframes" : @"Insertar claves",
+      @"Insert Single Keyframe" : @"Insertar clave (individual)",
+      @"Install" : @"Instalar",
+      @"Installed" : @"Instaladas",
+      @"Installing Extensions" : @"Instalando extensiones",
+      @"Interface" : @"Interfaz",
+      @"Internet access is required to install and update online extensions. " : @"Se necesita acceso a internet para instalar y actualizar extensiones. ",
+      @"Keep typing to narrow the results" : @"Sigue escribiendo para afinar los resultados",
+      @"Keymap" : @"Mapa de teclado",
+      @"Layout" : @"Genérico",
+      @"Lights" : @"Luces",
+      @"Load Factory Preferences" : @"Cargar preferencias de fábrica",
+      @"Locked" : @"Bloqueado",
+      @"Menus" : @"Menús",
+      @"Mesh Options" : @"Opciones de malla",
+      @"Mode" : @"Modo",
+      @"Mode Options" : @"Opciones del modo",
+      @"Mode Overlays" : @"Sobreimpresos del modo",
+      @"Modeling" : @"Modelar",
+      @"Modifier Name" : @"Nombre del modificador",
+      @"Modifier Options" : @"Opciones del modificador",
+      @"Modifiers" : @"Modificadores",
+      @"Modifiers Off" : @"Modificadores apagados",
+      @"More" : @"Más",
+      @"More tools above" : @"Más herramientas arriba",
+      @"More tools above and below" : @"Más herramientas arriba y abajo",
+      @"More tools below" : @"Más herramientas abajo",
+      @"Move Down" : @"Mover abajo",
+      @"Move Up" : @"Mover arriba",
+      @"Move to First" : @"Mover al inicio",
+      @"Move to Last" : @"Mover al final",
+      @"Muted" : @"Deshabilitado",
+      @"NOT enabled" : @"NO activado",
+      @"Navigation" : @"Navegación",
+      @"New" : @"Nuevo",
+      @"New (a copy of the current one when there is one)" : @"Nuevo (una copia del actual, si hay uno)",
+      @"New File" : @"Nuevo archivo",
+      @"New Folder" : @"Nueva carpeta",
+      @"Next Value" : @"Siguiente valor",
+      @"No Quick Favorites Yet" : @"Aún no hay favoritos rápidos",
+      @"No Recent Files" : @"No hay archivos recientes",
+      @"No Results" : @"Sin resultados",
+      @"No Tool Settings" : @"Sin opciones de herramientas",
+      @"No add-ons" : @"Sin complementos",
+      @"No controller connected" : @"No hay mando conectado",
+      @"No custom properties" : @"Sin propiedades personalizadas",
+      @"No inputs" : @"Sin entradas",
+      @"No mirror" : @"Sin simetría",
+      @"No node group" : @"Sin grupo de nodos",
+      @"No output node" : @"Sin nodo de salida",
+      @"No presets" : @"Sin preajustes",
+      @"No reports yet" : @"Aún no hay reportes",
+      @"No statistics for this scene" : @"No hay estadísticas para esta escena",
+      @"No subdivision" : @"Sin subdivisión",
+      @"No textures in context" : @"No hay texturas en este contexto",
+      @"No visible tags." : @"Ninguna etiqueta visible.",
+      @"None" : @"Ninguno",
+      @"Not used with the current settings" : @"No se usa con los ajustes actuales",
+      @"Nothing to adjust" : @"Nada que ajustar",
+      @"On Cage" : @"Sobre superficie",
+      @"On My iPad" : @"En mi iPhone",
+      @"Online Extensions" : @"Extensiones en línea",
+      @"Open" : @"Abrir",
+      @"Open a file" : @"Abrir un archivo",
+      @"Opens in Blender's Preferences" : @"Se abre en las Preferencias de Blender",
+      @"Open…" : @"Abrir…",
+      @"Options" : @"Opciones",
+      @"Orphan" : @"Huérfano",
+      @"Outliner" : @"Listado",
+      @"Outside the image" : @"Fuera de la imagen",
+      @"Paints with this color; hold to edit it" : @"Pinta con este color; mantén presionado para editarlo",
+      @"Parent Node Tree" : @"Árbol de nodos superior",
+      @"Pencil mode" : @"Modo lápiz",
+      @"Pinned" : @"Fijo",
+      @"Pivot Point" : @"Punto de pivote",
+      @"Pixel sample" : @"Muestra de píxel",
+      @"Preferences" : @"Preferencias",
+      @"Preferences, Input, Touch." : @"Preferencias, Entrada, Táctil.",
+      @"Preferences…" : @"Preferencias…",
+      @"Presets" : @"Preajustes",
+      @"Properties" : @"Propiedades",
+      @"Properties isn't in the dock" : @"Propiedades no está en el dock",
+      @"Proportional Editing" : @"Edición proporcional",
+      @"Proportional Editing Falloff" : @"Decaimiento de edición proporcional",
+      @"Puck Size" : @"Tamaño del joystick",
+      @"Puck Size..." : @"Tamaño del joystick…",
+      @"Push Down" : @"Empujar hacia abajo",
+      @"Push Down available" : @"Se puede empujar hacia abajo",
+      @"Realtime" : @"Tiempo real",
+      @"Rebuild Subdivisions" : @"Reconstruir subdivisiones",
+      @"Recent Files" : @"Archivos recientes",
+      @"Reconnect the controller" : @"Vuelve a conectar el mando",
+      @"Reconstruct" : @"Reconstruir",
+      @"Recover Last Session" : @"Recuperar última sesión",
+      @"Redo" : @"Rehacer",
+      @"Remove" : @"Eliminar",
+      @"Remove Color" : @"Quitar color",
+      @"Rename" : @"Renombrar",
+      @"Render" : @"Procesar",
+      @"Rendering" : @"Procesamiento",
+      @"Replace" : @"Reemplazar",
+      @"Reports" : @"Reportes",
+      @"Reports and progress" : @"Reportes y progreso",
+      @"Reports..." : @"Reportes…",
+      @"Repository Alert:" : @"Alerta del repositorio:",
+      @"Reset All to Default Values" : @"Restablecer a valores predefinidos (todo)",
+      @"Reset Single to Default Value" : @"Restablecer a valor predefinido (individual)",
+      @"Reset View" : @"Restablecer vista",
+      @"Reset to Default Value" : @"Restablecer a valor predefinido",
+      @"Reverse Path" : @"Invertir curva",
+      @"Revert to Saved Preferences" : @"Revertir a preferencias guardadas",
+      @"Running tool" : @"Herramienta en uso",
+      @"Save" : @"Guardar",
+      @"Save & Load" : @"Guardar y cargar",
+      @"Save Preferences" : @"Guardar preferencias",
+      @"Save as Shape Key" : @"Guardar como forma clave",
+      @"Scene Effect Options" : @"Opciones del efecto de escena",
+      @"Scripting" : @"Scripts",
+      @"Sculpting" : @"Esculpir",
+      @"Search" : @"Buscar",
+      @"Search Outliner" : @"Buscar en el listado",
+      @"Selectability & Visibility" : @"Seleccionabilidad y visibilidad",
+      @"Selectability & Visibility, Gizmos, Overlays, X-Ray, Shading" : @"Seleccionabilidad y visibilidad, Manipuladores, Sobreimpresos, Rayos X, Sombreado",
+      @"Separate" : @"Separar",
+      @"Set Active Scene Effect" : @"Definir efecto de escena activo",
+      @"Set Theme" : @"Usar tema",
+      @"Shading" : @"Sombreado",
+      @"Show" : @"Mostrar",
+      @"Show Gizmo" : @"Mostrar manipuladores",
+      @"Show Node Group Selector" : @"Mostrar selector de grupo de nodos",
+      @"Show Overlays" : @"Mostrar sobreimpresos",
+      @"Show as Tabs" : @"Mostrar como pestañas",
+      @"Show in Blender's Layout" : @"Mostrar como lo ordena Blender",
+      @"Show in the Drawer" : @"Mostrar en el cajón",
+      @"Show the recent reports" : @"Mostrar los reportes recientes",
+      @"Show this tab as Blender lays it out, with these add-ons' panels" : @"Mostrar esta pestaña como la ordena Blender, con los paneles de estos complementos",
+      @"Sidebar" : @"Barra lateral",
+      @"Snap" : @"Adherir",
+      @"Splits the object being sculpted into its loose parts" : @"Separa el objeto que estás esculpiendo en sus partes sueltas",
+      @"Statistics" : @"Estadísticas",
+      @"Statistics..." : @"Estadísticas…",
+      @"Stop This Job" : @"Detener esta tarea",
+      @"Stop this job" : @"Detener este trabajo",
+      @"Subdivide" : @"Subdividir",
+      @"Subdivision" : @"Subdivisión",
+      @"Support Loops" : @"Bucles de soporte",
+      @"Switches to Touch mode." : @"Cambia al modo táctil.",
+      @"Symmetry" : @"Simetría",
+      @"Symmetry Options" : @"Opciones de simetría",
+      @"System" : @"Sistema",
+      @"Tap what to pick" : @"Toca lo que quieras elegir",
+      @"Tap with Apple Pencil to switch to Pencil mode" : @"Toca con el Apple Pencil para cambiar al modo lápiz",
+      @"Texture Paint" : @"Pintar texturas",
+      @"Texture User" : @"Usuario de la textura",
+      @"Themes" : @"Temas",
+      @"Toggle X-Ray" : @"Rayos X",
+      @"Tools" : @"Herramientas",
+      @"Touch and hold for options." : @"Mantén presionado para ver opciones.",
+      @"Touch mode" : @"Modo táctil",
+      @"Transform Orientation" : @"Orientación de transformación",
+      @"UV Editing" : @"Editar UV",
+      @"Undo" : @"Deshacer",
+      @"Uninstall" : @"Desinstalar",
+      @"Unlocked" : @"Desbloqueado",
+      @"Untitled" : @"Sin título",
+      @"Update" : @"Actualizar",
+      @"Update All" : @"Actualizar todas",
+      @"Video Editing" : @"Editar video",
+      @"View Details" : @"Ver detalles",
+      @"View, Select, Add, Object" : @"Vista, Seleccionar, Agregar, Objeto",
+      @"Viewport" : @"Vista",
+      @"Viewport Shading" : @"Sombreado de la vista",
+      @"Visit Website" : @"Visitar sitio web",
+      @"Warning" : @"Advertencia",
+      @"Website" : @"Sitio web",
+      @"Where" : @"Dónde",
+      @"Window" : @"Ventana",
+      @"Work With" : @"Trabajar con",
+      @"Workspace" : @"Espacio de trabajo",
+      @"Zoom In" : @"Ampliar",
+      @"Zoom Out" : @"Reducir",
+    };
+  }
+  return palabras;
+}
+
+static bool jairo_en_espanol()
+{
+  if (!blender::BLT_translate_iface()) {
+    return false;
+  }
+  const char *idioma = blender::BLT_lang_get();
+  return idioma != nullptr && strncmp(idioma, "es", 2) == 0;
+}
+
+static NSString *jairo_traducir(NSString *texto)
+{
+  if (texto.length == 0 || !jairo_en_espanol()) {
+    return texto;
+  }
+  NSDictionary<NSString *, NSString *> *palabras = jairo_palabras();
+  NSString *traducido = palabras[texto];
+  if (traducido != nil) {
+    return traducido;
+  }
+  /* «Batería: 80 %»: un comienzo de la lista que termina en «: » y lo que sigue. */
+  const NSRange dos_puntos = [texto rangeOfString:@": "];
+  if (dos_puntos.location != NSNotFound) {
+    NSString *comienzo = [texto substringToIndex:NSMaxRange(dos_puntos)];
+    NSString *t = palabras[comienzo];
+    if (t != nil) {
+      return [t stringByAppendingString:[texto substringFromIndex:NSMaxRange(dos_puntos)]];
+    }
+  }
+  return texto;
+}
+
+/* Antes de que se cree cualquier botón. */
+__attribute__((constructor)) static void jairo_traducir_poner()
+{
+  SKLocalizeHook = jairo_traducir;
+}
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Ajustes (ajustes.json)

@@ -1,0 +1,158 @@
+--- a/intern/sharit_kit/SKTheme.m	2026-12-15 14:46:40.885472318 -0500
++++ b/intern/sharit_kit/SKTheme.m	2026-12-15 14:52:51.758965497 -0500
+@@ -499,3 +499,19 @@
+ }
+ 
+ @end
++
++/* -------------------------------------------------------------------- */
++/* iPhone (Jairo): the kit's own words (button titles, labels, tooltips, menus) in the interface's
++ * language. `sharit_jairo.mm` sets the function at startup: its list of -=S=-'s words in Spanish,
++ * used while Blender's interface is in Spanish. Without it, or without a match, the text stays. */
++
++NSString *_Nonnull (*_Nullable SKLocalizeHook)(NSString *_Nonnull text) = NULL;
++
++NSString *_Nullable SKLocalized(NSString *_Nullable text);
++NSString *_Nullable SKLocalized(NSString *_Nullable text)
++{
++  if (SKLocalizeHook == NULL || text.length == 0) {
++    return text;
++  }
++  return SKLocalizeHook(text);
++}
+--- a/intern/sharit_kit/SKButton.m	2026-12-15 14:46:40.845472316 -0500
++++ b/intern/sharit_kit/SKButton.m	2026-12-15 14:52:51.759272338 -0500
+@@ -14,6 +14,9 @@
+ #import "SKItems.h"
+ #import "SKMisc.h"
+ 
++/* iPhone (Jairo): the kit's own words in the interface's language (`SKTheme.m`). */
++extern NSString *_Nullable SKLocalized(NSString *_Nullable text);
++
+ #if !__has_feature(objc_arc)
+ #  error "sharit_kit must be compiled with -fobjc-arc"
+ #endif
+@@ -118,7 +121,7 @@
+ - (void)setTitle:(NSString *)title
+ {
+   _title = [title copy];
+-  _title_label.text = title;
++  _title_label.text = SKLocalized(title);
+   [self sk_traitsDidChange];
+ }
+ 
+--- a/intern/sharit_kit/SKLabel.m	2026-12-15 14:46:40.857472316 -0500
++++ b/intern/sharit_kit/SKLabel.m	2026-12-15 14:52:51.759616046 -0500
+@@ -11,6 +11,9 @@
+ #import "SKItems.h"
+ #import "SKMisc.h"
+ 
++/* iPhone (Jairo): the kit's own words in the interface's language (`SKTheme.m`). */
++extern NSString *_Nullable SKLocalized(NSString *_Nullable text);
++
+ #if !__has_feature(objc_arc)
+ #  error "sharit_kit must be compiled with -fobjc-arc"
+ #endif
+@@ -468,7 +471,8 @@
+     }
+     else {
+       _label.attributedText = nil;
+-      _label.text = (self.propertyState & SKPropertyStateIndeterminate) ? @"–" : _text;
++      _label.text = (self.propertyState & SKPropertyStateIndeterminate) ? @"–" :
++                                                                           SKLocalized(_text);
+       _label.font = font;
+       _label.textColor = color;
+     }
+--- a/intern/sharit_kit/SKTooltip.m	2026-12-15 14:46:40.877472318 -0500
++++ b/intern/sharit_kit/SKTooltip.m	2026-12-15 14:52:51.759767574 -0500
+@@ -14,6 +14,9 @@
+ #import "SKTheme.h"
+ #import "SKTooltip.h"
+ 
++/* iPhone (Jairo): the kit's own words in the interface's language (`SKTheme.m`). */
++extern NSString *_Nullable SKLocalized(NSString *_Nullable text);
++
+ #if !__has_feature(objc_arc)
+ #  error "sharit_kit must be compiled with -fobjc-arc"
+ #endif
+@@ -55,7 +58,7 @@
+ static UILabel *tip_label(NSString *text, UIFont *font, UIColor *color)
+ {
+   UILabel *l = [[UILabel alloc] init];
+-  l.text = text;
++  l.text = SKLocalized(text);
+   l.font = font;
+   l.textColor = color;
+   l.numberOfLines = 0;
+--- a/intern/sharit_kit/SKItems.m	2026-12-15 14:46:40.865472317 -0500
++++ b/intern/sharit_kit/SKItems.m	2026-12-15 14:52:51.759872345 -0500
+@@ -8,6 +8,9 @@
+ 
+ #import "SKItems.h"
+ 
++/* iPhone (Jairo): the kit's own words in the interface's language (`SKTheme.m`). */
++extern NSString *_Nullable SKLocalized(NSString *_Nullable text);
++
+ #if !__has_feature(objc_arc)
+ #  error "sharit_kit must be compiled with -fobjc-arc"
+ #endif
+@@ -31,7 +34,7 @@
+ {
+   SKEnumItem *item = [[SKEnumItem alloc] init];
+   item.identifier = identifier;
+-  item.name = name;
++  item.name = SKLocalized(name) ?: @"";
+   item.icon = icon;
+   return item;
+ }
+@@ -40,7 +43,7 @@
+ {
+   SKEnumItem *item = [[SKEnumItem alloc] init];
+   item.separator = YES;
+-  item.name = name ?: @"";
++  item.name = SKLocalized(name) ?: @"";
+   return item;
+ }
+ 
+--- a/intern/sharit_kit/SKMenus.m	2026-12-15 14:46:40.873472317 -0500
++++ b/intern/sharit_kit/SKMenus.m	2026-12-15 14:52:51.760077695 -0500
+@@ -12,6 +12,9 @@
+ #import "SKPopover.h"
+ #import "SKTheme.h"
+ 
++/* iPhone (Jairo): the kit's own words in the interface's language (`SKTheme.m`). */
++extern NSString *_Nullable SKLocalized(NSString *_Nullable text);
++
+ #if !__has_feature(objc_arc)
+ #  error "sharit_kit must be compiled with -fobjc-arc"
+ #endif
+@@ -227,7 +230,7 @@
+   _searchable = count_items(items) >= k_search_threshold;
+   SKMenuLevel *root = [[SKMenuLevel alloc] init];
+   root.items = _items;
+-  root.title = title;
++  root.title = SKLocalized(title);
+   root.highlighted = -1;
+   _levels = [NSMutableArray arrayWithObject:root];
+ 
+--- a/source/blender/editors/sharit/sharit_preferences.mm	2026-12-15 14:47:18.297474542 -0500
++++ b/source/blender/editors/sharit/sharit_preferences.mm	2026-12-15 14:52:51.760258132 -0500
+@@ -26,6 +26,9 @@
+ #include <string>
+ #include <vector>
+ 
++/* iPhone (Jairo): the sections' names in the interface's language (`SKTheme.m`). */
++extern "C" NSString *_Nullable SKLocalized(NSString *_Nullable text);
++
+ #include "BKE_context.hh"
+ 
+ #include "MEM_guardedalloc.h"
+@@ -451,7 +454,7 @@
+                                                           forIndexPath:path];
+   const PrefsSection &s = _sections[_groups[size_t(path.section)][size_t(path.row)]];
+   UIListContentConfiguration *config = cell.defaultContentConfiguration;
+-  config.text = @(s.name.c_str());
++  config.text = SKLocalized(@(s.name.c_str()));
+   if (!s.icon.empty()) {
+     config.image = [SKIcons icon:@(s.icon.c_str()) size:20.0];
+   }
