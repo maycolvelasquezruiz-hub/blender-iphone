@@ -1,0 +1,12 @@
+{
+  // Puente Claude <-> Blender de Jairo. Plan gratis de Cloudflare Workers.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "puente-blender",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": {
+    "bindings": [{ "name": "BUZON", "class_name": "Buzon" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Buzon"] }],
+  "observability": { "enabled": true }
+}
