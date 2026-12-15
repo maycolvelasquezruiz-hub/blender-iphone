@@ -1,0 +1,261 @@
+--- a/intern/ghost/intern/GHOST_SystemIOS.mm	2026-12-15 10:39:09.682037126 -0500
++++ b/intern/ghost/intern/GHOST_SystemIOS.mm	2026-12-15 14:41:31.211611694 -0500
+@@ -133,6 +133,13 @@
+ /* -=S=- (usd U3): `GHOST_DropIOS.mm`. */
+ extern "C" void GHOST_iosDocumentAccessTake(void *nsurl);
+ 
++/* iPhone (Jairo): FPS, contador, ventanita y puente con Claude (`sharit_jairo.mm`). */
++extern "C" long jairo_fps_activos(long max_rate, int calor);
++extern "C" long jairo_fps_reposo(long activos);
++extern "C" void jairo_contar_turno(void);
++extern "C" void GHOST_jairoIniciar(void);
++extern "C" bool GHOST_jairoAbrirURL(void *nsurl);
++
+ @implementation IOSAppDelegate
+ 
+ - (BOOL)application:(UIApplication *)application
+@@ -255,6 +262,10 @@
+     return;
+   }
+   for (UIOpenURLContext *context in URLContexts) {
++    /* iPhone (Jairo): `blenderjairo://puente?url=...&clave=...` connects Claude's bridge. */
++    if (GHOST_jairoAbrirURL((__bridge void *)context.URL)) {
++      continue;
++    }
+     /* -=S=- hook (usd U3): a document opened in place from the Files app is reached through its
+      * security scope (`GHOST_DropIOS.mm`). */
+     if (context.options.openInPlace) {
+@@ -1155,14 +1166,9 @@
+ static NSInteger perf_active_rate()
+ {
+   const NSInteger max_rate = [UIScreen mainScreen].maximumFramesPerSecond;
+-  switch (perf_thermal_level(nullptr)) {
+-    case 2:
+-      return std::min<NSInteger>(max_rate, 60);
+-    case 3:
+-      return std::min<NSInteger>(max_rate, 30);
+-    default:
+-      return max_rate;
+-  }
++  /* iPhone (Jairo): the setting's rate (40 by default, even on the 120 Hz screen), lowered when
++   * hot: 30 "serious", 20 "critical" (`sharit_jairo.mm`). */
++  return NSInteger(jairo_fps_activos(long(max_rate), perf_thermal_level(nullptr)));
+ }
+ 
+ /** The full refresh rate, at once (input arrived), or the idle rate. */
+@@ -1175,7 +1181,9 @@
+     return;
+   }
+   g_perf.throttled = !full;
+-  const NSInteger rate = full ? perf_active_rate() : 30;
++  /* iPhone (Jairo): the idle rate at most 20 (a divisor of 120: even frames). */
++  const NSInteger rate = full ? perf_active_rate() :
++                                NSInteger(jairo_fps_reposo(long(perf_active_rate())));
+   if (view.preferredFramesPerSecond != rate) {
+     view.preferredFramesPerSecond = rate;
+   }
+@@ -1918,10 +1926,35 @@
+   }
+   g_loop.turns[caller]++;
+   g_main_loop_time = now;
++  jairo_contar_turno();
+   blender::WM_main_loop_body(blender::C);
+ }
+ 
+ /**
++ * iPhone (Jairo): turns while the app is behind another, only while its floating window (Picture
++ * in Picture) is open (`sharit_jairo.mm` runs them from a timer): Claude's bridge, Blender's
++ * timers and the backups go on. Nothing is drawn (iOS lets no app use the GPU from the
++ * background): #wm_draw_update asks #GHOST_jairoTurnoSinDibujo and returns, and what changed is
++ * drawn when the app comes back.
++ */
++static bool g_jairo_sin_dibujo = false;
++
++extern "C" bool GHOST_jairoTurnoSinDibujo(void)
++{
++  return g_jairo_sin_dibujo;
++}
++
++extern "C" void GHOST_jairoTurnoSegundoPlano(void)
++{
++  if (blender::C == nullptr || loop_scene_shown()) {
++    return;
++  }
++  g_jairo_sin_dibujo = true;
++  ghost_ios_loop_turn(LOOP_TURN_MAIN_HIDDEN);
++  g_jairo_sin_dibujo = false;
++}
++
++/**
+  * Whether a second iPad window runs a turn from its own frame: only while the main window's frames
+  * have stopped (its scene in the background or out of sight), so the loop always has one clock.
+  * "Stopped": no turn for one and a half of the main window's frames, and never less than 30 ms
+@@ -2261,6 +2294,8 @@
+ void GHOST_iosfinalize(bContext *CTX)
+ {
+   C = CTX;
++  /* iPhone (Jairo): settings, notifications and the top row's clock (`sharit_jairo.mm`). */
++  GHOST_jairoIniciar();
+ #ifdef WITH_IOS_PGO_GENERATE
+   pgo_setup();
+   [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidEnterBackgroundNotification
+--- a/intern/ghost/intern/GHOST_WindowIOS.mm	2026-12-15 10:39:09.690037127 -0500
++++ b/intern/ghost/intern/GHOST_WindowIOS.mm	2026-12-15 11:01:11.270944776 -0500
+@@ -25,6 +25,10 @@
+ 
+ #include <unordered_map>
+ 
++/* iPhone (Jairo): sharpness and frame rate from the iPhone settings (`sharit_jairo.mm`). */
++extern "C" double jairo_escala_contenido(double pantalla);
++extern "C" long jairo_fps_activos(long max_rate, int calor);
++
+ /* -=S=- (usd U3): `GHOST_DropIOS.mm`. */
+ extern "C" void GHOST_iosDropAttach(void *view);
+ 
+@@ -3983,10 +3987,12 @@
+   _view.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
+   _view.autoResizeDrawable = YES;
+   _view.contentMode = UIViewContentModeScaleToFill;
+-  _view.contentScaleFactor = [[UIScreen mainScreen] scale];
+-  /* Set the refresh rate to the screen's maximum. There may be some value in capping
+-   * this value to preserve battery life (60fps seems to work well). */
+-  _view.preferredFramesPerSecond = [UIScreen mainScreen].maximumFramesPerSecond;
++  /* iPhone (Jairo): "Normal" sharpness draws at 2 pixels per point on the 3x screen (fewer
++   * pixels, less heat); "Maximum" at the screen's scale. */
++  _view.contentScaleFactor = CGFloat(jairo_escala_contenido(double([[UIScreen mainScreen] scale])));
++  /* iPhone (Jairo): the setting's rate (40), not the screen's maximum. */
++  _view.preferredFramesPerSecond = NSInteger(
++      jairo_fps_activos(long([UIScreen mainScreen].maximumFramesPerSecond), 0));
+   _renderer = [[GHOST_IOSMetalRenderer alloc] initWithMetalKitView:_view];
+   if (!_renderer) {
+     NSLog(@"Renderer initialization failed");
+@@ -4862,9 +4868,39 @@
+ 
+ uint16_t GHOST_WindowIOS::getDPIHint()
+ {
++  /* iPhone (Jairo): drawn at fewer pixels per point than the screen has (#jairo_escala_contenido),
++   * Blender's interface keeps its size on the screen. */
++  const CGFloat pantalla = [[UIScreen mainScreen] scale];
++  const CGFloat vista = metal_view_ ? metal_view_.contentScaleFactor : pantalla;
++  if (pantalla > 0.0 && vista > 0.0 && vista < pantalla - 0.01) {
++    return uint16_t(288.0 * vista / pantalla + 0.5);
++  }
+   return 288;
+ }
+ 
++/* iPhone (Jairo): the sharpness setting changed: each of Blender's views takes the new scale and
++ * Blender measures its DPI and size again. */
++extern "C" void GHOST_jairoAplicarEscala(void)
++{
++  GHOST_SystemIOS *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem());
++  if (system == nullptr) {
++    return;
++  }
++  const CGFloat escala = CGFloat(jairo_escala_contenido(double([[UIScreen mainScreen] scale])));
++  for (GHOST_IWindow *iwindow : system->getWindowManager()->getWindows()) {
++    GHOST_WindowIOS *window = static_cast<GHOST_WindowIOS *>(iwindow);
++    MTKView *view = window->getMetalView();
++    if (view == nil || fabs(double(view.contentScaleFactor - escala)) < 0.01) {
++      continue;
++    }
++    view.contentScaleFactor = escala;
++    system->pushEvent(std::make_unique<GHOST_Event>(
++        system->getMilliSeconds(), GHOST_kEventWindowDPIHintChanged, window));
++    system->pushEvent(std::make_unique<GHOST_Event>(
++        system->getMilliSeconds(), GHOST_kEventWindowSize, window));
++  }
++}
++
+ GHOST_TSuccess GHOST_WindowIOS::popupOnscreenKeyboard(
+     const GHOST_KeyboardProperties &keyboard_properties)
+ {
+--- a/source/blender/windowmanager/intern/wm_draw.cc	2026-12-15 10:39:10.410037152 -0500
++++ b/source/blender/windowmanager/intern/wm_draw.cc	2026-12-15 11:01:11.271491795 -0500
+@@ -2009,8 +2009,20 @@
+   }
+ }
+ 
++#ifdef WITH_APPLE_CROSSPLATFORM
++/* iPhone (Jairo): a turn of the loop run with the app in the background (`GHOST_SystemIOS.mm`). */
++extern "C" bool GHOST_jairoTurnoSinDibujo(void);
++#endif
++
+ void wm_draw_update(bContext *C)
+ {
++#ifdef WITH_APPLE_CROSSPLATFORM
++  /* iPhone (Jairo): nothing is drawn in a background turn (iOS lets no app use the GPU there);
++   * what changed is drawn when the app comes back to the front. */
++  if (GHOST_jairoTurnoSinDibujo()) {
++    return;
++  }
++#endif
+   PRF_scope(ProfileCategory::Draw);
+ 
+   Main *bmain = CTX_data_main(C);
+--- a/source/blender/editors/sharit/sharit_touch_layout.mm	2026-12-15 11:00:35.126083097 -0500
++++ b/source/blender/editors/sharit/sharit_touch_layout.mm	2026-12-15 14:44:08.005837378 -0500
+@@ -59,6 +59,11 @@
+ 
+ #include "BLT_translation.hh"
+ 
++/* iPhone (Jairo): Claude, the floating window and the frame counter in the top row, and two
++ * entries of the Menus menu (`sharit_jairo.mm`). */
++extern "C" NSArray<UIView *> *jairo_barra_controles(double ancho, double alto);
++extern "C" bool jairo_menu(const char *que);
++
+ #include "DEG_depsgraph.hh"
+ 
+ #include "DNA_action_types.h"
+@@ -4822,9 +4827,15 @@
+                    @[ @"TOPBAR_MT_file", @"File" ], @[ @"TOPBAR_MT_edit", @"Edit" ],
+                    @[ @"TOPBAR_MT_render", @"Render" ], @[ @"TOPBAR_MT_window", @"Window" ],
+                    @[ @"TOPBAR_MT_help", @"Help" ], @[ @"sharit:puck_size", @"Puck Size..." ],
+-                   @[ @"sharit:reports", @"Reports..." ], @[ @"sharit:statistics", @"Statistics..." ]
++                   @[ @"sharit:reports", @"Reports..." ], @[ @"sharit:statistics", @"Statistics..." ],
++                   @[ @"jairo:ventanita", @"Minimizar a ventanita" ],
++                   @[ @"jairo:iphone", @"Ajustes del iPhone..." ]
+                  ]
+                 action:^(NSString *menu) {
++                  if ([menu hasPrefix:@"jairo:"]) {
++                    jairo_menu(menu.UTF8String);
++                    return;
++                  }
+                   if ([menu isEqualToString:@"sharit:puck_size"]) {
+                     [weak_self sk_puckSizeFrom:b];
+                     return;
+@@ -4905,6 +4916,10 @@
+   for (UIView *b in right_items.arrangedSubviews) {
+     [self sk_topIcon:(SKButton *)b scale:k_top_icon_scale];
+   }
++  /* iPhone (Jairo): in the same glass, after Preferences. */
++  for (UIView *v in jairo_barra_controles(k_top_icon_width, k_top_item)) {
++    [right_items addArrangedSubview:v];
++  }
+   UIView *right = [self sk_topGroup:right_items];
+   [top addSubview:right];
+ 
+--- a/source/blender/editors/sharit/CMakeLists.txt	2026-12-15 11:00:35.138083098 -0500
++++ b/source/blender/editors/sharit/CMakeLists.txt	2026-12-15 11:01:11.277879092 -0500
+@@ -118,6 +118,11 @@
+ set_source_files_properties(sharit_editor_canvas.mm sharit_image_editor.mm sharit_clip_editor.mm sharit_action_editor.mm sharit_frame_strip.mm sharit_pane_bar.mm sharit_tool_bar.mm PROPERTIES COMPILE_FLAGS
+   "-fobjc-arc -Wno-unguarded-availability-new -Wno-unguarded-availability")
+ 
++# iPhone (Jairo): the iPhone settings, Claude's button, the floating window and the counter.
++list(APPEND SRC sharit_jairo.mm)
++set_source_files_properties(sharit_jairo.mm PROPERTIES COMPILE_FLAGS
++  "-fobjc-arc -Wno-unguarded-availability-new -Wno-unguarded-availability")
++
+ # SHARiT: Apple Pay donations, only with WITH_SHARIT_APPLE_PAY (`sharit_apple_pay_config.hh`).
+ if(WITH_SHARIT_APPLE_PAY)
+   list(APPEND SRC sharit_apple_pay.mm sharit_apple_pay.hh sharit_apple_pay_config.hh)
+--- a/build_files/cmake/platform/platform_apple.cmake	2026-12-15 11:00:35.146083098 -0500
++++ b/build_files/cmake/platform/platform_apple.cmake	2026-12-15 11:01:11.278161765 -0500
+@@ -355,7 +355,7 @@
+ if(WITH_APPLE_CROSSPLATFORM)
+   # Link different frameworks for iOS
+   set(PLATFORM_LINKFLAGS
+-    "-fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework UIKit -framework AudioToolbox -framework AVFAudio -framework CoreAudio -framework Metal -framework MetalKit -framework QuartzCore -framework ImageIO -framework GameController -framework CoreBluetooth -framework CoreGraphics -framework CoreText -framework UniformTypeIdentifiers"
++    "-fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework UIKit -framework AudioToolbox -framework AVFAudio -framework CoreAudio -framework Metal -framework MetalKit -framework QuartzCore -framework ImageIO -framework GameController -framework CoreBluetooth -framework CoreGraphics -framework CoreText -framework UniformTypeIdentifiers -framework AVFoundation -framework AVKit -framework CoreMedia -framework CoreVideo"
+   )
+ else()
+   set(PLATFORM_LINKFLAGS "\

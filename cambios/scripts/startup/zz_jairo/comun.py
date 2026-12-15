@@ -15,6 +15,7 @@ ESTADO_PUENTE = os.path.join(CARPETA, "puente_estado.json")
 VENTANITA_IMG = os.path.join(CARPETA, "ventanita.jpg")
 VENTANITA_TXT = os.path.join(CARPETA, "ventanita.json")
 EN_FONDO = os.path.join(CARPETA, "en_segundo_plano")
+PEDIR_FOTO = os.path.join(CARPETA, "pedir_captura")  # la app abre la ventanita: foto de la vista
 DOCUMENTOS = os.path.join(os.path.expanduser("~"), "Documents")
 
 PREDETERMINADOS = {
@@ -28,8 +29,7 @@ PREDETERMINADOS = {
     "claude": True,
     "puente_url": "",
     "puente_clave": "",
-    "segundo_plano": True,
-    "ventanita": "boton",         # sola | boton | nunca
+    "ventanita": "boton",         # sola (al salir, minimiza) | boton (al salir, pausa)
     "ventanita_calidad": "rapida",  # rapida | mejor
     "copias_min": 5,              # 0 = apagadas
     "pantalla_encendida": False,

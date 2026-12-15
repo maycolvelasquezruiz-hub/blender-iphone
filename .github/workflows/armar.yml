@@ -156,6 +156,8 @@ jobs:
           echo "$LIB_IOS_SHA256  lib-ios.tar.xz" | shasum -a 256 -c -
           tar -xJf lib-ios.tar.xz -C "$SRC/lib"
           rm -f lib-ios.tar.xz
+          # Rutas de la Mac del autor (OpenImageIO) cambiadas por las de esta máquina.
+          python3 "$GITHUB_WORKSPACE/repo/herramientas/arreglar_rutas_libs.py" "$SRC/lib/ios_arm64"
           ls "$SRC/lib"
           df -h /
 
@@ -164,6 +166,8 @@ jobs:
 
       - name: Configurar
         run: |
+          # Si CMake encuentra un error, la vuelta se detiene aquí (no después de horas).
+          set -o pipefail
           cmake -S "$SRC" -B "$BUILD" -G Xcode \
             -DCMAKE_BUILD_TYPE=Release \
             -DAPPLE_IOS_CPU="$CPU_IPHONE" \
@@ -191,12 +195,16 @@ jobs:
           gtimeout --signal=TERM --kill-after=180 "${minutos}m" \
             xcodebuild -project "$BUILD/Blender.xcodeproj" -target install -configuration Release \
               -sdk iphoneos -jobs 3 -parallelizeTargets -quiet \
+              -IDEBuildingContinueBuildingAfterErrors=YES \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
               build > "$RAIZ/compilar.log" 2>&1
           rc=$?
           ccache -s
           grep -E "error:|\*\* BUILD|fatal error" "$RAIZ/compilar.log" | head -150
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          # Un error en un archivo no detiene lo demás (sigue compilando y guardando en la caché):
+          # se avisa aquí, y la próxima vuelta ya trae el arreglo.
+          grep -E "(fatal )?error:" "$RAIZ/compilar.log" | sort -u | head -25 | sed 's/^/::warning::/' || true
           if [ $rc -eq 124 ] || [ $rc -eq 137 ] || [ $rc -eq 143 ]; then
             echo "estado=tiempo" >> "$GITHUB_OUTPUT"
             echo "::notice::Se acabó el tiempo de esta vuelta: se guarda lo compilado y sigue otra."

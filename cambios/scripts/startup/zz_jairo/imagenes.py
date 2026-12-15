@@ -121,6 +121,9 @@ def render(ruta_jpg, ancho=1280, alto=720, motor="BLENDER_EEVEE", camara="", mue
             if fondo:
                 # Menos calor en segundo plano: menos rebotes de luz.
                 g.poner(scene.cycles, "max_bounces", 4)
+                # El quitarruido también con el procesador (la tarjeta gráfica no se puede usar).
+                if hasattr(scene.cycles, "denoising_use_gpu"):
+                    g.poner(scene.cycles, "denoising_use_gpu", False)
         if desde_la_vista:
             space, rv3d = _vista_3d()
             if rv3d is not None and rv3d.view_perspective != 'CAMERA':

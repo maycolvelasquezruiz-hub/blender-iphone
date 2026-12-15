@@ -43,8 +43,12 @@ def main() -> int:
 
     scripts = list(app.glob("Assets/*/scripts/startup/zz_iphone_jairo.py"))
     pedir(bool(scripts), "script de inicio para iPhone")
-    extra = sorted(str(k) for k in info if k.startswith(("UIBackground", "CADisable", "CFBundleURL")))
-    print("  claves extra:", ", ".join(extra) or "(ninguna)")
+    pedir("audio" in info.get("UIBackgroundModes", []), "ventanita flotante (UIBackgroundModes audio)")
+    pedir(info.get("CADisableMinimumFrameDurationOnPhone") is True, "pantalla de 120 Hz (40 FPS parejos)")
+    esquemas = [e for t in info.get("CFBundleURLTypes", []) for e in t.get("CFBundleURLSchemes", [])]
+    pedir("blenderjairo" in esquemas, "enlace del puente (blenderjairo://)")
+    paquete = list(app.glob("Assets/*/scripts/startup/zz_jairo/puente.py"))
+    pedir(bool(paquete), "puente con Claude, copias y ajustes (zz_jairo)")
     total = sum(f.stat().st_size for f in app.rglob("*") if f.is_file())
     print(f"  tamaño total de la app: {total / 1e6:.0f} MB")
 

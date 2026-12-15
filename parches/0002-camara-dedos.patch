@@ -1,0 +1,43 @@
+--- a/source/blender/editors/space_view3d/view3d_navigate_view_rotate.cc
++++ b/source/blender/editors/space_view3d/view3d_navigate_view_rotate.cc
+@@ -405,7 +405,25 @@
+   }
+ 
+   if (rv3d->persp == RV3D_CAMOB) {
+-    rv3d->persp = RV3D_PERSP;
++    /* iPhone (Jairo): through the camera, two fingers move the camera's frame and the view stays
++     * the camera's (as Blender's own pan there); one finger leaves the camera from where it looks
++     * (#ED_view3d_persp_switch_from_camera, as Blender on a computer), instead of jumping to the
++     * last free view. */
++    View3D *v3d_cam = CTX_wm_view3d(C);
++    const bool locked = v3d_cam == nullptr || ED_view3d_camera_lock_check(v3d_cam, rv3d);
++    if (!locked && (event->flag & WM_EVENT_MULTITOUCH_TWO_FINGERS)) {
++      const float event_ofs[2] = {-delta[0], -delta[1]};
++      ED_view3d_camera_view_pan(region, event_ofs);
++      ED_region_tag_redraw(region);
++      return OPERATOR_FINISHED;
++    }
++    if (!locked) {
++      ED_view3d_persp_switch_from_camera(
++          CTX_data_ensure_evaluated_depsgraph(C), v3d_cam, rv3d, RV3D_PERSP);
++    }
++    else {
++      rv3d->persp = RV3D_PERSP;
++    }
+   }
+ 
+   if ((event->flag & WM_EVENT_MULTITOUCH_TWO_FINGERS) || gizmo_only) {
+--- a/source/blender/editors/space_view3d/view3d_navigate_view_zoom.cc
++++ b/source/blender/editors/space_view3d/view3d_navigate_view_zoom.cc
+@@ -576,9 +576,8 @@
+   /* -=S=- (12-09, decision 45): in a view whose rotation is the gizmo's alone a pinch through
+    * the camera zooms the camera's frame and the view stays the camera's (see
+    * #view3d_touch_navigate). */
+-  if (ED_view3d_rotation_gizmo_only(rv3d) && rv3d->persp == RV3D_CAMOB &&
+-      !ED_view3d_camera_lock_check(v3d, rv3d))
+-  {
++  /* iPhone (Jairo): the same for every way of turning the view, not only the gizmo's. */
++  if (rv3d->persp == RV3D_CAMOB && !ED_view3d_camera_lock_check(v3d, rv3d)) {
+     /* About the fingers' midpoint (the event's place): the page there stays under the fingers.
+      * Blender's viewplane puts a point of the page at `fac * (p - 2 * win * camd)` pixels from
+      * the view's middle (`BKE_camera_params_compute_viewplane`, `fac` the camera zoom's factor),

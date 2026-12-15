@@ -308,8 +308,24 @@ def _actualizar_ventanita():
         print("iPhone Jairo: ventanita sin imagen nueva:", error)
 
 
+def _foto_pedida():
+    """La app va a abrir la ventanita: primero una foto de la vista 3D tal como se ve."""
+    try:
+        marca = os.path.getmtime(comun.PEDIR_FOTO)
+    except OSError:
+        return
+    if marca == _estado.get("foto_atendida") or comun.en_segundo_plano():
+        return
+    _estado["foto_atendida"] = marca
+    try:
+        _copiar_a_ventanita(imagenes.captura_pantalla())
+    except Exception as error:
+        print("iPhone Jairo: foto para la ventanita:", error)
+
+
 # ---------------------------------------------------------------- temporizador principal
 def _tick():
+    _foto_pedida()
     a = comun.ajustes()
     activo = a.get("claude", True)
     try:
@@ -329,7 +345,7 @@ def _tick():
         _estado["frame_pendiente"] = False
         _actualizar_ventanita()
     if not activo:
-        return 1.0
+        return 0.5
     return 0.25 if time.time() - _estado["ultima_actividad"] < 120 else 0.5
 
 
