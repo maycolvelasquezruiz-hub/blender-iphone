@@ -100,7 +100,7 @@
    pgo_setup();
    [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidEnterBackgroundNotification
 --- a/intern/ghost/intern/GHOST_WindowIOS.mm	2026-12-15 10:39:09.690037127 -0500
-+++ b/intern/ghost/intern/GHOST_WindowIOS.mm	2026-12-15 11:01:11.270944776 -0500
++++ b/intern/ghost/intern/GHOST_WindowIOS.mm	2026-12-15 14:56:41.230926784 -0500
 @@ -25,6 +25,10 @@
  
  #include <unordered_map>
@@ -169,6 +169,18 @@
  GHOST_TSuccess GHOST_WindowIOS::popupOnscreenKeyboard(
      const GHOST_KeyboardProperties &keyboard_properties)
  {
+@@ -4910,6 +4946,11 @@
+ 
+ float GHOST_WindowIOS::getWindowScaleFactor()
+ {
++  /* iPhone (Jairo): Blender's pixels per point are the Metal view's (2 with the "Normal"
++   * sharpness on the 3x screen, #jairo_escala_contenido), so a touch lands where Blender draws. */
++  if (metal_view_ != nil && metal_view_.contentScaleFactor > 0.0) {
++    return float(metal_view_.contentScaleFactor);
++  }
+   return [[UIScreen mainScreen] scale];
+ }
+ 
 --- a/source/blender/windowmanager/intern/wm_draw.cc	2026-12-15 10:39:10.410037152 -0500
 +++ b/source/blender/windowmanager/intern/wm_draw.cc	2026-12-15 11:01:11.271491795 -0500
 @@ -2009,8 +2009,20 @@
