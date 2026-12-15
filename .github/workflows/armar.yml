@@ -71,7 +71,8 @@ jobs:
           df -h /
           ls -d /Applications/Xcode* || true
           XC="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          # La carpeta real (algunas son enlaces a otra): así la limpieza no la borra.
+          if [ -n "$XC" ]; then XC="$(cd "$XC" && pwd -P)"; sudo xcode-select -s "$XC"; fi
           xcode-select -p
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
@@ -80,15 +81,21 @@ jobs:
         run: |
           libre_gb=$(df -g / | awk 'NR==2 {print $4}')
           echo "Libre: ${libre_gb} GB"
-          if [ "$libre_gb" -lt 90 ]; then
-            actual="$(xcode-select -p | sed 's|/Contents/Developer||')"
+          if [ "$libre_gb" -lt 100 ]; then
+            actual="$(cd "$(xcode-select -p)/../.." && pwd -P)"
+            echo "Xcode que se queda: $actual"
             for x in /Applications/Xcode*.app; do
-              [ "$x" = "$actual" ] || sudo rm -rf "$x" &
+              real="$(cd "$x" 2>/dev/null && pwd -P || echo "$x")"
+              if [ "$real" != "$actual" ]; then
+                if [ -L "$x" ]; then sudo rm -f "$x"; else sudo rm -rf "$x" & fi
+              fi
             done
             sudo rm -rf ~/Library/Android /usr/local/share/dotnet ~/.dotnet ~/.ghcup /usr/local/lib/node_modules &
             wait
             xcrun simctl delete all || true
           fi
+          xcode-select -p
+          xcodebuild -version
           df -h /
 
       - name: Herramientas de Metal
