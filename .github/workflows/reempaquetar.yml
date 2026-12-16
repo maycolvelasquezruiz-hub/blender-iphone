@@ -4,6 +4,12 @@ name: Reempaquetar el .ipa (sin compilar)
 
 on:
   workflow_dispatch:
+    inputs:
+      fuente:
+        description: "De dónde sale el .ipa: la publicación «ultima» o la rama temporal «base-ipa» (en partes)"
+        default: ultima
+        type: choice
+        options: [ultima, base-ipa]
 
 permissions:
   contents: write
@@ -22,13 +28,23 @@ jobs:
         with:
           path: repo
 
-      - name: Bajar el .ipa publicado
+      - name: Bajar el .ipa
         env:
           GH_TOKEN: ${{ github.token }}
+          FUENTE: ${{ github.event.inputs.fuente || 'ultima' }}
         run: |
           cd repo
-          gh release download ultima --pattern Blender-iPhone.ipa --dir "$RUNNER_TEMP"
-          gh release view ultima --json targetCommitish -q .targetCommitish > "$RUNNER_TEMP/origen.txt"
+          if [ "$FUENTE" = "base-ipa" ]; then
+            git fetch --depth 1 origin base-ipa
+            git --work-tree="$RUNNER_TEMP/partes" checkout FETCH_HEAD -- . 2>/dev/null || {
+              mkdir -p "$RUNNER_TEMP/partes"; git --work-tree="$RUNNER_TEMP/partes" checkout FETCH_HEAD -- .; }
+            cat "$RUNNER_TEMP"/partes/base/Blender-iPhone.ipa.parte-* > "$RUNNER_TEMP/Blender-iPhone.ipa"
+            (cd "$RUNNER_TEMP" && shasum -a 256 -c partes/base/sha256.txt)
+            cut -c1-40 "$RUNNER_TEMP/partes/base/origen.txt" > "$RUNNER_TEMP/origen.txt"
+          else
+            gh release download ultima --pattern Blender-iPhone.ipa --dir "$RUNNER_TEMP"
+            gh release view ultima --json targetCommitish -q .targetCommitish > "$RUNNER_TEMP/origen.txt"
+          fi
           cat "$RUNNER_TEMP/origen.txt"
           mkdir -p "$RUNNER_TEMP/x"
           cd "$RUNNER_TEMP/x"
@@ -67,9 +83,17 @@ jobs:
           origen=$(cat "$RUNNER_TEMP/origen.txt")
           mkdir -p "$RUNNER_TEMP/pub"
           mv "$RUNNER_TEMP/nuevo.ipa" "$RUNNER_TEMP/pub/Blender-iPhone.ipa"
-          gh release delete ultima --yes --cleanup-tag
           printf 'Blender para iPhone (de -=S=- 5.3), armado desde %s y ordenado para siboot.\n\nSHA-256: %s\n\nInstalar con siboot: "Custom .ipa" o desde este enlace.\n' \
             "${origen:0:12}" "$SHA" > "$RUNNER_TEMP/notas.md"
-          gh release create ultima "$RUNNER_TEMP/pub/Blender-iPhone.ipa" \
-            --target "$origen" --title "Blender para iPhone (última)" \
-            --notes-file "$RUNNER_TEMP/notas.md" --prerelease
+          # La publicación se actualiza sin borrarla (si algo falla, la anterior sigue ahí). Si no
+          # existe, se crea en este mismo commit (main): GitHub no deja a este token crear una
+          # etiqueta en un commit viejo con otra receta.
+          if gh release view ultima >/dev/null 2>&1; then
+            gh release upload ultima "$RUNNER_TEMP/pub/Blender-iPhone.ipa" --clobber
+            gh release edit ultima --notes-file "$RUNNER_TEMP/notas.md"
+          else
+            gh release create ultima "$RUNNER_TEMP/pub/Blender-iPhone.ipa" \
+              --target "$(git fetch -q --depth 1 origin main && git rev-parse FETCH_HEAD || echo "$GITHUB_SHA")" \
+              --title "Blender para iPhone (última)" \
+              --notes-file "$RUNNER_TEMP/notas.md" --prerelease
+          fi

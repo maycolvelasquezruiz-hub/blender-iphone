@@ -271,14 +271,19 @@ jobs:
         run: |
           cd repo
           etiqueta=ultima
-          if gh release view "$etiqueta" >/dev/null 2>&1; then
-            gh release delete "$etiqueta" --yes --cleanup-tag
-          fi
           printf 'Blender para iPhone (de -=S=- 5.3), armado desde %s.\n\nSHA-256: %s\n\nInstalar con siboot: "Custom .ipa" o desde este enlace.\n' \
             "${GITHUB_SHA:0:12}" "$SHA" > "$RAIZ/notas.md"
-          gh release create "$etiqueta" "$RAIZ/Blender-iPhone.ipa" \
-            --target "$GITHUB_SHA" --title "Blender para iPhone (última)" \
-            --notes-file "$RAIZ/notas.md" --prerelease
+          # Se actualiza sin borrarla (si algo falla, la anterior sigue ahí). Si no existe, se crea
+          # en la punta de main: GitHub no deja a este token crear una etiqueta en un commit con
+          # otra receta que la de main.
+          if gh release view "$etiqueta" >/dev/null 2>&1; then
+            gh release upload "$etiqueta" "$RAIZ/Blender-iPhone.ipa" --clobber
+            gh release edit "$etiqueta" --notes-file "$RAIZ/notas.md"
+          else
+            gh release create "$etiqueta" "$RAIZ/Blender-iPhone.ipa" \
+              --target "$(git fetch -q --depth 1 origin main && git rev-parse FETCH_HEAD || echo "$GITHUB_SHA")" \
+              --title "Blender para iPhone (última)" --notes-file "$RAIZ/notas.md" --prerelease
+          fi
 
       - name: Seguir en otra vuelta
         if: steps.compilar.outputs.estado == 'tiempo'
