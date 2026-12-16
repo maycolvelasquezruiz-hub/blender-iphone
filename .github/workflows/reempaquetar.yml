@@ -1,0 +1,75 @@
+# Vuelve a empaquetar el .ipa ya publicado («ultima») sin compilar nada: lo ordena como las IPAs de
+# -=S=- que siboot instala bien (herramientas/frameworks_ios.py) y lo publica otra vez.
+name: Reempaquetar el .ipa (sin compilar)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: armar-blender-iphone
+  cancel-in-progress: false
+
+jobs:
+  reempaquetar:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Bajar este proyecto
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Bajar el .ipa publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd repo
+          gh release download ultima --pattern Blender-iPhone.ipa --dir "$RUNNER_TEMP"
+          gh release view ultima --json targetCommitish -q .targetCommitish > "$RUNNER_TEMP/origen.txt"
+          cat "$RUNNER_TEMP/origen.txt"
+          mkdir -p "$RUNNER_TEMP/x"
+          cd "$RUNNER_TEMP/x"
+          unzip -q ../Blender-iPhone.ipa
+          ls Payload
+
+      - name: Ordenar (librerías y módulos en Frameworks, sin python.o)
+        run: |
+          APP="$RUNNER_TEMP/x/Payload/Blender.app"
+          ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          python3 repo/herramientas/frameworks_ios.py "$APP" --bundle-id "$ID"
+          python3 repo/herramientas/revisar_app.py "$APP" --ordenada
+
+      - name: Empaquetar sin firmas
+        id: ipa
+        run: |
+          cd "$RUNNER_TEMP/x"
+          APP=Payload/Blender.app
+          find "$APP" -type d -name _CodeSignature -prune -exec rm -rf {} +
+          find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+            file -b "$f" | grep -q 'Mach-O' || continue
+            codesign --remove-signature "$f" 2>/dev/null || true
+          done
+          zip -qry -X "$RUNNER_TEMP/nuevo.ipa" Payload
+          unzip -tq "$RUNNER_TEMP/nuevo.ipa"
+          sha=$(shasum -a 256 "$RUNNER_TEMP/nuevo.ipa" | cut -d' ' -f1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          ls -la "$RUNNER_TEMP/nuevo.ipa"
+
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.ipa.outputs.sha256 }}
+        run: |
+          cd repo
+          origen=$(cat "$RUNNER_TEMP/origen.txt")
+          mkdir -p "$RUNNER_TEMP/pub"
+          mv "$RUNNER_TEMP/nuevo.ipa" "$RUNNER_TEMP/pub/Blender-iPhone.ipa"
+          gh release delete ultima --yes --cleanup-tag
+          printf 'Blender para iPhone (de -=S=- 5.3), armado desde %s y ordenado para siboot.\n\nSHA-256: %s\n\nInstalar con siboot: "Custom .ipa" o desde este enlace.\n' \
+            "${origen:0:12}" "$SHA" > "$RUNNER_TEMP/notas.md"
+          gh release create ultima "$RUNNER_TEMP/pub/Blender-iPhone.ipa" \
+            --target "$origen" --title "Blender para iPhone (última)" \
+            --notes-file "$RUNNER_TEMP/notas.md" --prerelease

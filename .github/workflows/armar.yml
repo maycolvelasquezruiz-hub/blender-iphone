@@ -249,6 +249,14 @@ jobs:
           APP="$BUILD/bin/Release/Blender.app"
           test -f "$APP/Info.plist"
           python3 repo/herramientas/revisar_app.py "$APP"
+          # Ordenada como las IPAs de -=S=- que siboot instala bien (librerías y módulos en
+          # Frameworks, sin python.o), sobre una copia: el armado siguiente parte de lo original.
+          rm -rf "$RAIZ/ordenada" && mkdir -p "$RAIZ/ordenada"
+          ditto "$APP" "$RAIZ/ordenada/Blender.app"
+          APP="$RAIZ/ordenada/Blender.app"
+          ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          python3 repo/herramientas/frameworks_ios.py "$APP" --bundle-id "$ID"
+          python3 repo/herramientas/revisar_app.py "$APP" --ordenada
           zsh "$SRC/release/ios/tools/package_ipa.sh" "$APP" "$RAIZ/Blender-iPhone.ipa"
           sha=$(shasum -a 256 "$RAIZ/Blender-iPhone.ipa" | cut -d' ' -f1)
           echo "sha256=$sha" >> "$GITHUB_OUTPUT"

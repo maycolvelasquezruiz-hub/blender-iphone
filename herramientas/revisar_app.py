@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Revisa la app armada antes de empaquetarla.
 
-Uso: python3 herramientas/revisar_app.py <ruta/Blender.app>
+Uso: python3 herramientas/revisar_app.py <ruta/Blender.app> [--ordenada]
 
 Comprueba que tenga lo que hace falta para el iPhone de Jairo (nombre, iPhone,
 ícono, pantalla completa, scripts propios) y termina con error si falta algo.
@@ -49,6 +49,21 @@ def main() -> int:
     pedir("blenderjairo" in esquemas, "enlace del puente (blenderjairo://)")
     paquete = list(app.glob("Assets/*/scripts/startup/zz_jairo/puente.py"))
     pedir(bool(paquete), "puente con Claude, copias y ajustes (zz_jairo)")
+    if "--ordenada" in sys.argv:
+        # Como las IPAs de -=S=- que se instalan bien (herramientas/frameworks_ios.py).
+        def es_macho(f):
+            if f.is_symlink() or not f.is_file():
+                return False
+            with open(f, "rb") as fh:
+                return fh.read(4) in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
+        sueltos = [f for f in app.rglob("*") if es_macho(f) and f != app / "Blender"
+                   and f.parent.suffix != ".framework"]
+        pedir(not sueltos, "ningún binario suelto fuera de Frameworks (siboot los firma bien)")
+        pedir(not list(app.glob("Assets/*/python/lib/python*/config-*")),
+              "sin la carpeta config-* de Python (python.o)")
+        pedir(len(list(app.glob("Frameworks/*.framework"))) > 50, "librerías en Frameworks")
+        pedir(len(list(app.glob("Assets/*/python/lib/python*/**/*.fwork"))) > 50,
+              "módulos de Python con .fwork")
     total = sum(f.stat().st_size for f in app.rglob("*") if f.is_file())
     print(f"  tamaño total de la app: {total / 1e6:.0f} MB")
 
