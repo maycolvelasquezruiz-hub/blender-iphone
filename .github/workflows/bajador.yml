@@ -82,11 +82,12 @@ jobs:
   # Con [probar] en el mensaje, recorre la app en un iPhone simulado.
   probar:
     name: Probar en un iPhone simulado
-    if: ${{ contains(github.event.head_commit.message, '[probar]') }}
-    runs-on: xcode-27
-    timeout-minutes: 45
+    if: ${{ contains(github.event.head_commit.message, '[probar') }}
+    # [probar] usa la máquina que arranca al toque; [probar27], la que trae iOS 27.
+    runs-on: ${{ contains(github.event.head_commit.message, '[probar27]') && 'xcode-27' || 'macos-26-intel' }}
+    timeout-minutes: 55
     env:
-      PROBAR: 'true'
+      ARQ: ${{ contains(github.event.head_commit.message, '[probar27]') && 'arm64' || 'x86_64' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -106,7 +107,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: build/ffmpeg
-          key: ffmpeg-iphonesimulator-${{ hashFiles('Guiones/ffmpeg.sh') }}
+          key: ffmpeg-iphonesimulator-${{ env.ARQ }}-${{ hashFiles('Guiones/ffmpeg.sh') }}
       - name: Armar el convertidor
         if: steps.ff.outputs.cache-hit != 'true'
         run: OBRA=/tmp/ff Guiones/ffmpeg.sh iphonesimulator build/ffmpeg/iphonesimulator
@@ -114,7 +115,7 @@ jobs:
         if: steps.ff.outputs.cache-hit != 'true'
         with:
           path: build/ffmpeg
-          key: ffmpeg-iphonesimulator-${{ hashFiles('Guiones/ffmpeg.sh') }}
+          key: ffmpeg-iphonesimulator-${{ env.ARQ }}-${{ hashFiles('Guiones/ffmpeg.sh') }}
       - name: iPhone simulado
         run: |
           /tmp/xcodegen/bin/xcodegen generate
@@ -137,7 +138,7 @@ jobs:
       - name: Compilar
         run: |
           xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build-for-testing > sal/compilar.log 2>&1 || MAL=1
+            ARCHS=$ARQ ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build-for-testing > sal/compilar.log 2>&1 || MAL=1
           grep -E "error:|\*\* TEST|Undefined|ld: " sal/compilar.log | sed "s#$PWD/##" | sort -u | head -90
           [ -z "$MAL" ]
           A=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Bajador.app); du -sh "$A"; ls "$A" "$A/python" | head -60
@@ -151,7 +152,7 @@ jobs:
           xcrun simctl io "$U" recordVideo --codec=h264 --force sal/pantalla.mov > /tmp/grab.txt 2>&1 & G=$!
           xcrun simctl spawn "$U" log stream --level info --predicate 'process == "Bajador" AND (eventMessage CONTAINS "motor" OR eventMessage CONTAINS "vista previa" OR eventMessage CONTAINS "PRUEBA")' > sal/registro.txt 2>&1 & L=$!
           xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
-            -parallel-testing-enabled NO -resultBundlePath sal/recorrido.xcresult ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > sal/recorrido.log 2>&1 || MAL=1
+            -parallel-testing-enabled NO -resultBundlePath sal/recorrido.xcresult ARCHS=$ARQ CODE_SIGN_IDENTITY=- test-without-building > sal/recorrido.log 2>&1 || MAL=1
           kill -INT $G; kill $L; sleep 6; cat /tmp/grab.txt
           grep -E "PRUEBA|error:|passed|failed|crash" sal/recorrido.log | head -120
           [ -z "$MAL" ]

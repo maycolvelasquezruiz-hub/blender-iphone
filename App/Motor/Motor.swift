@@ -55,6 +55,7 @@ struct Hallazgo: Codable, Identifiable, Hashable {
     var aviso: String?
     var entradas: [Entrada]?
     var opciones: [Opcion]
+    var elegida: String?
     var elementos: [Elemento]
     var musica: Bool
     var id: String { clave }

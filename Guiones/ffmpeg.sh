@@ -2,7 +2,7 @@
 # Arma FFmpeg (el convertidor de video, de código abierto) con solo las piezas que usa Bajador.
 # Uso: ffmpeg.sh <iphoneos|iphonesimulator|linux> <carpeta de salida>
 set -euo pipefail
-CUAL=$1; SALIDA=$2; AQUI=$(pwd)
+CUAL=$1; SALIDA=$2; AQUI=$(pwd); ARQ=${ARQ:-arm64}
 VERSION=8.1.4
 HUELLA=8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac
 mkdir -p "$SALIDA"; SALIDA=$(cd "$SALIDA" && pwd)
@@ -27,12 +27,13 @@ case $CUAL in
   *)
     SDK=$(xcrun --sdk "$CUAL" --show-sdk-path)
     [ "$CUAL" = iphoneos ] && MIN=-miphoneos-version-min=26.0 || MIN=-mios-simulator-version-min=26.0
+    [ "$ARQ" = x86_64 ] && PIEZAS+=(--disable-x86asm)
     ./configure --prefix="$SALIDA" "${PIEZAS[@]}" \
       --enable-videotoolbox --enable-encoder=hevc_videotoolbox,h264_videotoolbox \
-      --enable-cross-compile --target-os=darwin --arch=arm64 \
+      --enable-cross-compile --target-os=darwin --arch=$ARQ \
       --cc="xcrun --sdk $CUAL clang" --cxx="xcrun --sdk $CUAL clang++" --ar="xcrun --sdk $CUAL ar" \
       --ranlib="xcrun --sdk $CUAL ranlib" --strip="xcrun --sdk $CUAL strip" --nm="xcrun --sdk $CUAL nm" \
-      --sysroot="$SDK" --extra-cflags="-arch arm64 $MIN" --extra-ldflags="-arch arm64 $MIN"
+      --sysroot="$SDK" --extra-cflags="-arch $ARQ $MIN" --extra-ldflags="-arch $ARQ $MIN"
     ;;
 esac > configurar.log 2>&1 || { tail -30 configurar.log ffbuild/config.log; exit 1; }
 make -j"$(getconf _NPROCESSORS_ONLN)" > compilar.log 2>&1 || { grep -E "error|Error" compilar.log | head -40; exit 1; }

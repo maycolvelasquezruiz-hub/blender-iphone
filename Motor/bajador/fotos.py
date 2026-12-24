@@ -17,7 +17,8 @@ def _preparar():
         if not _listo[0]:
             from gallery_dl import config, extractor
             logging.getLogger("gallery-dl").setLevel(logging.CRITICAL)
-            for k, v in (("timeout", 20), ("retries", 1), ("sleep-request", 0), ("cookies-update", False)):
+            for k, v in (("timeout", 20), ("retries", 1), ("sleep-request", 0), ("sleep-429", 1), ("sleep-retries", 1),
+                         ("cookies-update", False)):
                 config.set(("extractor",), k, v)
             config.set(("cache",), "file", None)
             list(extractor.extractors())   # se cargan de una vez: no aguanta dos a la vez

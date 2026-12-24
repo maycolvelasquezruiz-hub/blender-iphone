@@ -159,7 +159,8 @@ def _con_ytdlp(enlace, sitio, dominio, cookies, buscar_fotos=False):
             usadas = cookies
             y, info = general.leer(enlace, navegador, cookies)
     except Exception as e:  # noqa: BLE001
-        if buscar_fotos and not red.sin_internet(e):
+        f = general.motivo(e, sitio, dominio)
+        if buscar_fotos and not red.sin_internet(e) and f.sesion is None and "protegido" not in f.texto:
             r = _rescate(enlace, cookies)
             if r:
                 return r
@@ -220,7 +221,7 @@ def _rescate(enlace, cookies):
     if video and re.search(r"\.(mp4|mov|m4v)(\?|$)", video):
         return _de_elementos(dict(base, elementos=[{"tipo": "video", "url": urllib.parse.urljoin(enlace, video),
                                                     "miniatura": foto}]))
-    if foto:
+    if foto and not video and not (meta("og:type") or "").startswith("video"):   # la portada de un video no es una foto
         return _de_elementos(dict(base, elementos=[{"tipo": "foto", "url": urllib.parse.urljoin(enlace, foto),
                                                     "miniatura": foto}]))
     return None
@@ -336,6 +337,9 @@ def _para_la_app(g):
     s["opciones"] = [{"id": c.setdefault("id", "c%d" % i), "nombre": c["nombre"], "peso": int(c["peso"] or 0),
                       "convierte": bool(c["convierte"]), "detalle": c.get("detalle") or "", "fps": c.get("fps") or 0}
                      for i, c in enumerate(g.get("calidades") or [])]
+    # La que sale marcada: la más grande sin pasar de 1080p (más que eso pesa mucho y en el iPhone no se nota).
+    s["elegida"] = next((o["id"] for o, c in zip(s["opciones"], g.get("calidades") or [])
+                         if c.get("_original") or c["medida"] <= 1100), s["opciones"][0]["id"] if s["opciones"] else "")
     s["elementos"] = [{"i": i, "tipo": e["tipo"], "url": e.get("url"), "miniatura": e.get("miniatura"),
                        "movimiento": e.get("movimiento"), "ancho": e.get("ancho") or 0, "alto": e.get("alto") or 0,
                        "peso": e.get("peso") or 0, "duracion": e.get("duracion") or 0,

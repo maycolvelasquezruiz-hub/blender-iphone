@@ -21,7 +21,8 @@ if app.suffix != ".app" or raiz / "build" not in app.parents and "Build" not in 
 simulado = os.environ["PLATFORM_NAME"] == "iphonesimulator"
 sistema = "iphonesimulator" if simulado else "iphoneos"
 parte = "ios-arm64_x86_64-simulator" if simulado else "ios-arm64"
-modulos = raiz / "build/Python.xcframework" / parte / "lib-arm64/python3.13/lib-dynload"
+arq = "x86_64" if simulado and "arm64" not in os.environ.get("ARCHS", "arm64").split() else "arm64"
+modulos = raiz / "build/Python.xcframework" / parte / ("lib-" + arq) / "python3.13/lib-dynload"
 firma = os.environ.get("EXPANDED_CODE_SIGN_IDENTITY") if os.environ.get("CODE_SIGNING_ALLOWED", "YES") == "YES" else None
 
 cuerpo = app / "python"

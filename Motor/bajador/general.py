@@ -193,7 +193,7 @@ def calidades(formatos, duracion):
     salida = [c for c in salida if not c["convierte"] or c["medida"] > lista]
     # Las muy chicas solo estorban si hay algo mejor.
     buenas = [c for c in salida if c["medida"] >= 360] or salida
-    return buenas[:4], audio
+    return buenas[:6], audio
 
 
 def vista(formatos, lista):

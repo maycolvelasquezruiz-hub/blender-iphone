@@ -67,7 +67,7 @@ struct VistaPrevia: View {
             let r = try await Motor.uno.pedir("analizar", ["enlace": mirando.enlace, "sesiones": await Sesiones.paraElMotor()], como: Hallazgo.self)
             withAnimation(.spring(duration: 0.4)) {
                 h = r
-                opcion = r.opciones.first?.id ?? (r.tipo == "audio" ? "musica" : "fotos")
+                opcion = r.opciones.isEmpty ? (r.tipo == "audio" ? "musica" : "fotos") : (r.elegida ?? r.opciones[0].id)
                 elegidas = Set(r.elementos.map(\.i))
             }
         } catch {
