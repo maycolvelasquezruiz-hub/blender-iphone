@@ -136,11 +136,11 @@ struct PantallaNavegador: View {
 
     var body: some View {
         ZStack {
-            Color.fondo.ignoresSafeArea()
+            FondoSuave()
             if nav.direccion == nil { portada } else {
                 HojaWeb().ignoresSafeArea(edges: [.top, .bottom])
                 if let e = nav.error {
-                    Vacio(icono: "wifi.exclamationmark", titulo: "No pude abrir la página", texto: e).background(Color.fondo)
+                    Vacio(icono: "wifi.exclamationmark", titulo: "No pude abrir la página", texto: e).background { FondoSuave() }
                 }
             }
         }
@@ -178,7 +178,7 @@ struct PantallaNavegador: View {
                 .padding(.vertical, 20).padding(.horizontal, 8)
                 .tarjeta(28)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 20)
         }
     }
 
@@ -195,9 +195,9 @@ struct PantallaNavegador: View {
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
                 HStack(spacing: 8) {
-                    TextField("Buscar o escribir una dirección", text: $texto, prompt: Text(escribiendo || nav.direccion == nil ? "Buscar o escribir una dirección" : lugar))
+                    TextField("Buscar o escribir una dirección", text: $texto, prompt: Text(vacia ? "Buscar o escribir una dirección" : lugar).foregroundStyle(vacia ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary)))
                         .focused($escribiendo).keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go)
-                        .multilineTextAlignment(escribiendo || nav.direccion == nil ? .leading : .center)
+                        .multilineTextAlignment(vacia ? .leading : .center)
                         .onSubmit {
                             if !texto.isEmpty { nav.ir(texto: texto) }
                             texto = ""
@@ -234,5 +234,6 @@ struct PantallaNavegador: View {
         .padding(.vertical, 8)
     }
 
+    private var vacia: Bool { escribiendo || nav.direccion == nil }
     private var lugar: String { (nav.direccion?.host() ?? "").replacingOccurrences(of: "www.", with: "").replacingOccurrences(of: "m.", with: "", options: .anchored) }
 }

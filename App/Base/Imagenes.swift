@@ -66,24 +66,26 @@ struct Miniatura: View {
     var direccion: String?
     var lado: CGFloat = 600
     var cabeceras: [String: String]?
-    var llenar = true
+    var alLlegar: ((UIImage) -> Void)?
     @State private var imagen: UIImage?
     @State private var fallo = false
 
     var body: some View {
-        ZStack {
-            Color.hueco
-            if let imagen {
-                Image(uiImage: imagen).resizable().aspectRatio(contentMode: llenar ? .fill : .fit).transition(.opacity)
-            } else if fallo {
-                Image(systemName: "photo").font(.title2).foregroundStyle(.tertiary)
+        Color.hueco
+            .overlay {
+                if let imagen {
+                    Image(uiImage: imagen).resizable().scaledToFill().transition(.opacity)
+                } else if fallo {
+                    Image(systemName: "photo").font(.title2).foregroundStyle(.tertiary)
+                }
             }
-        }
-        .animation(.easeOut(duration: 0.2), value: imagen)
-        .task(id: direccion) {
-            fallo = false
-            imagen = await Imagenes.uno.traer(direccion, lado: lado, cabeceras: cabeceras)
-            fallo = imagen == nil
-        }
+            .clipped()
+            .animation(.easeOut(duration: 0.2), value: imagen)
+            .task(id: direccion) {
+                fallo = false
+                imagen = await Imagenes.uno.traer(direccion, lado: lado, cabeceras: cabeceras)
+                fallo = imagen == nil
+                if let imagen { alLlegar?(imagen) }
+            }
     }
 }

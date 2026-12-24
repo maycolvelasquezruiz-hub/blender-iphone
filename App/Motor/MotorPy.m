@@ -23,6 +23,8 @@ static PyObject *pCancelado(PyObject *yo, PyObject *a) {
     return PyBool_FromLong(losAvisos.cancelado ? losAvisos.cancelado(quien) : 0);
 }
 
+static PyObject *pSalidas(PyObject *yo, PyObject *a) { return PyLong_FromLong(losAvisos.salidas ? losAvisos.salidas() : 0); }
+
 /// Ejecuta JavaScript con el motor del iPhone (YouTube lo necesita). Devuelve lo que el código escribe con console.log.
 static PyObject *pJs(PyObject *yo, PyObject *a) {
     const char *codigo;
@@ -80,6 +82,7 @@ static PyObject *pConvertir(PyObject *yo, PyObject *a) {
 static PyMethodDef funciones[] = {
     {"avance", pAvance, METH_VARARGS, NULL},
     {"cancelado", pCancelado, METH_VARARGS, NULL},
+    {"salidas", pSalidas, METH_NOARGS, NULL},
     {"js", pJs, METH_VARARGS, NULL},
     {"convertir", pConvertir, METH_VARARGS, NULL},
     {NULL, NULL, 0, NULL},

@@ -290,11 +290,11 @@ def _de_tiktok(x):
         g.update(tipo="fotos", elementos=x["elementos"])
         return g
     lista = [{"id": "original", "medida": 9999, "nombre": "Original", "peso": 0, "convierte": False, "fps": 0,
-              "detalle": "El archivo que subió el creador", "_original": x["enlace_original"]}]
+              "detalle": "Tal como lo subieron", "_original": x["enlace_original"]}]
     for c in x["copias"]:
         medida = min(c["ancho"], c["alto"])
         lista.append({"medida": medida, "nombre": "%dp" % medida if medida else "Normal", "peso": c["peso"],
-                      "convierte": False, "fps": 0, "detalle": "Pesa poco y se ve casi igual" if medida >= 1000 else "",
+                      "convierte": False, "fps": 0, "detalle": "liviano" if medida >= 1000 else "",
                       "_video": {"url": c["url"], "vcodec": c["video"], "acodec": c["audio"], "ext": "mp4",
                                  "width": c["ancho"], "height": c["alto"]}, "_audio": None})
     liviana = min(x["copias"], key=lambda c: c["peso"] or 1 << 40)
@@ -507,15 +507,28 @@ def _bitrate(f):
 
 
 def convertir(a, video, audio, salida, modo, bitrate=0):
-    if os.path.exists(salida):
-        os.remove(salida)
-    r = puente.convertir(json.dumps({"video": video, "audio": audio or "", "salida": salida, "modo": modo,
-                                     "bitrate": bitrate, "id": a.quien, "desde": a.desde, "hasta": a.hasta,
-                                     "texto": a.texto}))
-    if a.cancelado():
-        raise red.Cancelado()
-    if r or not os.path.exists(salida) or os.path.getsize(salida) < 1000:
-        raise red.Falla("No pude preparar el archivo.", detalle=str(r))
+    texto = a.texto
+    for intento in range(4):
+        if os.path.exists(salida):
+            os.remove(salida)
+        antes = puente.salidas()
+        r = puente.convertir(json.dumps({"video": video, "audio": audio or "", "salida": salida, "modo": modo,
+                                         "bitrate": bitrate, "id": a.quien, "desde": a.desde, "hasta": a.hasta,
+                                         "texto": texto}))
+        if a.cancelado():
+            raise red.Cancelado()
+        if not r and os.path.exists(salida) and os.path.getsize(salida) > 1000:
+            return
+        if intento == 3 or puente.salidas() == antes >= 0:
+            raise red.Falla("No pude preparar el archivo.", detalle=str(r))
+        # El iPhone le quita el chip de video a la app cuando sales: se espera a que vuelvas y se hace otra vez.
+        a.texto = "Vuelve a Bajador para terminar"
+        a.decir(0)
+        while puente.salidas() < 0:
+            if a.cancelado():
+                raise red.Cancelado()
+            time.sleep(0.4)
+        a.texto = texto
 
 
 def tipo_de_archivo(ruta):
@@ -729,6 +742,11 @@ def viva(p):
 
 
 FUNCIONES = {f.__name__: f for f in (analizar, bajar, buscar, calentar, versiones, actualizar, viva)}
+try:   # solo en la app de prueba
+    from . import pruebas
+    FUNCIONES.update(pruebas.FUNCIONES)
+except ImportError:
+    pass
 
 
 def llamar(nombre, texto):

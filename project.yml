@@ -61,6 +61,7 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UIBackgroundModes: [audio]
+        BGTaskSchedulerPermittedIdentifiers: [com.jairo.bajador.*]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSPhotoLibraryUsageDescription: Para guardar lo que bajas en el álbum de cada página (TikTok, Facebook…) y volver a mostrártelo aquí.
@@ -99,7 +100,9 @@ targets:
   PruebasBajador:
     type: bundle.ui-testing
     platform: iOS
-    sources: [Pruebas]
+    sources:
+    - path: Pruebas
+      excludes: [motor]
     dependencies:
     - target: Bajador
     settings:

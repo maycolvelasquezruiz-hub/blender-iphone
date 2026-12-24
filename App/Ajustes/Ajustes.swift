@@ -12,56 +12,61 @@ struct Ajustes: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Toggle("Abrir lo que copié", isOn: $verCopiado)
-                    Button("Pegar sin que pregunte") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
-                } header: { Text("Enlaces") } footer: {
-                    Text("Para que el iPhone no pregunte cada vez: toca «Pegar sin que pregunte», entra a «Pegar desde otras apps» y elige «Permitir».")
-                }
-                Section {
-                    Toggle("Un álbum por página", isOn: $albumes)
-                } header: { Text("Galería") } footer: {
-                    Text(Guardador.estado == .authorized || Guardador.estado == .notDetermined
-                         ? "Lo de TikTok va al álbum TikTok, lo de Facebook al álbum Facebook, y así."
-                         : "Para usar álbumes, da acceso completo en Ajustes › Bajador › Fotos.")
-                }
-                Section {
-                    if let sesiones {
-                        if sesiones.isEmpty { Text("No has iniciado sesión en ninguna página").foregroundStyle(.secondary) }
-                        ForEach(sesiones, id: \.self) { d in
-                            HStack(spacing: 12) {
-                                IconoSitio(nombre: Sitio.deDominio(d)?.nombre ?? d, lado: 30)
-                                Text(Sitio.deDominio(d)?.nombre ?? d)
-                                Spacer()
-                                Button("Cerrar sesión", role: .destructive) {
-                                    Task { await Sesiones.cerrar(d); self.sesiones = await Sesiones.abiertas() }
+                Group {
+                    Section {
+                        Toggle("Abrir lo que copié", isOn: $verCopiado).tint(.green)   // en blanco no se distingue si está prendido
+                        Button("Pegar sin que pregunte") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+                    } header: { Text("Enlaces") } footer: {
+                        Text("Para que el iPhone no pregunte cada vez: toca «Pegar sin que pregunte», entra a «Pegar desde otras apps» y elige «Permitir».")
+                    }
+                    Section {
+                        Toggle("Un álbum por página", isOn: $albumes).tint(.green)
+                    } header: { Text("Galería") } footer: {
+                        Text(Guardador.estado == .authorized || Guardador.estado == .notDetermined
+                             ? "Lo de TikTok va al álbum TikTok, lo de Facebook al álbum Facebook, y así."
+                             : "Para usar álbumes, da acceso completo en Ajustes › Bajador › Fotos.")
+                    }
+                    Section {
+                        if let sesiones {
+                            if sesiones.isEmpty { Text("No has iniciado sesión en ninguna página").foregroundStyle(.secondary) }
+                            ForEach(sesiones, id: \.self) { d in
+                                HStack(spacing: 12) {
+                                    IconoSitio(nombre: Sitio.deDominio(d)?.nombre ?? d, lado: 30)
+                                    Text(Sitio.deDominio(d)?.nombre ?? d)
+                                    Spacer()
+                                    Button("Cerrar sesión", role: .destructive) {
+                                        Task { await Sesiones.cerrar(d); self.sesiones = await Sesiones.abiertas() }
+                                    }
+                                    .font(.subheadline).buttonStyle(.borderless)
                                 }
-                                .font(.subheadline).buttonStyle(.borderless)
+                            }
+                        } else { ProgressView() }
+                    } header: { Text("Tus cuentas") } footer: {
+                        Text("Las sesiones se quedan en este iPhone. Solo se usan con su misma página y solo cuando pide cuenta.")
+                    }
+                    Section {
+                        Button { actualizar() } label: {
+                            HStack {
+                                Text("Poner al día")
+                                Spacer()
+                                if poniendo { ProgressView() }
                             }
                         }
-                    } else { ProgressView() }
-                } header: { Text("Tus cuentas") } footer: {
-                    Text("Las sesiones se quedan en este iPhone. Solo se usan con su misma página y solo cuando pide cuenta.")
-                }
-                Section {
-                    Button { actualizar() } label: {
-                        HStack {
-                            Text("Poner al día")
-                            Spacer()
-                            if poniendo { ProgressView() }
-                        }
+                        .disabled(poniendo)
+                        .accessibilityIdentifier("poner-al-dia")
+                    } header: { Text("Motor de descargas") } footer: {
+                        Text(aviso ?? "Si una página deja de bajar, toca aquí: trae lo último sin volver a instalar la app." + (versiones.map { "\nyt-dlp \($0.yt_dlp) · gallery-dl \($0.gallery_dl) · Python \($0.python)" } ?? ""))
                     }
-                    .disabled(poniendo)
-                    .accessibilityIdentifier("poner-al-dia")
-                } header: { Text("Motor de descargas") } footer: {
-                    Text(aviso ?? "Si una página deja de bajar, toca aquí: trae lo último sin volver a instalar la app." + (versiones.map { "\nyt-dlp \($0.yt_dlp) · gallery-dl \($0.gallery_dl) · Python \($0.python)" } ?? ""))
+                    Section {
+                        LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                    } footer: {
+                        Text("Baja solo lo que tengas derecho a guardar. Hecha con yt-dlp, gallery-dl, FFmpeg y Python, que son de código abierto. Los videos de TikTok se piden a TikWM, que solo recibe el enlace.")
+                    }
                 }
-                Section {
-                    LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                } footer: {
-                    Text("Baja solo lo que tengas derecho a guardar. Hecha con yt-dlp, gallery-dl, FFmpeg y Python, que son de código abierto. Los videos de TikTok se piden a TikWM, que solo recibe el enlace.")
-                }
+                .listRowBackground(Color.primary.opacity(0.07))
             }
+            .scrollContentBackground(.hidden)
+            .background { FondoSuave() }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Listo", systemImage: "checkmark") { cerrar() }.accessibilityIdentifier("cerrar") } }

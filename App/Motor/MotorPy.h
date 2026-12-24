@@ -7,6 +7,8 @@ extern "C" {
 typedef struct {
     void (*avance)(const char *quien, double fraccion, const char *texto, double rapidez);
     int (*cancelado)(const char *quien);
+    /// Cuántas veces se salió de la app; en negativo si ahora mismo no está en pantalla.
+    int (*salidas)(void);
 } AvisosMotor;
 
 /// Prende Python una sola vez. Devuelve NULL si salió bien, o el error (se libera con free).

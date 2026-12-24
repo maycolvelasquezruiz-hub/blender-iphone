@@ -22,11 +22,11 @@ struct Inicio: View {
                         if !gestor.hechas.isEmpty { recientes } else { comoFunciona }
                     }
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 20)
                 .padding(.bottom, 30)
             }
             .scrollDismissesKeyboard(.immediately)
-            .background(Color.fondo)
+            .background { FondoSuave() }
             .navigationTitle("Bajador")
             #if DEBUG
             .onReceive(NotificationCenter.default.publisher(for: .init("recorrido-buscar"))) { n in
@@ -59,7 +59,7 @@ struct Inicio: View {
                         ir()
                     }
                 }
-                .labelStyle(.titleOnly).buttonBorderShape(.capsule).tint(.acento)
+                .labelStyle(.titleOnly).buttonBorderShape(.capsule).tint(.pegar)
             } else {
                 Button("Borrar", systemImage: "xmark.circle.fill") { limpiar() }.labelStyle(.iconOnly).foregroundStyle(.secondary).font(.title3).padding(.trailing, 6)
             }
@@ -80,7 +80,7 @@ struct Inicio: View {
             }
             Spacer(minLength: 4)
             Button("Ver") { central.ver(c) }.font(.subheadline.weight(.semibold)).buttonStyle(.plain)
-                .padding(.horizontal, 18).frame(height: 38).glassEffect(.regular.interactive(), in: .capsule)
+                .padding(.horizontal, 18).frame(height: 38).encima(Capsule())
             Button("Quitar", systemImage: "xmark") { withAnimation { central.copiado = nil } }
                 .labelStyle(.iconOnly).font(.footnote.bold()).foregroundStyle(.secondary).buttonStyle(.plain).frame(width: 30, height: 38)
         }

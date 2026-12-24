@@ -6,6 +6,7 @@ Python que lleva la app. Uso: python_zip.py <Python.xcframework> <salida>
 """
 import hashlib
 import io
+import os
 import py_compile
 import shutil
 import sys
@@ -57,6 +58,10 @@ for linea in (AQUI / "piezas.txt").read_text().splitlines():
     zipfile.ZipFile(io.BytesIO(b)).extractall(juntos)
     print("puesto", nombre, v)
 copiar(AQUI.parent / "Motor", juntos, False)
+if os.environ.get("CON_PRUEBAS"):
+    for p in (AQUI.parent / "Pruebas" / "motor").iterdir():
+        if p.is_file():
+            shutil.copyfile(p, juntos / "bajador" / p.name)
 shutil.copyfile(juntos / "certifi" / "cacert.pem", salida / "cacert.pem")
 
 errores = 0

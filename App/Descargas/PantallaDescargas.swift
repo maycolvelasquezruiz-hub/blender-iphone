@@ -7,12 +7,12 @@ struct Recuerdo: View {
     var hecha: Hecha
     @State private var imagen: UIImage?
     var body: some View {
-        ZStack {
-            Color.hueco
+        Color.hueco
+        .overlay {
             if let imagen { Image(uiImage: imagen).resizable().scaledToFill() } else { Image(systemName: hecha.icono).font(.title2).foregroundStyle(.secondary) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12)))
         .overlay(alignment: .topLeading) { IconoSitio(nombre: hecha.sitio, lado: 26).padding(8) }
         .overlay(alignment: .bottomTrailing) {
             Image(systemName: hecha.icono).font(.caption.bold()).foregroundStyle(.white).padding(8).shadow(radius: 4)
@@ -37,7 +37,7 @@ struct FilaTarea: View {
                 }
                 Spacer(minLength: 0)
             }
-            BarraDescarga(tarea: tarea)
+            BarraDescarga(tarea: tarea, suelta: false)
         }
         .padding(14)
         .tarjeta()
@@ -67,12 +67,13 @@ struct PantallaDescargas: View {
                                 ForEach(lista) { h in celda(h) }
                             }
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 20)
                         .padding(.bottom, 30)
                     }
                 }
             }
-            .background(Color.fondo)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { FondoSuave() }
             .navigationTitle("Descargas")
             .toolbar {
                 if !gestor.hechas.isEmpty {

@@ -17,6 +17,8 @@ final class Pantallita {
     private(set) var andando = false
     private(set) var va = 0.0
     private(set) var dura = 0.0
+    /// Ancho entre alto del video, cuando ya se sabe.
+    private(set) var forma: CGFloat?
     var mudo = false { didSet { aparato.isMuted = mudo } }
     private var vigias: [Any] = []
     private var reloj: Any?
@@ -49,6 +51,8 @@ final class Pantallita {
                     self.estado = .listo
                     let s = i.duration.seconds
                     self.dura = s.isFinite ? s : 0
+                    let m = i.presentationSize
+                    if m.width > 0, m.height > 0 { self.forma = m.width / m.height }
                 } else if i.status == .failed {
                     NSLog("vista previa: \(String(describing: i.error))")
                     self.estado = .falla
@@ -126,16 +130,22 @@ struct LienzoVideo: UIViewRepresentable {
 }
 
 /// Un video con lo justo: tocar para pausar, arrastrar para adelantar y el botón del sonido.
+/// Toma la forma del propio video, lo más grande que quepa.
 struct CajaVideo: View {
     var vista: Vista
     var miniatura: String?
     var mandos = true
+    var ancho: CGFloat
+    var alto: CGFloat
+    var forma: CGFloat?
     @State private var p = Pantallita()
+    @State private var formaDeMiniatura: CGFloat?
     @AppStorage("mudo") private var mudo = false
 
     var body: some View {
+        let t = cabe(p.forma ?? forma ?? formaDeMiniatura ?? 9 / 16, ancho: ancho, alto: alto)
         ZStack {
-            Miniatura(direccion: miniatura, lado: 900, llenar: false)
+            Miniatura(direccion: miniatura, lado: 1000) { formaDeMiniatura = $0.size.width / max(1, $0.size.height) }
             if p.estado == .listo { LienzoVideo(aparato: p.aparato).transition(.opacity) }
             if p.estado == .cargando { ProgressView().controlSize(.large).tint(.white).padding(18).glassEffect(.regular, in: .circle) }
             if p.estado == .listo, !p.andando {
@@ -143,11 +153,14 @@ struct CajaVideo: View {
                     .transition(.scale.combined(with: .opacity))
             }
         }
+        .overlay(alignment: .bottom) { if mandos { barra } }
+        .frame(width: t.width, height: t.height)
+        .clipShape(.rect(cornerRadius: 26, style: .continuous))
+        .animation(.spring(duration: 0.4), value: t)
         .animation(.easeOut(duration: 0.2), value: p.andando)
         .animation(.easeOut(duration: 0.25), value: p.estado)
         .contentShape(.rect)
         .onTapGesture { if p.estado == .listo { p.alternar() } }
-        .overlay(alignment: .bottom) { if mandos { barra } }
         .task(id: vista) { await p.cargar(vista, sonar: mandos, mudo: mandos ? mudo : true) }
         .onDisappear { p.cerrar() }
         .accessibilityElement(children: .contain)
@@ -181,7 +194,7 @@ struct CajaVideo: View {
             .padding(.horizontal, 14)
             .frame(height: 42)
             .glassEffect(.regular, in: .capsule)
-            .padding(12)
+            .padding(10)
         }
     }
 }

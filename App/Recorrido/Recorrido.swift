@@ -8,6 +8,8 @@ import SwiftUI
 enum Recorrido {
     static var leido: Result<Hallazgo, Fallo>?
     static var video = ""
+    private static var espero = ""
+    static func llego(_ enlace: String, _ r: Result<Hallazgo, Fallo>) { if enlace == espero { leido = r } }
     static let andando = ProcessInfo.processInfo.arguments.contains("-recorrido")
 
     static func empezar() {
@@ -42,8 +44,10 @@ enum Recorrido {
     static func enlace(_ e: String, _ n: String, opcion: String? = nil, bajar: Bool = true, espera: Double = 120) async {
         leido = nil
         video = ""
+        espero = e
         let t = Date()
         Central.uno.ver(e)
+        if n.hasPrefix("10") { await foto("\(n)-0-leyendo") }
         guard await hasta(75, { leido != nil }), let l = leido else {
             di("\(n): NO respondió")
             await foto("\(n)-nada")
@@ -98,9 +102,45 @@ enum Recorrido {
         await esperar(1.2)
     }
 
+    private static func cuatroLetras(_ t: FourCharCode) -> String {
+        let b: [UInt8] = [UInt8(truncatingIfNeeded: t >> 24), UInt8(truncatingIfNeeded: t >> 16), UInt8(truncatingIfNeeded: t >> 8), UInt8(truncatingIfNeeded: t)]
+        return String(bytes: b, encoding: .ascii) ?? "?"
+    }
+
+    private struct Prueba: Codable { var respuesta: String; var segundos: Double; var tamano: Int }
+
+    private static func motorSolo() async {
+        do {
+            let r = try await Motor.uno.pedir("probar_js", [
+                "jugador": "https://www.youtube.com/s/player/e03ac44d/player_ias.vflset/en_US/base.js", "n": ["ZdZIqFPQK-Ty8wId"],
+                "sig": ["gN7a-hudCuAuPH6fByOk1_GNXN0yNMHShjZXS2VOgsEItAJz0tipeavEOmNdYN-wUtcEqD3bCXjc0iyKfAyZxCBGgIARwsSdQfJ2CJtt"],
+            ], como: Prueba.self)
+            let bien = r.respuesta.contains("\"wFjKc-Yt70yK1M\"")
+                && r.respuesta.contains("\"ttJC2JfQdSswRAIgGBCxZyAfKyi0cjXCb3DqEctUw-NYdNmOEvaepit0zJAtIEsgOV2SXZjhSHMNy0NXNG_1kOyBf6HPuAuCauhgd\"")
+            di("reto de YouTube: \(bien ? "BIEN" : "MAL \(r.respuesta.prefix(400))") en \(String(format: "%.1f", r.segundos)) s, jugador de \(r.tamano / 1000) KB")
+        } catch { di("reto de YouTube: FALLÓ \(error) \((error as? Fallo)?.detalle ?? "")") }
+        for cual in ["vp9.webm", "vp9_10.webm"] {
+            do {
+                let r = try await Motor.uno.pedir("probar_convertir", ["cual": cual, "carpeta": FileManager.default.temporaryDirectory.path], como: Prueba.self)
+                let u = URL(filePath: r.respuesta), a = AVURLAsset(url: u)
+                var que: [String] = []
+                for p in try await a.load(.tracks) {
+                    let f = try await p.load(.formatDescriptions).first
+                    let m = try await p.load(.naturalSize)
+                    let tipo = f.map { cuatroLetras(CMFormatDescriptionGetMediaSubType($0)) } ?? "?"
+                    que.append("\(p.mediaType.rawValue) \(tipo) \(Int(m.width))x\(Int(m.height))")
+                }
+                let ids = try await Guardador.guardar([Archivo(tipo: "video", ruta: u.path, peso: 1)], album: "Prueba")
+                di("convertir \(cual): BIEN en \(String(format: "%.1f", r.segundos)) s, \(que), \(String(format: "%.2f", try await a.load(.duration).seconds)) s, entró a Fotos \(Guardador.cosas(ids).count == 1)")
+            } catch { di("convertir \(cual): FALLÓ \(error) \((error as? Fallo)?.detalle ?? "")") }
+        }
+    }
+
     private static func parte(_ p: String) async {
         let c = Central.uno
         switch p {
+        case "motor":
+            await motorSolo()
         case "inicio":
             await foto("00-inicio")
             c.ajustes = true
@@ -119,8 +159,10 @@ enum Recorrido {
             await enlace("https://www.tiktok.com/@barbrusa_social/photo/7655373207515663639", "11-tiktok-vivas")
             await enlace("https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705", "12-tiktok-musica", opcion: "musica")
         case "facebook":
-            await enlace("https://www.facebook.com/cnn/videos/10155529876156509/", "20-facebook-1080", espera: 240)
+            await enlace("https://www.facebook.com/cnn/videos/10155529876156509/", "20-facebook-720", opcion: "c1")
             await enlace("https://www.facebook.com/joho.press.jp/posts/pfbid02mfFRpVkErLQxQ8cpD2f1hwXEVsFzK8kfNBKdK2Jndnx6AkmMQZuXhovwDgwvoDNil", "21-facebook-fotos")
+        case "largo":
+            await enlace("https://www.facebook.com/cnn/videos/10155529876156509/", "60-facebook-1080", espera: 900)
         case "instagram":
             await enlace("https://www.instagram.com/p/BtOvDOfhvRr/", "22-instagram-carrusel")
             await enlace("https://www.instagram.com/p/DYhqaremniv/", "23-instagram-foto")

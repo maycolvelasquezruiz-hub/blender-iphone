@@ -6,7 +6,8 @@ extension Color {
     /// Lo que se escribe encima del acento.
     static let sobreAcento = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .white })
     static let fondo = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : UIColor(white: 0.96, alpha: 1) })
-    static let tarjeta = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.11, alpha: 1) : .white })
+    /// El botón Pegar lo dibuja el iPhone con letras blancas: de noche necesita un gris para leerse.
+    static let pegar = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.36, alpha: 1) : .black })
     static let hueco = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1) : UIColor(white: 0.89, alpha: 1) })
 }
 
@@ -85,14 +86,15 @@ enum Medida {
 }
 
 extension View {
-    func tarjeta(_ radio: CGFloat = 24) -> some View {
-        background(Color.tarjeta, in: RoundedRectangle(cornerRadius: radio, style: .continuous))
-    }
+    /// Una tarjeta de vidrio.
+    func tarjeta(_ radio: CGFloat = 24) -> some View { glassEffect(.regular, in: .rect(cornerRadius: radio, style: .continuous)) }
+    /// Un botón chico que va encima de una tarjeta: vidrio sobre vidrio se vería sucio.
+    func encima<S: Shape>(_ forma: S) -> some View { background(.primary.opacity(0.12), in: forma) }
     /// Toque suave en los dedos.
     func toque(_ cuando: some Equatable) -> some View { sensoryFeedback(.selection, trigger: cuando) }
 }
 
-/// El botón principal: una cápsula de vidrio teñida de blanco o negro.
+/// El botón principal: blanco de noche y negro de día, con el brillo del vidrio.
 struct BotonPrincipal: ButtonStyle {
     @Environment(\.isEnabled) private var vale
     func makeBody(configuration c: Configuration) -> some View {
@@ -101,9 +103,11 @@ struct BotonPrincipal: ButtonStyle {
             .foregroundStyle(Color.sobreAcento)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .glassEffect(.regular.tint(.acento.opacity(vale ? 0.92 : 0.35)).interactive(), in: .capsule)
+            .background(Color.acento.opacity(vale ? 1 : 0.4), in: .capsule)
+            .glassEffect(.clear.interactive(), in: .capsule)
             .contentShape(.capsule)
-            .opacity(c.isPressed ? 0.85 : 1)
+            .scaleEffect(c.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.25), value: c.isPressed)
     }
 }
 

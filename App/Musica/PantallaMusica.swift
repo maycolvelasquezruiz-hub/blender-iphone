@@ -39,10 +39,12 @@ struct PantallaMusica: View {
                             .listRowBackground(Color.clear)
                     }
                     .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
                     .searchable(text: $buscar, prompt: "Buscar en tu música")
                 }
             }
-            .background(Color.fondo)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { FondoSuave() }
             .navigationTitle("Música")
             .toolbar {
                 if musica.canciones.count > 1 {
@@ -112,6 +114,7 @@ struct MiniReproductor: View {
 struct Sonando: View {
     @Environment(Musica.self) private var musica
     @State private var moviendo: Double?
+    @State private var fondo: UIImage?
 
     var body: some View {
         @Bindable var musica = musica
@@ -158,7 +161,11 @@ struct Sonando: View {
         }
         .padding(.horizontal, 28)
         .presentationDragIndicator(.visible)
-        .presentationBackground(Color.fondo)
+        .presentationBackground { FondoDe(imagen: fondo) }
+        .task(id: musica.actual?.id) {
+            guard let u = musica.actual?.caratula, let i = await Imagenes.deArchivo(u, video: false, lado: 240) else { fondo = nil; return }
+            fondo = Imagenes.borrosa(i)
+        }
     }
 
     private func reloj(_ s: Double) -> String { String(format: "%d:%02d", Int(s) / 60, Int(s) % 60) }

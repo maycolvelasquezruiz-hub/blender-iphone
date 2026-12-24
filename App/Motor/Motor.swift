@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 // MARK: - Lo que responde el motor
 
@@ -29,6 +30,8 @@ struct Elemento: Codable, Identifiable, Hashable {
     var duracion: Double
     var cabeceras: [String: String]?
     var id: Int { i }
+    /// Lo que se puede mostrar como imagen (la dirección de un video no lo es).
+    var imagen: String? { miniatura ?? (tipo == "video" ? nil : url) }
 }
 
 struct Entrada: Codable, Identifiable, Hashable {
@@ -132,7 +135,7 @@ final class Motor: @unchecked Sendable {
             }, cancelado: { q in
                 guard let q else { return 0 }
                 return Avisos.uno.estaCancelado(String(cString: q)) ? 1 : 0
-            })
+            }, salidas: { Avisos.uno.salidas })
             if let mal = motorPrender(Bundle.main.bundlePath, recursos, Self.datos.path, avisos) {
                 error = String(cString: mal)
                 free(mal)
@@ -184,6 +187,20 @@ final class Avisos: @unchecked Sendable {
     private var quienes: [String: Aviso] = [:]
     private var ultimos: [String: TimeInterval] = [:]
     private var cancelados: Set<String> = []
+    private var veces: Int32 = 0
+    private var afuera = false
+
+    private init() {
+        let c = NotificationCenter.default
+        c.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
+            self.llave.withLock { self.veces += 1; self.afuera = true }
+        }
+        c.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+            self.llave.withLock { self.afuera = false }
+        }
+    }
+    /// Cuántas veces se salió de la app; en negativo si ahora mismo no está en pantalla.
+    var salidas: Int32 { llave.withLock { afuera ? -veces : veces } }
 
     func escuchar(_ id: String, _ f: @escaping Aviso) { llave.withLock { quienes[id] = f } }
     func soltar(_ id: String) {

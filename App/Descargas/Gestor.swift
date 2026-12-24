@@ -63,6 +63,8 @@ final class Gestor {
     private let archivo = Motor.datos.appending(path: "descargas.json")
     static let miniaturas = Motor.datos.appending(path: "miniaturas", directoryHint: .isDirectory)
     private var fondo: UIBackgroundTaskIdentifier = .invalid
+    private var deLargo: BGContinuedProcessingTask?
+    private var pediSeguir = false
     private let aLaVez = 2
 
     private init() {
@@ -119,6 +121,7 @@ final class Gestor {
             fondo = UIApplication.shared.beginBackgroundTask(withName: "bajando") { [weak self] in self?.soltarFondo() }
         } else if !quedan {
             soltarFondo()
+            pediSeguir = false
         }
         UIApplication.shared.isIdleTimerDisabled = quedan
     }
@@ -128,8 +131,51 @@ final class Gestor {
         fondo = .invalid
     }
 
+    // MARK: Seguir aunque salgas
+
+    /// Si una descarga va para largo, se le pide al iPhone seguir con la app cerrada; él muestra cómo va en la pantalla bloqueada.
+    /// Si no lo permite, queda el rato normal que da a cualquier app.
+    private func pedirSeguir(_ t: Tarea) {
+        guard !pediSeguir, UIApplication.shared.applicationState == .active else { return }
+        pediSeguir = true
+        let id = "\(Bundle.main.bundleIdentifier ?? "com.jairo.bajador").bajando.\(Int(Date().timeIntervalSince1970))"
+        // Pedirlo sin haberlo registrado cerraría la app: solo si el registro salió bien.
+        guard BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main, launchHandler: { b in
+            MainActor.assumeIsolated { Gestor.uno.seguirDeLargo(b) }
+        }) else { return }
+        let r = BGContinuedProcessingTaskRequest(identifier: id, title: "Bajando", subtitle: t.hallazgo.titulo.isEmpty ? t.hallazgo.sitio : t.hallazgo.titulo)
+        r.strategy = .fail
+        do { try BGTaskScheduler.shared.submit(r) } catch { NSLog("motor: seguir de fondo no se pudo: \(error)") }
+    }
+
+    private func seguirDeLargo(_ b: BGTask) {
+        guard let b = b as? BGContinuedProcessingTask else { return b.setTaskCompleted(success: true) }
+        deLargo = b
+        b.progress.totalUnitCount = 1000
+        b.expirationHandler = { Task { @MainActor in Gestor.uno.terminarDeLargo(false) } }
+        Task {
+            while deLargo != nil {
+                let vivas = tareas.filter { !$0.fallada }
+                guard let una = vivas.first else { break }
+                b.progress.completedUnitCount = Int64(vivas.map(\.fraccion).reduce(0, +) / Double(vivas.count) * 1000)
+                b.updateTitle(vivas.count > 1 ? "Bajando \(vivas.count)" : una.texto, subtitle: una.hallazgo.titulo.isEmpty ? una.hallazgo.sitio : una.hallazgo.titulo)
+                try? await Task.sleep(for: .milliseconds(700))
+            }
+            terminarDeLargo(true)
+        }
+    }
+
+    private func terminarDeLargo(_ bien: Bool) {
+        deLargo?.setTaskCompleted(success: bien)
+        deLargo = nil
+    }
+
     private func hacer(_ t: Tarea) async {
         let carpeta = Motor.temporal.appending(path: t.id, directoryHint: .isDirectory)
+        Task { [weak self, weak t] in
+            try? await Task.sleep(for: .seconds(6))
+            if let self, let t, tareas.contains(where: { $0.id == t.id }), !t.fallada { pedirSeguir(t) }
+        }
         Avisos.uno.escuchar(t.id) { [weak t] f, texto, rapidez in
             guard let t, t.estado == .bajando else { return }
             t.fraccion = f

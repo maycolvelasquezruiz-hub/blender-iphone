@@ -12,6 +12,10 @@ struct VistaPrevia: View {
     @State private var elegidas: Set<Int> = []
     @State private var pagina = 0
     @State private var vuelta = 0
+    @State private var fondo: UIImage?
+    @State private var ancho: CGFloat = 388
+    /// Lo más alto que puede ser la foto o el video, para que las opciones se vean sin bajar.
+    private let alto: CGFloat = 430
 
     var body: some View {
         NavigationStack {
@@ -19,10 +23,11 @@ struct VistaPrevia: View {
                 VStack(alignment: .leading, spacing: 20) {
                     if let h { contenido(h) } else if let fallo { elFallo(fallo) } else { esqueleto }
                 }
-                .padding(.horizontal, 18)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { ancho = $0 }
+                .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
-            .background(Color.fondo)
+            .background { FondoDe(imagen: fondo) }
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaBar(edge: .bottom) { if let h, h.tipo != "lista" { pie(h) } }
             .toolbar {
@@ -46,6 +51,11 @@ struct VistaPrevia: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .task(id: vuelta) { await leer() }
+        .task(id: loQueSeMira) {
+            guard let d = loQueSeMira else { return }
+            let e = h?.elementos.first { $0.i == pagina }
+            if let f = await Imagenes.uno.fondo(d, cabeceras: e?.cabeceras) { fondo = f }
+        }
         .presentationDragIndicator(.hidden)
     }
 
@@ -59,12 +69,19 @@ struct VistaPrevia: View {
             ?? host.replacingOccurrences(of: "www.", with: "").components(separatedBy: ".").first?.capitalized ?? "Enlace"
     }
 
+    /// La imagen que da los colores del fondo: la foto que está al frente o la portada.
+    private var loQueSeMira: String? {
+        guard let h else { return nil }
+        if let e = h.elementos.first(where: { $0.i == pagina }) { return e.imagen ?? h.miniatura }
+        return h.miniatura
+    }
+
     private func leer() async {
         guard h == nil else { return }
         do {
             let r = try await Motor.uno.pedir("analizar", ["enlace": mirando.enlace, "sesiones": await Sesiones.paraElMotor()], como: Hallazgo.self)
             #if DEBUG
-            Recorrido.leido = .success(r)
+            Recorrido.llego(mirando.enlace, .success(r))
             #endif
             withAnimation(.spring(duration: 0.4)) {
                 h = r
@@ -74,7 +91,7 @@ struct VistaPrevia: View {
         } catch {
             let f = error as? Fallo ?? Fallo(texto: error.localizedDescription)
             #if DEBUG
-            Recorrido.leido = .failure(f)
+            Recorrido.llego(mirando.enlace, .failure(f))
             #endif
             withAnimation { fallo = f }
         }
@@ -91,7 +108,7 @@ struct VistaPrevia: View {
         }
         if h.tipo != "lista" {
             VStack(alignment: .leading, spacing: 5) {
-                if !h.titulo.isEmpty { Text(h.titulo).font(.headline).lineLimit(3).textSelection(.enabled) }
+                if !h.titulo.isEmpty { Text(h.titulo).font(.headline).lineLimit(2).textSelection(.enabled) }
                 let datos = [h.autor ?? "", Medida.tiempo(h.duracion)].filter { !$0.isEmpty }.joined(separator: " · ")
                 if !datos.isEmpty { Text(datos).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
             }
@@ -99,24 +116,21 @@ struct VistaPrevia: View {
             if let a = h.aviso, !a.isEmpty { aviso(a, h) }
         }
         if h.tipo == "video" { calidades(h) }
-        if h.tipo == "fotos", h.musica { soloMusica }
+        if h.tipo == "fotos", h.musica { fotosOMusica(h) }
     }
 
     private func video(_ h: Hallazgo) -> some View {
         Group {
-            if let v = h.vista { CajaVideo(vista: v, miniatura: h.miniatura) }
+            if let v = h.vista { CajaVideo(vista: v, miniatura: h.miniatura, ancho: ancho, alto: alto) }
             else {
-                Miniatura(direccion: h.miniatura, lado: 1000, llenar: false)
+                Portada(direccion: h.miniatura, ancho: ancho, alto: alto)
                     .overlay(alignment: .bottom) {
-                        Text("Este video no se puede ver antes, pero sí bajar").font(.footnote.weight(.medium))
-                            .padding(.horizontal, 14).padding(.vertical, 9).glassEffect(.regular, in: .capsule).padding(14)
+                        Text("No se puede ver antes, pero sí bajar").font(.footnote.weight(.medium))
+                            .padding(.horizontal, 14).padding(.vertical, 9).glassEffect(.regular, in: .capsule).padding(12)
                     }
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 440)
-        .background(Color.black)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
     private func portada(_ h: Hallazgo) -> some View {
@@ -130,26 +144,14 @@ struct VistaPrevia: View {
     }
 
     private func fotos(_ h: Hallazgo) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             TabView(selection: $pagina) {
                 ForEach(h.elementos) { e in
-                    ZStack {
-                        Color.black
-                        if e.tipo == "video", let u = e.url {
-                            CajaVideo(vista: Vista(url: u, cabeceras: e.cabeceras), miniatura: e.miniatura)
-                        } else if let m = e.movimiento, pagina == e.i {
-                            CajaVideo(vista: Vista(url: m), miniatura: e.miniatura, mandos: false)
-                        } else {
-                            Miniatura(direccion: e.miniatura ?? e.url, lado: 1300, cabeceras: e.cabeceras, llenar: false)
-                        }
-                    }
-                    .overlay(alignment: .topLeading) { if e.tipo == "viva" { InsigniaViva().padding(14) } }
-                    .tag(e.i)
+                    PaginaFoto(e: e, alFrente: pagina == e.i, ancho: ancho, alto: altoDePaginas(h)).tag(e.i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 440)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .frame(height: altoDePaginas(h))
             .overlay(alignment: .topTrailing) {
                 if h.elementos.count > 1 {
                     Text("\(pagina + 1) de \(h.elementos.count)").font(.footnote.weight(.semibold)).monospacedDigit()
@@ -160,6 +162,14 @@ struct VistaPrevia: View {
         }
     }
 
+    /// Si todas son apaisadas no hace falta tanto alto.
+    private func altoDePaginas(_ h: Hallazgo) -> CGFloat {
+        let altos = h.elementos.map { e -> CGFloat in
+            e.ancho > 0 && e.alto > 0 ? cabe(CGFloat(e.ancho) / CGFloat(e.alto), ancho: ancho, alto: alto).height : alto
+        }
+        return max(200, altos.max() ?? alto)
+    }
+
     /// Todas las fotos chiquitas, para elegir cuáles bajar.
     private func tira(_ h: Hallazgo) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -167,7 +177,7 @@ struct VistaPrevia: View {
                 Text("Elige cuáles").font(.subheadline.weight(.semibold))
                 Spacer()
                 let todas = elegidas.count == h.elementos.count
-                Button(todas ? "Quitar todas" : "Elegir todas") { elegidas = todas ? [] : Set(h.elementos.map(\.i)) }
+                Button(todas ? "Quitar todas" : "Elegir todas") { gestor.recien = nil; elegidas = todas ? [] : Set(h.elementos.map(\.i)) }
                     .font(.subheadline)
             }
             ScrollViewReader { sv in
@@ -176,10 +186,11 @@ struct VistaPrevia: View {
                         ForEach(h.elementos) { e in
                             let si = elegidas.contains(e.i)
                             Button {
+                                gestor.recien = nil
                                 if pagina == e.i { if si { elegidas.remove(e.i) } else { elegidas.insert(e.i) } }
                                 else { withAnimation { pagina = e.i }; if !si { elegidas.insert(e.i) } }
                             } label: {
-                                Miniatura(direccion: e.miniatura ?? e.url, lado: 240, cabeceras: e.cabeceras)
+                                Miniatura(direccion: e.imagen, lado: 240, cabeceras: e.cabeceras)
                                     .frame(width: 70, height: 92)
                                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .opacity(si ? 1 : 0.4)
@@ -207,49 +218,63 @@ struct VistaPrevia: View {
         }
     }
 
+    // MARK: Opciones, en mosaicos de vidrio
+
+    private struct Mosaico: Identifiable {
+        var id: String
+        var icono: String
+        var nombre: String
+        var detalle: String
+    }
+
     private func calidades(_ h: Hallazgo) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(h.opciones.enumerated()), id: \.element.id) { n, o in
-                fila(o.id, "play.rectangle", o.nombre + (o.fps > 40 ? " · \(o.fps) fps" : ""),
-                     [o.detalle, o.convierte ? "Se convierte para tu galería" : ""].filter { !$0.isEmpty }.joined(separator: ". "), Medida.peso(o.peso))
-                if n < h.opciones.count - 1 || h.musica { Divider().padding(.leading, 56) }
+        mosaicos(h.opciones.map { o in
+            Mosaico(id: o.id, icono: "play.rectangle", nombre: o.nombre + (o.fps > 40 ? " · \(o.fps) fps" : ""),
+                    detalle: [Medida.peso(o.peso), o.detalle, o.convierte ? "se convierte" : ""].filter { !$0.isEmpty }.joined(separator: " · "))
+        } + (h.musica ? [Mosaico(id: "musica", icono: "music.note", nombre: "Solo música", detalle: "A tu pestaña Música")] : []))
+    }
+
+    private func fotosOMusica(_ h: Hallazgo) -> some View {
+        mosaicos([
+            Mosaico(id: "fotos", icono: "photo.on.rectangle", nombre: h.elementos.count == 1 ? "Foto" : "Fotos", detalle: "A tu galería"),
+            Mosaico(id: "musica", icono: "music.note", nombre: "Solo música", detalle: "A tu pestaña Música"),
+        ])
+    }
+
+    private func mosaicos(_ cosas: [Mosaico]) -> some View {
+        GlassEffectContainer(spacing: 4) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(cosas) { mosaico($0) }
             }
-            if h.musica { fila("musica", "music.note", "Solo música", "Queda en tu pestaña Música", "") }
         }
-        .tarjeta()
         .toque(opcion)
     }
 
-    private var soloMusica: some View {
-        VStack(spacing: 0) {
-            fila("fotos", "photo.on.rectangle", "Fotos", "Las que elegiste, a tu galería", "")
-            Divider().padding(.leading, 56)
-            fila("musica", "music.note", "Solo música", "La canción de la publicación", "")
-        }
-        .tarjeta()
-        .toque(opcion)
-    }
-
-    private func fila(_ id: String, _ icono: String, _ nombre: String, _ detalle: String, _ peso: String) -> some View {
-        Button { withAnimation(.snappy(duration: 0.2)) { opcion = id } } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icono).font(.body.weight(.medium)).frame(width: 26)
+    private func mosaico(_ m: Mosaico) -> some View {
+        let si = opcion == m.id
+        return Button {
+            withAnimation(.snappy(duration: 0.25)) { opcion = m.id }
+            gestor.recien = nil
+        } label: {
+            HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(nombre).font(.body.weight(.semibold))
-                    if !detalle.isEmpty { Text(detalle).font(.footnote).foregroundStyle(.secondary) }
+                    Text(m.nombre).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                    if !m.detalle.isEmpty { Text(m.detalle).font(.caption).opacity(0.7).lineLimit(1).minimumScaleFactor(0.8) }
                 }
-                Spacer(minLength: 8)
-                Text(peso).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-                Image(systemName: opcion == id ? "checkmark.circle.fill" : "circle").font(.title3)
-                    .foregroundStyle(opcion == id ? AnyShapeStyle(Color.acento) : AnyShapeStyle(.tertiary))
+                Spacer(minLength: 0)
+                Image(systemName: si ? "checkmark.circle.fill" : m.icono).font(si ? .title3 : .body.weight(.medium)).opacity(si ? 1 : 0.7)
+                    .contentTransition(.symbolEffect(.replace))
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 60)
-            .contentShape(.rect)
+            .foregroundStyle(si ? Color.sobreAcento : .primary)
+            .padding(.leading, 16).padding(.trailing, 14)
+            .frame(height: 62)
+            .background { if si { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.acento) } }
+            .contentShape(.rect(cornerRadius: 22))
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("opcion-\(id)")
-        .accessibilityAddTraits(opcion == id ? .isSelected : [])
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+        .accessibilityIdentifier("opcion-\(m.id)")
+        .accessibilityAddTraits(si ? .isSelected : [])
     }
 
     private func aviso(_ t: String, _ h: Hallazgo) -> some View {
@@ -281,18 +306,23 @@ struct VistaPrevia: View {
 
     private var esqueleto: some View {
         VStack(alignment: .leading, spacing: 20) {
-            RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color.hueco).frame(height: 440)
-                .overlay {
-                    VStack(spacing: 14) {
-                        ProgressView().controlSize(.large)
-                        Text("Leyendo el enlace…").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-            RoundedRectangle(cornerRadius: 8).fill(Color.hueco).frame(height: 18)
-            RoundedRectangle(cornerRadius: 8).fill(Color.hueco).frame(width: 160, height: 14)
-            RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.hueco).frame(height: 180)
+            VStack(spacing: 16) {
+                ProgressView().controlSize(.large)
+                Text("Leyendo el enlace…").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            }
+            .frame(width: 242, height: alto)
+            .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+            .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 10) {
+                Capsule().frame(width: 260, height: 16)
+                Capsule().frame(width: 140, height: 12)
+            }
+            .foregroundStyle(.primary.opacity(0.12))
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(0..<4, id: \.self) { _ in RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.primary.opacity(0.08)).frame(height: 62) }
+            }
         }
-        .phaseAnimator([1.0, 0.55]) { v, o in v.opacity(o) } animation: { _ in .easeInOut(duration: 0.8) }
+        .phaseAnimator([1.0, 0.6]) { v, o in v.opacity(o) } animation: { _ in .easeInOut(duration: 0.8) }
     }
 
     private func elFallo(_ f: Fallo) -> some View {
@@ -322,10 +352,20 @@ struct VistaPrevia: View {
                 HStack(spacing: 10) {
                     Label(u.tipo == "audio" ? "Lista en tu música" : "Guardado en \(Guardador.puedeAlbumes ? u.sitio : "Fotos")", systemImage: "checkmark.circle.fill")
                         .font(.headline).frame(maxWidth: .infinity).frame(height: 56).glassEffect(.regular, in: .capsule)
-                    Button("Bajar otra vez", systemImage: "arrow.down") { gestor.recien = nil }
-                        .labelStyle(.iconOnly).font(.headline).frame(width: 56, height: 56).glassEffect(.regular.interactive(), in: .circle)
+                        .accessibilityIdentifier("listo")
+                    Button {
+                        cerrar()
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(600))
+                            central.abrir(u)
+                        }
+                    } label: {
+                        Label(u.tipo == "audio" ? "Escuchar" : "Ver", systemImage: u.tipo == "audio" ? "play.fill" : "eye.fill")
+                            .font(.headline).padding(.horizontal, 20).frame(height: 56)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
                 }
-                .accessibilityIdentifier("listo")
             } else {
                 Button {
                     let nombre = h.opciones.first { $0.id == opcion }?.nombre ?? opcion
@@ -337,7 +377,7 @@ struct VistaPrevia: View {
                     .accessibilityIdentifier("bajar")
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .animation(.spring(duration: 0.35), value: gestor.tareas.count)
     }
@@ -349,6 +389,47 @@ struct VistaPrevia: View {
             return n == 1 ? (h.elementos.count == 1 ? "Bajar" : "Bajar 1") : "Bajar \(n)"
         }
         return "Bajar"
+    }
+}
+
+/// Una portada con su propia forma.
+struct Portada: View {
+    var direccion: String?
+    var ancho: CGFloat
+    var alto: CGFloat
+    @State private var forma: CGFloat = 9 / 16
+    var body: some View {
+        let t = cabe(forma, ancho: ancho, alto: alto)
+        Miniatura(direccion: direccion, lado: 1000) { forma = $0.size.width / max(1, $0.size.height) }
+            .frame(width: t.width, height: t.height)
+            .clipShape(.rect(cornerRadius: 26, style: .continuous))
+    }
+}
+
+/// Una foto, un video o una foto en movimiento al centro de su página.
+private struct PaginaFoto: View {
+    var e: Elemento
+    var alFrente: Bool
+    var ancho: CGFloat
+    var alto: CGFloat
+    @State private var formaReal: CGFloat?
+
+    var body: some View {
+        let forma = e.ancho > 0 && e.alto > 0 ? CGFloat(e.ancho) / CGFloat(e.alto) : nil
+        Group {
+            if e.tipo == "video", let u = e.url {
+                CajaVideo(vista: Vista(url: u, cabeceras: e.cabeceras), miniatura: e.miniatura, ancho: ancho, alto: alto, forma: forma)
+            } else if let m = e.movimiento, alFrente {
+                CajaVideo(vista: Vista(url: m), miniatura: e.imagen, mandos: false, ancho: ancho, alto: alto, forma: forma)
+            } else {
+                let t = cabe(forma ?? formaReal ?? 0.75, ancho: ancho, alto: alto)
+                Miniatura(direccion: e.imagen, lado: 1300, cabeceras: e.cabeceras) { formaReal = $0.size.width / max(1, $0.size.height) }
+                    .frame(width: t.width, height: t.height)
+                    .clipShape(.rect(cornerRadius: 26, style: .continuous))
+            }
+        }
+        .overlay(alignment: .topLeading) { if e.tipo == "viva" { InsigniaViva().padding(12) } }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -374,33 +455,34 @@ struct MuestraDeSonido: View {
     }
 }
 
-/// Cómo va una descarga, con su botón para cancelar.
+/// Cómo va una descarga, con su botón para cancelar. La cápsula se va llenando.
 struct BarraDescarga: View {
     @Environment(Gestor.self) private var gestor
     var tarea: Tarea
+    /// Suelta es de vidrio; dentro de una tarjeta, no.
+    var suelta = true
+
     var body: some View {
         if case let .falla(texto, sesion) = tarea.estado {
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Text(texto).font(.subheadline).multilineTextAlignment(.center)
                 HStack(spacing: 10) {
-                    Button("Descartar") { gestor.cancelar(tarea) }.frame(maxWidth: .infinity).frame(height: 48).glassEffect(.regular.interactive(), in: .capsule)
+                    boton("Descartar") { gestor.cancelar(tarea) }
                     if let sesion {
-                        Button("Iniciar sesión") { gestor.cancelar(tarea); Central.uno.iniciarSesion(sesion, despues: tarea.hallazgo.enlace) }
-                            .frame(maxWidth: .infinity).frame(height: 48).glassEffect(.regular.interactive(), in: .capsule)
+                        boton("Iniciar sesión") { gestor.cancelar(tarea); Central.uno.iniciarSesion(sesion, despues: tarea.hallazgo.enlace) }
                     } else {
-                        Button("Reintentar") { gestor.reintentar(tarea) }.frame(maxWidth: .infinity).frame(height: 48).glassEffect(.regular.interactive(), in: .capsule)
+                        boton("Reintentar") { gestor.reintentar(tarea) }
                     }
                 }
-                .font(.subheadline.weight(.semibold)).buttonStyle(.plain)
             }
-            .padding(14)
-            .glassEffect(.regular, in: .rect(cornerRadius: 28))
+            .padding(suelta ? 14 : 0)
+            .modifier(DeVidrio(si: suelta, forma: RoundedRectangle(cornerRadius: 28, style: .continuous)))
             .accessibilityIdentifier("falla-descarga")
         } else {
             HStack(spacing: 14) {
                 Aro(fraccion: tarea.fraccion, girando: tarea.estado == .espera).frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(tarea.texto).font(.headline)
+                    Text(tarea.texto).font(.headline).lineLimit(1)
                     Text(detalle).font(.footnote).monospacedDigit().foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -409,14 +491,34 @@ struct BarraDescarga: View {
             }
             .padding(.leading, 12).padding(.trailing, 8)
             .frame(height: 56)
-            .glassEffect(.regular, in: .capsule)
+            .background(alignment: .leading) {
+                GeometryReader { g in
+                    Capsule().fill(Color.acento.opacity(0.18)).frame(width: max(56, g.size.width * tarea.fraccion))
+                        .animation(.linear(duration: 0.2), value: tarea.fraccion)
+                }
+            }
+            .background { if !suelta { Capsule().fill(.primary.opacity(0.08)) } }
+            .clipShape(.capsule)
+            .modifier(DeVidrio(si: suelta, forma: Capsule()))
             .accessibilityIdentifier("bajando")
         }
     }
+
+    private func boton(_ t: String, _ hacer: @escaping () -> Void) -> some View {
+        Button(action: hacer) { Text(t).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 46).contentShape(.capsule) }
+            .buttonStyle(.plain).encima(Capsule())
+    }
+
     private var detalle: String {
         let p = "\(Int(tarea.fraccion * 100)) %"
         return tarea.rapidez > 20000 ? p + " · " + Medida.peso(Int(tarea.rapidez)) + "/s" : p
     }
+}
+
+private struct DeVidrio<F: Shape>: ViewModifier {
+    var si: Bool
+    var forma: F
+    func body(content: Content) -> some View { if si { content.glassEffect(.regular, in: forma) } else { content } }
 }
 
 struct Aro: View {

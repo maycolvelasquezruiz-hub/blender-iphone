@@ -9,6 +9,7 @@
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
 #include <libavutil/pixdesc.h>
+#include <libavutil/time.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 #include <stdio.h>
@@ -33,6 +34,7 @@ typedef struct {
     int empezo;
     int64_t anterior;                // imagen: tiempo del cuadro anterior
     int cuadros;
+    int dados, listos, tope;         // imagen: cuadros entregados al chip, ya convertidos, y cuántos pueden esperar
 } Pista;
 
 typedef struct {
@@ -174,15 +176,28 @@ static int escribir(Obra *o, Pista *p, AVPacket *k, AVRational base) {
     return r < 0 ? falla(o, r, "guardar") : 0;
 }
 
+static int cancelado(Obra *o) { return o->avisos.cancelado && o->avisos.cancelado(o->avisos.yo); }
+
 static int sacar(Obra *o, Pista *p, AVFrame *f) {
-    int r = avcodec_send_frame(p->escribe, f);
+    int r = avcodec_send_frame(p->escribe, f), imagen = p->escribe->codec_type == AVMEDIA_TYPE_VIDEO;
     if (r < 0 && r != AVERROR_EOF) return falla(o, r, "convertir");
+    if (f) p->dados++;
+    if (!p->tope) p->tope = 16;
     AVPacket *k = av_packet_alloc();
-    while ((r = avcodec_receive_packet(p->escribe, k)) >= 0) {
-        if (k->duration <= 0 && p->escribe->codec_type == AVMEDIA_TYPE_VIDEO)
-            k->duration = av_rescale_q(1, av_inv_q(p->escribe->framerate), p->escribe->time_base);
-        int w = escribir(o, p, k, p->escribe->time_base);
-        if (w < 0) { av_packet_free(&k); return w; }
+    for (int espera = 0;;) {
+        while ((r = avcodec_receive_packet(p->escribe, k)) >= 0) {
+            p->listos++;
+            espera = 0;
+            if (k->duration <= 0 && imagen)
+                k->duration = av_rescale_q(1, av_inv_q(p->escribe->framerate), p->escribe->time_base);
+            int w = escribir(o, p, k, p->escribe->time_base);
+            if (w < 0) { av_packet_free(&k); return w; }
+        }
+        // El chip recibe sin límite y cada cuadro en espera ocupa varios megas: se le da tiempo de ponerse al día.
+        if (r != AVERROR(EAGAIN) || !imagen || !f || p->dados - p->listos <= p->tope) break;
+        if (cancelado(o)) { r = AVERROR_EXIT; break; }
+        if (++espera > 750) { p->tope += 16; break; }   // 3 s sin que salga nada: necesita más cuadros para seguir
+        av_usleep(4000);
     }
     av_packet_free(&k);
     return r == AVERROR(EAGAIN) || r == AVERROR_EOF ? 0 : falla(o, r, "convertir");
@@ -310,13 +325,7 @@ int convertirArchivo(const char *video, const char *audio, const char *salida, i
         pi[pistas].e = &en[i];
         pi[pistas].de = en[i].f->streams[n];
         pi[pistas].a = avformat_new_stream(o.sale, NULL);
-        if ((r = prepararSonido(&o, &pi[pistas], soloAudio ? bitrate : 0)) < 0) {
-            if (soloAudio || !pistas) goto fin;
-            // Un sonido que nadie entiende no debe arruinar el video.
-            soltar(&pi[pistas]);
-            goto fin;
-        }
-        pistas++;
+        if ((r = prepararSonido(&o, &pi[pistas++], soloAudio ? bitrate : 0)) < 0) goto fin;
         break;
     }
     if (!pistas) { r = falla(&o, AVERROR_STREAM_NOT_FOUND, "no trae sonido"); goto fin; }
@@ -343,7 +352,7 @@ int convertirArchivo(const char *video, const char *audio, const char *salida, i
     }
     double dicho = -1;
     while (!en[0].fin || !en[1].fin) {
-        if (avisos.cancelado && avisos.cancelado(avisos.yo)) { r = AVERROR_EXIT; snprintf(error, largoError, "cancelado"); goto fin; }
+        if (cancelado(&o)) { r = AVERROR_EXIT; snprintf(error, largoError, "cancelado"); goto fin; }
         Entrada *e = en[0].fin ? &en[1] : en[1].fin ? &en[0] : en[0].visto <= en[1].visto ? &en[0] : &en[1];
         r = av_read_frame(e->f, o.paquete);
         if (r == AVERROR(EAGAIN)) continue;

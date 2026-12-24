@@ -4,7 +4,7 @@ on:
     branches: [bajador]
   workflow_dispatch:
 concurrency:
-  group: bajador-${{ github.ref }}
+  group: bajador-${{ github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -79,19 +79,19 @@ jobs:
           name: bajador-ipa
           path: ipa
           retention-days: 2
-  # Con [probar] en el mensaje, la app se recorre sola en un iPhone simulado de la máquina que arranca al toque.
-  # Con [probar27], además se maneja con toques, como una persona, en uno con iOS 27 (esa máquina hace cola).
+  # Con [probar] en el mensaje, la app se recorre sola en un iPhone simulado con iOS 27.
+  # Con [toques], además se maneja con toques, como una persona.
   probar:
-    name: Probar en ${{ matrix.maquina }}
-    if: ${{ contains(github.event.head_commit.message, '[probar') }}
+    name: Probar ${{ matrix.modo }}
+    if: ${{ contains(github.event.head_commit.message, '[probar]') || contains(github.event.head_commit.message, '[toques]') }}
     strategy:
       fail-fast: false
       matrix:
-        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[probar27]') && '["macos-26-intel","xcode-27"]' || '["macos-26-intel"]') }}
-    runs-on: ${{ matrix.maquina }}
+        modo: ${{ fromJSON(contains(github.event.head_commit.message, '[toques]') && (contains(github.event.head_commit.message, '[probar]') && '["sola","toques"]' || '["toques"]') || '["sola"]') }}
+    runs-on: xcode-27
     timeout-minutes: 70
     env:
-      ARQ: ${{ matrix.maquina == 'macos-26-intel' && 'x86_64' || 'arm64' }}
+      ARQ: arm64
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -105,7 +105,7 @@ jobs:
           mkdir -p build/python sal
           curl -sSfL --retry 3 -o /tmp/py.tgz "$PYTHON"; echo "$PYTHON_SHA  /tmp/py.tgz" | shasum -a 256 -c -
           tar xzf /tmp/py.tgz -C build Python.xcframework
-          python3 Guiones/python_zip.py build/Python.xcframework build/python
+          CON_PRUEBAS=1 python3 Guiones/python_zip.py build/Python.xcframework build/python
       - name: Convertidor ya armado
         id: ff
         uses: actions/cache/restore@v5
@@ -152,8 +152,13 @@ jobs:
           xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
           xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
       - name: Recorrido sola
+        if: matrix.modo == 'sola'
         continue-on-error: true
-        run: python3 -u Guiones/mirar.py "$U" sal/a 1500 inicio tiktok facebook instagram otras youtube sesion pantallas buscar navegador copiar claro
+        run: python3 -u Guiones/mirar.py "$U" sal/a 1500 inicio motor tiktok pantallas facebook instagram otras youtube sesion buscar navegador copiar claro ${{ contains(github.event.head_commit.message, '[largo]') && 'largo' || '' }}
+      - name: Recorrido con toques
+        if: matrix.modo == 'toques'
+        continue-on-error: true
+        run: Guiones/recorrer.sh b test1Inicio test2TikTok test4Buscar test5Navegador test6Compartir test8Portapapeles
       - name: Lo que quedó guardado
         if: always()
         run: |
@@ -163,18 +168,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: prueba-a-${{ matrix.maquina }}
+          name: prueba-${{ matrix.modo }}
           path: sal
-          retention-days: 1
-      - name: Recorrido con toques
-        if: matrix.maquina == 'xcode-27'
-        continue-on-error: true
-        run: Guiones/recorrer.sh b test1Inicio test2TikTok test4Buscar test5Navegador test6Compartir test7Claro test8Portapapeles
-      - uses: actions/upload-artifact@v7
-        if: matrix.maquina == 'xcode-27'
-        with:
-          name: prueba-b-${{ matrix.maquina }}
-          path: sal/b
           retention-days: 1
       - run: xcrun simctl shutdown "$U" || true
         if: always()
