@@ -79,15 +79,18 @@ jobs:
           name: bajador-ipa
           path: ipa
           retention-days: 2
-  # Con [probar] en el mensaje, recorre la app en un iPhone simulado.
+  # Con [probar] en el mensaje, recorre la app en un iPhone simulado (con [probar27], en uno con iOS 27).
   probar:
-    name: Probar en un iPhone simulado
+    name: Probar en ${{ matrix.maquina }}
     if: ${{ contains(github.event.head_commit.message, '[probar') }}
-    # [probar] usa la máquina que arranca al toque; [probar27], la que trae iOS 27.
-    runs-on: ${{ contains(github.event.head_commit.message, '[probar27]') && 'xcode-27' || 'macos-26-intel' }}
-    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[probar27]') && '["xcode-27"]' || contains(github.event.head_commit.message, '[probar2]') && '["macos-26","macos-26-intel"]' || '["macos-26"]') }}
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 70
     env:
-      ARQ: ${{ contains(github.event.head_commit.message, '[probar27]') && 'arm64' || 'x86_64' }}
+      ARQ: ${{ matrix.maquina == 'macos-26-intel' && 'x86_64' || 'arm64' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -98,7 +101,7 @@ jobs:
           X=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
           sw_vers -productVersion; xcodebuild -version; python3 --version; sysctl -n hw.ncpu
           curl -sSfL -o /tmp/xg.zip "$XCODEGEN"; echo "$XCODEGEN_SHA  /tmp/xg.zip" | shasum -a 256 -c -; unzip -q /tmp/xg.zip -d /tmp
-          mkdir -p build/python sal ipa
+          mkdir -p build/python sal
           curl -sSfL --retry 3 -o /tmp/py.tgz "$PYTHON"; echo "$PYTHON_SHA  /tmp/py.tgz" | shasum -a 256 -c -
           tar xzf /tmp/py.tgz -C build Python.xcframework
           python3 Guiones/python_zip.py build/Python.xcframework build/python
@@ -116,9 +119,17 @@ jobs:
         with:
           path: build/ffmpeg
           key: ffmpeg-iphonesimulator-${{ env.ARQ }}-${{ hashFiles('Guiones/ffmpeg.sh') }}
-      - name: iPhone simulado
+      # Primero se compila y recién después se prende el simulador: los dos juntos se estorban y tardan el triple.
+      - name: Compilar
         run: |
           /tmp/xcodegen/bin/xcodegen generate
+          xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            ARCHS=$ARQ ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- build-for-testing > sal/compilar.log 2>&1 || MAL=1
+          grep -E "error:|\*\* TEST|Undefined|ld: " sal/compilar.log | sed "s#$PWD/##" | sort -u | head -90
+          [ -z "$MAL" ]
+          A=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Bajador.app); du -sh "$A"; ls "$A" "$A/python" | head -60
+      - name: iPhone simulado
+        run: |
           U=$(python3 - <<'PY'
           import json, subprocess, sys
           r = [x for x in json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '-j']))['runtimes'] if x['isAvailable'] and x['platform'] == 'iOS']
@@ -134,38 +145,28 @@ jobs:
           echo "U=$U" >> "$GITHUB_ENV"
           P=~/Library/Developer/CoreSimulator/Devices/$U/data/Library/Preferences; mkdir -p "$P"
           defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array es-PE; defaults write "$P/.GlobalPreferences.plist" AppleLocale es_PE
-          (xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1; echo listo) > /tmp/arranque.txt 2>&1 &
-      - name: Compilar
-        run: |
-          xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
-            ARCHS=$ARQ ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build-for-testing > sal/compilar.log 2>&1 || MAL=1
-          grep -E "error:|\*\* TEST|Undefined|ld: " sal/compilar.log | sed "s#$PWD/##" | sort -u | head -90
-          [ -z "$MAL" ]
-          A=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Bajador.app); du -sh "$A"; ls "$A" "$A/python" | head -60
-      - name: Recorrido
-        continue-on-error: true
-        run: |
-          for i in $(seq 1 60); do grep -q listo /tmp/arranque.txt && break; sleep 5; done; cat /tmp/arranque.txt
+          time xcrun simctl bootstatus "$U" -b | tail -2
           xcrun simctl ui "$U" appearance dark
           xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
           xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
-          xcrun simctl io "$U" recordVideo --codec=h264 --force sal/pantalla.mov > /tmp/grab.txt 2>&1 & G=$!
-          xcrun simctl spawn "$U" log stream --level info --predicate 'process == "Bajador" AND (eventMessage CONTAINS "motor" OR eventMessage CONTAINS "vista previa" OR eventMessage CONTAINS "PRUEBA")' > sal/registro.txt 2>&1 & L=$!
-          xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
-            -parallel-testing-enabled NO -resultBundlePath sal/recorrido.xcresult ARCHS=$ARQ CODE_SIGN_IDENTITY=- test-without-building > sal/recorrido.log 2>&1 || MAL=1
-          kill -INT $G; kill $L; sleep 6; cat /tmp/grab.txt
-          grep -E "PRUEBA|error:|passed|failed|crash" sal/recorrido.log | head -120
-          [ -z "$MAL" ]
-      - name: Juntar lo de la prueba
-        if: always()
-        run: |
-          [ -d sal/recorrido.xcresult ] && { mkdir -p sal/fotos; xcrun xcresulttool export attachments --path sal/recorrido.xcresult --output-path sal/fotos > /dev/null 2>&1; mv sal/recorrido.xcresult /tmp/; } || true
-          cp ~/Library/Logs/DiagnosticReports/Bajador*.ips sal/ 2>/dev/null || true
-          D=$(xcrun simctl get_app_container "$U" com.jairo.bajador data 2>/dev/null) && (cd "$D" && find Documents "Library/Application Support" -type f | grep -v -i webkit | head -80 | while read f; do ls -l "$f"; done) > sal/archivos.txt 2>&1 || true
-          xcrun simctl shutdown "$U" || true; ls sal
+      - name: Lo principal
+        id: a
+        continue-on-error: true
+        run: Guiones/recorrer.sh a test1Inicio test2TikTok
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: prueba
+          name: prueba-a-${{ matrix.maquina }}
           path: sal
           retention-days: 1
+      - name: Lo demás
+        continue-on-error: true
+        run: Guiones/recorrer.sh b test3Otras test4Buscar test5Navegador test6Compartir test7Claro test8Portapapeles
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prueba-b-${{ matrix.maquina }}
+          path: sal/b
+          retention-days: 1
+      - run: xcrun simctl shutdown "$U" || true
+        if: always()

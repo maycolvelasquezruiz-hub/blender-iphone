@@ -24,8 +24,8 @@ struct Cancion: Codable, Identifiable, Hashable {
 final class Musica {
     static let uno = Musica()
     /// Se ve también en la app Archivos.
-    static let carpeta = URL.documentsDirectory.appending(path: "Música", directoryHint: .isDirectory)
-    static let portadas = Motor.datos.appending(path: "portadas", directoryHint: .isDirectory)
+    nonisolated static let carpeta = URL.documentsDirectory.appending(path: "Música", directoryHint: .isDirectory)
+    nonisolated static let portadas = Motor.datos.appending(path: "portadas", directoryHint: .isDirectory)
 
     private(set) var canciones: [Cancion] = []
     private(set) var actual: Cancion?
