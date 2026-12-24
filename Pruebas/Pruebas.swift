@@ -112,13 +112,14 @@ final class Pruebas: XCTestCase {
             revisar(app.buttons["jugar"].waitForExistence(timeout: 12), "abre el video")
             sleep(3)
             foto("11 video")
-            punto(0.5, 0.45).press(forDuration: 5)
+            punto(0.5, 0.52).press(forDuration: 1.5, thenDragTo: punto(0.5, 0.36), withVelocity: .slow, thenHoldForDuration: 0.4)
+            // En pausa el botón de guardar se queda a la vista.
+            punto(0.5, 0.52).tap()
             let guardar = app.buttons["guardarLento"]
-            revisar(guardar.waitForExistence(timeout: 5), "ofrece guardar el pedazo lento")
-            foto("12 despues de lento")
-            decir("lento: \(guardar.value as? String ?? "sin dato")")
+            revisar(guardar.waitForExistence(timeout: 8), "ofrece guardar el pedazo lento")
+            foto("12 pausa en lento")
             if tocar(guardar, "Guardar pedazo lento") {
-                let fin = Date().addingTimeInterval(80)
+                let fin = Date().addingTimeInterval(200)
                 var r = ""
                 while Date() < fin {
                     let t = app.staticTexts["avisoTexto"]
@@ -128,8 +129,13 @@ final class Pruebas: XCTestCase {
                 revisar(r.contains("Guardado"), "guarda el pedazo lento (\(r))")
                 foto("13 pedazo guardado")
             }
-            // 6. Recortar del video en pausa
+            // Después de guardar sigue en lento, y se puede volver a reproducir.
             sleep(2)
+            punto(0.5, 0.52).tap()
+            sleep(3)
+            let lento = app.descendants(matching: .any)["lento"].firstMatch
+            revisar(app.buttons["jugar"].label == "Pausar" && lento.exists && lento.label.contains("fijo"), "después de guardar sigue en lento")
+            // 6. Recortar del video en pausa
             if app.buttons["jugar"].label == "Pausar" { app.buttons["jugar"].tap() }
             punto(0.45, 0.5).press(forDuration: 1.3)
             revisar(app.buttons["opcionCopiar"].waitForExistence(timeout: 8), "recorta en el video en pausa")
