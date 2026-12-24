@@ -1,0 +1,94 @@
+name: Galeria
+options:
+  developmentLanguage: es
+  deploymentTarget:
+    iOS: '26.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: 0.2.0
+    CURRENT_PROJECT_VERSION: '2'
+    TARGETED_DEVICE_FAMILY: '1'
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ''
+    ENABLE_USER_SCRIPT_SANDBOXING: true
+targets:
+  Galeria:
+    type: application
+    platform: iOS
+    sources:
+    - path: App
+      excludes: ["**/*.msl"]
+    - path: App/Lento/Flujo.msl
+      buildPhase: resources
+    - Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jairo.galeria
+        PRODUCT_NAME: Galeria
+        TARGETED_DEVICE_FAMILY: '1'
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: Galería
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [es]
+        LSApplicationCategoryType: public.app-category.photography
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSPhotoLibraryUsageDescription: Para mostrarte tus álbumes, fotos y videos, y guardar, ordenar o borrar solo lo que tú elijas.
+        NSPhotoLibraryAddUsageDescription: Para guardar en tus fotos lo que recortes o pongas lento.
+        PHPhotoLibraryPreventAutomaticLimitedAccessAlert: true
+        # 120 Hz en pantallas ProMotion (iPhone 13 Pro y posteriores).
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations:
+        - UIInterfaceOrientationPortrait
+        - UIInterfaceOrientationLandscapeLeft
+        - UIInterfaceOrientationLandscapeRight
+  PruebasGaleria:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+    - Pruebas/Pruebas.swift
+    dependencies:
+    - target: Galeria
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jairo.galeria.pruebas
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Galeria
+  PruebasMotor:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+    - PruebasMotor
+    - path: Pruebas/medios/v_vertical.mov
+      buildPhase: resources
+    - path: Pruebas/medios/v_hdr.mov
+      buildPhase: resources
+    - path: Pruebas/medios/v_sonido.mov
+      buildPhase: resources
+    dependencies:
+    - target: Galeria
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jairo.galeria.motor
+        GENERATE_INFOPLIST_FILE: true
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Galeria.app/Galeria
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  Galeria:
+    build:
+      targets:
+        Galeria: all
+        PruebasGaleria: [test]
+        PruebasMotor: [test]
+    test:
+      targets: [PruebasMotor, PruebasGaleria]
+    archive:
+      config: Release

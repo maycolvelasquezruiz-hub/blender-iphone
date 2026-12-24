@@ -1,0 +1,351 @@
+// Cámara lenta fluida: calcula hacia dónde se mueve cada parte de la imagen entre dos cuadros
+// del video y con eso dibuja los cuadros que faltan en medio.
+#include <metal_stdlib>
+using namespace metal;
+
+constexpr sampler lineal(coord::normalized, address::clamp_to_edge, filter::linear);
+
+struct ParamNivel {
+    uint2 rejilla;      // cuántos parches hay en este nivel
+    float primero;      // 1 en el nivel más chico (todavía no hay movimiento previo)
+    float paso;         // separación de las muestras al alisar
+};
+
+struct ParamMezcla {
+    float t;            // momento entre los dos cuadros, de 0 a 1
+    float corte;        // 1 si entre los dos cuadros hay un cambio de escena
+    float2 base;        // tamaño en que se midió el movimiento
+};
+
+// ---------- 1. Achicar
+
+kernel void achicar_luma(texture2d<float, access::sample> plano [[texture(0)]],
+                         texture2d<float, access::write> salida [[texture(1)]],
+                         uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= salida.get_width() || g.y >= salida.get_height()) { return; }
+    float2 paso = 1.0f / float2(salida.get_width(), salida.get_height());
+    float2 c = (float2(g) + 0.5f) * paso;
+    float s = 0.0f;
+    for (int j = 0; j < 4; j++) {
+        for (int i = 0; i < 4; i++) {
+            float2 o = (float2(float(i), float(j)) - 1.5f) * 0.25f;
+            s += plano.sample(lineal, c + o * paso).x;
+        }
+    }
+    salida.write(float4(s / 16.0f), g);
+}
+
+kernel void achicar_mitad(texture2d<float, access::sample> entrada [[texture(0)]],
+                          texture2d<float, access::write> salida [[texture(1)]],
+                          uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= salida.get_width() || g.y >= salida.get_height()) { return; }
+    float2 inv = 1.0f / float2(entrada.get_width(), entrada.get_height());
+    float2 c = (float2(g) + 0.5f) / float2(salida.get_width(), salida.get_height());
+    float d = 0.75f;
+    float s = entrada.sample(lineal, c + float2(-d, -d) * inv).x
+            + entrada.sample(lineal, c + float2( d, -d) * inv).x
+            + entrada.sample(lineal, c + float2(-d,  d) * inv).x
+            + entrada.sample(lineal, c + float2( d,  d) * inv).x;
+    salida.write(float4(s * 0.25f), g);
+}
+
+// ---------- 2. Buscar el movimiento por parches de 8 x 8, de lo grueso a lo fino
+
+kernel void buscar_parches(texture2d<float, access::sample> I0 [[texture(0)]],
+                           texture2d<float, access::sample> I1 [[texture(1)]],
+                           texture2d<float, access::sample> previo [[texture(2)]],
+                           texture2d<float, access::write> salida [[texture(3)]],
+                           constant ParamNivel &p [[buffer(0)]],
+                           uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= p.rejilla.x || g.y >= p.rejilla.y) { return; }
+    float2 inv = 1.0f / float2(I0.get_width(), I0.get_height());
+    float2 esquina = float2(int2(g) * 4 - int2(2, 2)) + 0.5f;
+
+    float T[64];
+    float2 G[64];
+    float suma = 0.0f;
+    float2 sumaG = float2(0.0f);
+    float3 H = float3(0.0f);
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 8; x++) {
+            int k = y * 8 + x;
+            float2 c = (esquina + float2(float(x), float(y))) * inv;
+            float v = I0.sample(lineal, c).x;
+            float gx = 0.5f * (I0.sample(lineal, c + float2(inv.x, 0.0f)).x - I0.sample(lineal, c - float2(inv.x, 0.0f)).x);
+            float gy = 0.5f * (I0.sample(lineal, c + float2(0.0f, inv.y)).x - I0.sample(lineal, c - float2(0.0f, inv.y)).x);
+            T[k] = v;
+            G[k] = float2(gx, gy);
+            suma += v;
+            sumaG += float2(gx, gy);
+            H += float3(gx * gx, gx * gy, gy * gy);
+        }
+    }
+    float media = suma / 64.0f;
+    H -= float3(sumaG.x * sumaG.x, sumaG.x * sumaG.y, sumaG.y * sumaG.y) / 64.0f;
+    H.x += 0.0008f;
+    H.z += 0.0008f;
+    float det = H.x * H.z - H.y * H.y;
+
+    // Candidatos: quieto, y lo que ya se sabía alrededor en el nivel anterior.
+    float2 centro = (esquina + 3.5f) * inv;
+    float2 u = float2(0.0f);
+    if (p.primero < 0.5f) {
+        float mejor = 1.0e9f;
+        for (int n = 0; n < 10; n++) {
+            float2 cand = float2(0.0f);
+            if (n < 9) {
+                float2 o = float2(float(n % 3) - 1.0f, float(n / 3) - 1.0f);
+                cand = 2.0f * previo.sample(lineal, centro + o * 9.0f * inv).xy;
+            }
+            float s1 = 0.0f, s2 = 0.0f;
+            for (int y = 0; y < 8; y += 2) {
+                for (int x = (y / 2) % 2; x < 8; x += 2) {
+                    float r = I1.sample(lineal, (esquina + float2(float(x), float(y)) + cand) * inv).x - T[y * 8 + x];
+                    s1 += r;
+                    s2 += r * r;
+                }
+            }
+            float costo = s2 - s1 * s1 / 16.0f;
+            // El centro tiene una pequeña ventaja: evita saltos sin motivo.
+            if (n == 4) { costo = costo * 0.9f - 0.00002f; }
+            if (n == 9) { costo = costo * 1.05f + 0.00005f; }
+            if (costo < mejor) { mejor = costo; u = cand; }
+        }
+    }
+    float2 u0 = u;
+
+    float R[64];
+    float error = 0.0f;
+    for (int it = 0; it < 10; it++) {
+        float mr = 0.0f;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                int k = y * 8 + x;
+                float r = I1.sample(lineal, (esquina + float2(float(x), float(y)) + u) * inv).x - T[k];
+                R[k] = r;
+                mr += r;
+            }
+        }
+        mr /= 64.0f;
+        float2 b = float2(0.0f);
+        error = 0.0f;
+        for (int k = 0; k < 64; k++) {
+            float r = clamp(R[k] - mr, -0.12f, 0.12f);
+            b += G[k] * r;
+            error += r * r;
+        }
+        float2 du = float2(H.z * b.x - H.y * b.y, H.x * b.y - H.y * b.x) / det;
+        float l = length(du);
+        if (l > 2.0f) { du = du * (2.0f / l); }
+        u -= du;
+        if (l < 0.02f) { break; }
+    }
+    if (length(u - u0) > 8.0f) { u = u0; }
+    salida.write(float4(u.x, u.y, error / 64.0f, media), g);
+}
+
+// ---------- 3. Pasar de parches a un movimiento por píxel
+
+kernel void repartir(texture2d<float, access::sample> I0 [[texture(0)]],
+                     texture2d<float, access::sample> I1 [[texture(1)]],
+                     texture2d<float, access::read> parches [[texture(2)]],
+                     texture2d<float, access::write> salida [[texture(3)]],
+                     constant ParamNivel &p [[buffer(0)]],
+                     uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= salida.get_width() || g.y >= salida.get_height()) { return; }
+    float2 inv = 1.0f / float2(I0.get_width(), I0.get_height());
+    float2 x = float2(g) + 0.5f;
+    float v0 = I0.sample(lineal, x * inv).x;
+    int2 base = (int2(g) + 2) / 4;
+    int2 tope = int2(p.rejilla) - 1;
+    float2 suma = float2(0.0f);
+    float peso = 0.0f;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            int2 q = clamp(base + int2(i, j), int2(0, 0), tope);
+            float4 m = parches.read(uint2(q));
+            float2 cp = float2(q * 4) + 2.0f;
+            float2 d = (x - cp) / 5.0f;
+            float cerca = exp(-dot(d, d));
+            float r = I1.sample(lineal, (x + m.xy) * inv).x - v0;
+            float w = cerca / (r * r + m.z * 0.5f + 0.00006f);
+            suma += m.xy * w;
+            peso += w;
+        }
+    }
+    float2 f = suma / peso;
+    float r = I1.sample(lineal, (x + f) * inv).x - v0;
+    salida.write(float4(f.x, f.y, r * r, 1.0f), g);
+}
+
+// ---------- 4. Alisar sin mezclar bordes
+
+kernel void alisar(texture2d<float, access::sample> I0 [[texture(0)]],
+                   texture2d<float, access::sample> I1 [[texture(1)]],
+                   texture2d<float, access::read> flujo [[texture(2)]],
+                   texture2d<float, access::write> salida [[texture(3)]],
+                   constant ParamNivel &p [[buffer(0)]],
+                   uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= salida.get_width() || g.y >= salida.get_height()) { return; }
+    float2 inv = 1.0f / float2(I0.get_width(), I0.get_height());
+    float2 x = float2(g) + 0.5f;
+    float v0 = I0.sample(lineal, x * inv).x;
+    int2 tope = int2(int(flujo.get_width()) - 1, int(flujo.get_height()) - 1);
+    float2 suma = float2(0.0f);
+    float peso = 0.0f;
+    int paso = int(p.paso);
+    for (int j = -2; j <= 2; j++) {
+        for (int i = -2; i <= 2; i++) {
+            int2 q = clamp(int2(g) + int2(i, j) * paso, int2(0, 0), tope);
+            float4 m = flujo.read(uint2(q));
+            float dv = I0.sample(lineal, (float2(q) + 0.5f) * inv).x - v0;
+            float w = exp(-float(i * i + j * j) * 0.22f - dv * dv * 700.0f) / (m.z + 0.0004f);
+            suma += m.xy * w;
+            peso += w;
+        }
+    }
+    float2 f = suma / peso;
+    float r = I1.sample(lineal, (x + f) * inv).x - v0;
+    salida.write(float4(f.x, f.y, r * r, 1.0f), g);
+}
+
+// Resumen de 32 x 32 puntos: sirve para notar los cambios de escena.
+kernel void resumir(texture2d<float, access::sample> I0 [[texture(0)]],
+                    texture2d<float, access::sample> I1 [[texture(1)]],
+                    texture2d<float, access::sample> ida [[texture(2)]],
+                    device float2 *salida [[buffer(1)]],
+                    uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= 32 || g.y >= 32) { return; }
+    float2 uv = (float2(g) + 0.5f) / 32.0f;
+    float2 f = ida.sample(lineal, uv).xy / float2(ida.get_width(), ida.get_height());
+    float a = I0.sample(lineal, uv).x;
+    salida[g.y * 32 + g.x] = float2(abs(a - I1.sample(lineal, uv + f).x), abs(a - I1.sample(lineal, uv).x));
+}
+
+// ---------- 5. Qué movimiento le toca a cada punto en el momento t
+
+static float comparar(texture2d<float, access::sample> I0, texture2d<float, access::sample> I1,
+                      float2 x, float2 m, float t, float2 inv)
+{
+    float s = 0.0f;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            float2 c = x + float2(float(i), float(j)) * 1.5f;
+            float a = I0.sample(lineal, (c - t * m) * inv).x;
+            float b = I1.sample(lineal, (c + (1.0f - t) * m) * inv).x;
+            float k = (i == 0 && j == 0) ? 2.0f : 1.0f;
+            s += k * abs(a - b);
+        }
+    }
+    return s / 10.0f;
+}
+
+kernel void ubicar(texture2d<float, access::sample> I0 [[texture(0)]],
+                   texture2d<float, access::sample> I1 [[texture(1)]],
+                   texture2d<float, access::sample> ida [[texture(2)]],
+                   texture2d<float, access::sample> vuelta [[texture(3)]],
+                   texture2d<float, access::write> salida [[texture(4)]],
+                   constant ParamMezcla &p [[buffer(0)]],
+                   uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= salida.get_width() || g.y >= salida.get_height()) { return; }
+    float2 inv = 1.0f / float2(I0.get_width(), I0.get_height());
+    float2 x = float2(g) + 0.5f;
+    float t = p.t;
+
+    // De dónde viene este punto: se corrige unas veces hasta que cuadra.
+    float2 f = ida.sample(lineal, x * inv).xy;
+    float2 h = vuelta.sample(lineal, x * inv).xy;
+    for (int n = 0; n < 4; n++) {
+        f = ida.sample(lineal, (x - t * f) * inv).xy;
+        h = vuelta.sample(lineal, (x - (1.0f - t) * h) * inv).xy;
+    }
+
+    float cf = comparar(I0, I1, x, f, t, inv);
+    float ch = comparar(I0, I1, x, -h, t, inv);
+    float cq = comparar(I0, I1, x, float2(0.0f), t, inv);
+
+    // ¿La ida y la vuelta coinciden? Si no, ese punto está tapado en uno de los dos cuadros.
+    float2 pf = x - t * f;
+    float2 vf = vuelta.sample(lineal, (pf + f) * inv).xy;
+    float df = length(f + vf);
+    float2 ph = x - (1.0f - t) * h;
+    float2 ih = ida.sample(lineal, (ph + h) * inv).xy;
+    float dh = length(h + ih);
+
+    float wf = 1.0f / (cf * cf + 0.00002f) / (1.0f + 0.15f * df * df);
+    float wh = 1.0f / (ch * ch + 0.00002f) / (1.0f + 0.15f * dh * dh);
+    float2 m = (f * wf - h * wh) / (wf + wh);
+    float cm = comparar(I0, I1, x, m, t, inv);
+    if (cm > 1.2f * min(cf, ch) + 0.002f) { m = (cf < ch) ? f : -h; cm = min(cf, ch); }
+    // Letras y marcas quietas encima del video.
+    if (cq < 0.6f * cm - 0.004f) { m = float2(0.0f); cm = cq; }
+
+    // Reparto entre los dos cuadros: si solo cuadra uno, manda ese.
+    float malF = smoothstep(1.0f, 4.0f, df);
+    float malH = smoothstep(1.0f, 4.0f, dh);
+    float duda = smoothstep(0.02f, 0.08f, cm);
+    float a = (1.0f - t) * (1.0f - 0.95f * malF * duda);
+    float b = t * (1.0f - 0.95f * malH * duda);
+    float w1 = b / max(a + b, 0.0001f);
+    salida.write(float4(m.x, m.y, w1, cm), g);
+}
+
+// ---------- 6. Dibujar el cuadro nuevo a tamaño completo
+
+static float4 nitido(texture2d<float, access::sample> T, float2 uv)
+{
+    // Muestreo Catmull-Rom con 5 lecturas: el cuadro creado queda igual de nítido que el original.
+    float2 tam = float2(T.get_width(), T.get_height());
+    float2 pos = uv * tam;
+    float2 c = floor(pos - 0.5f) + 0.5f;
+    float2 f = pos - c;
+    float2 f2 = f * f;
+    float2 f3 = f2 * f;
+    float2 w0 = f2 - 0.5f * (f3 + f);
+    float2 w1 = 1.5f * f3 - 2.5f * f2 + 1.0f;
+    float2 w3 = 0.5f * (f3 - f2);
+    float2 w2 = 1.0f - w0 - w1 - w3;
+    float2 w12 = w1 + w2;
+    float2 inv = 1.0f / tam;
+    float2 p0 = (c - 1.0f) * inv;
+    float2 p12 = (c + w2 / w12) * inv;
+    float2 p3 = (c + 2.0f) * inv;
+    float4 centro = T.sample(lineal, p12);
+    float4 arriba = T.sample(lineal, float2(p12.x, p0.y));
+    float4 izq = T.sample(lineal, float2(p0.x, p12.y));
+    float4 der = T.sample(lineal, float2(p3.x, p12.y));
+    float4 abajo = T.sample(lineal, float2(p12.x, p3.y));
+    float k0 = w12.x * w0.y, k1 = w0.x * w12.y, k2 = w12.x * w12.y, k3 = w3.x * w12.y, k4 = w12.x * w3.y;
+    float4 s = arriba * k0 + izq * k1 + centro * k2 + der * k3 + abajo * k4;
+    s = s / (k0 + k1 + k2 + k3 + k4);
+    float4 lo = min(centro, min(min(arriba, abajo), min(izq, der)));
+    float4 hi = max(centro, max(max(arriba, abajo), max(izq, der)));
+    return clamp(s, lo, hi);
+}
+
+kernel void dibujar(texture2d<float, access::sample> A [[texture(0)]],
+                    texture2d<float, access::sample> B [[texture(1)]],
+                    texture2d<float, access::sample> mapa [[texture(2)]],
+                    texture2d<float, access::write> salida [[texture(3)]],
+                    constant ParamMezcla &p [[buffer(0)]],
+                    uint2 g [[thread_position_in_grid]])
+{
+    if (g.x >= salida.get_width() || g.y >= salida.get_height()) { return; }
+    float2 uv = (float2(g) + 0.5f) / float2(salida.get_width(), salida.get_height());
+    if (p.corte > 0.5f) {
+        salida.write(p.t < 0.5f ? A.sample(lineal, uv) : B.sample(lineal, uv), g);
+        return;
+    }
+    float4 m = mapa.sample(lineal, uv);
+    float2 d = m.xy / p.base;
+    float4 a = nitido(A, uv - p.t * d);
+    float4 b = nitido(B, uv + (1.0f - p.t) * d);
+    salida.write(mix(a, b, m.z), g);
+}

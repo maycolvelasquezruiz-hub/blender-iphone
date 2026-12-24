@@ -1,0 +1,105 @@
+name: Armar Galería
+on:
+  push:
+    branches: [galeria]
+  workflow_dispatch:
+concurrency:
+  group: galeria-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  XCODEGEN: https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+  XCODEGEN_SHA: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+jobs:
+  # Un solo trabajo: arma el archivo para instalar y, si el mensaje dice [probar], recorre la app en un iPhone simulado.
+  armar:
+    name: Armar y probar
+    runs-on: xcode-27
+    timeout-minutes: 32
+    env:
+      PROBAR: ${{ contains(github.event.head_commit.message, '[probar]') || contains(github.event.head_commit.message, '[corto]') }}
+      CUAL: ${{ contains(github.event.head_commit.message, '[corto]') && 'PruebasGaleria/Pruebas/testCorto' || 'PruebasGaleria/Pruebas/testRecorrido' }}
+      MOTOR: ${{ contains(github.event.head_commit.message, '[motor]') }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Preparar
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
+          sw_vers -productVersion; xcodebuild -version
+          curl -sSfL -o /tmp/xg.zip "$XCODEGEN"; echo "$XCODEGEN_SHA  /tmp/xg.zip" | shasum -a 256 -c -
+          unzip -q /tmp/xg.zip -d /tmp && /tmp/xcodegen/bin/xcodegen generate
+          mkdir -p sal
+          if [ "$PROBAR$MOTOR" != falsefalse ]; then
+            R=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r,key=lambda x:[int(n) for n in x['version'].split('.')])[-1]['identifier'])")
+            U=$(xcrun simctl create prueba "iPhone 13 Pro Max" "$R"); echo "simulador $R $U"; echo "U=$U" >> "$GITHUB_ENV"
+            (xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1; xcrun simctl ui "$U" appearance dark; xcrun simctl addmedia "$U" Pruebas/medios/*.jpg Pruebas/medios/*.m*; echo "fotos puestas") > /tmp/arranque.txt 2>&1 &
+          fi
+      - name: Compilar la prueba
+        if: env.PROBAR == 'true' || env.MOTOR == 'true'
+        run: |
+          xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build-for-testing > sal/compilar.log 2>&1 || MAL=1
+          grep -E "error:|\*\* TEST" sal/compilar.log | sed "s#$PWD/##" | sort -u | head -60
+          [ -z "$MAL" ]
+          for i in $(seq 1 60); do grep -q "fotos puestas" /tmp/arranque.txt && break; sleep 5; done; cat /tmp/arranque.txt
+      - name: Motor de la cámara lenta
+        if: env.MOTOR == 'true'
+        run: |
+          xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
+            -parallel-testing-enabled NO -resultBundlePath sal/motor.xcresult -only-testing:PruebasMotor ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > sal/motor.log 2>&1 || true
+          grep -E "PRUEBA|error:|passed|failed" sal/motor.log | head -40
+      - name: Recorrido
+        id: recorrido
+        if: env.PROBAR == 'true'
+        continue-on-error: true
+        run: |
+          xcrun simctl io "$U" recordVideo --codec=h264 --force sal/pantalla.mov > /tmp/grab.txt 2>&1 & G=$!
+          xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
+            -parallel-testing-enabled NO -resultBundlePath sal/recorrido.xcresult -only-testing:$CUAL ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > sal/recorrido.log 2>&1 || MAL=1
+          kill -INT $G; sleep 6; cat /tmp/grab.txt
+          grep -E "PRUEBA|error:|passed|failed|crash" sal/recorrido.log | head -80
+          [ -z "$MAL" ]
+      - name: Juntar lo de la prueba
+        if: always() && (env.PROBAR == 'true' || env.MOTOR == 'true')
+        run: |
+          for x in motor recorrido; do [ -d sal/$x.xcresult ] && { mkdir -p sal/$x; xcrun xcresulttool export attachments --path sal/$x.xcresult --output-path sal/$x > /dev/null 2>&1; rm -rf sal/$x.xcresult; }; done || true
+          cp ~/Library/Logs/DiagnosticReports/Galeria*.ips sal/ 2>/dev/null || true
+          xcrun simctl shutdown "$U" || true; ls sal
+      - uses: actions/upload-artifact@v7
+        if: always() && (env.PROBAR == 'true' || env.MOTOR == 'true')
+        with:
+          name: prueba
+          path: sal
+          retention-days: 2
+      - name: Armar el archivo para instalar
+        run: |
+          mkdir -p ipa
+          xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Galeria.xcarchive CODE_SIGNING_ALLOWED=NO archive > ipa/armado.log 2>&1 || MAL=1
+          grep -E "error:|\*\* ARCHIVE" ipa/armado.log | sed "s#$PWD/##" | sort -u | head -100
+          [ -z "$MAL" ]
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          o = Path('build/Galeria.xcarchive/Products/Applications/Galeria.app')
+          with zipfile.ZipFile('ipa/Galeria.ipa', 'w', zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(o.rglob('*')):
+                  if f.is_file():
+                      z.write(f, Path('Payload/Galeria.app') / f.relative_to(o))
+          PY
+      - name: Revisar lo que lleva dentro
+        run: |
+          A=build/Galeria.xcarchive/Products/Applications/Galeria.app
+          /usr/libexec/PlistBuddy -c Print "$A/Info.plist"
+          find "$A" -type f -exec ls -l {} \; | awk '{print $5, $9}' | sed "s#$A/##"
+          echo "--- direcciones web dentro del programa"; strings -a "$A/Galeria" | grep -E "https?://" | sort -u || echo ninguna
+          echo "--- partes del iPhone que usa"; otool -L "$A/Galeria" | tail -n +2 | awk '{print $1}'
+          echo "--- red"; nm -u "$A/Galeria" | grep -iE "NSURLSession|CFSocket|_socket$|nw_connection|WKWebView" || echo "no usa la red"
+          shasum -a 256 ipa/Galeria.ipa; ls -l ipa/Galeria.ipa
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: galeria-ipa
+          path: ipa
+          retention-days: 14
