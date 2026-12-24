@@ -49,7 +49,9 @@ struct Raiz: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory(isEnabled: musica.actual != nil) { MiniReproductor() }
-        .sheet(item: $central.mirando) { VistaPrevia(mirando: $0) }
+        .sheet(isPresented: $central.viendoEnlace, onDismiss: { central.yaCerro() }) {
+            if let m = central.mirado { VistaPrevia(mirando: m).id(m.id) }
+        }
         .sheet(isPresented: $central.ajustes) { Ajustes() }
         .fullScreenCover(item: $central.viendo) { Visor(hecha: $0) }
         .sheet(isPresented: $musica.abierta) { Sonando() }

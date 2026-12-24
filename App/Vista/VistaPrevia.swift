@@ -351,13 +351,7 @@ struct VistaPrevia: View {
                     Label(u.tipo == "audio" ? "Lista en tu música" : "Guardado en \(Guardador.puedeAlbumes ? u.sitio : "Fotos")", systemImage: "checkmark.circle.fill")
                         .font(.headline).frame(maxWidth: .infinity).frame(height: 56).glassEffect(.regular, in: .capsule)
                         .accessibilityIdentifier("listo")
-                    Button {
-                        cerrar()
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(600))
-                            central.abrir(u)
-                        }
-                    } label: {
+                    Button { central.dejarDeVer { central.abrir(u) } } label: {
                         Label(u.tipo == "audio" ? "Escuchar" : "Ver", systemImage: u.tipo == "audio" ? "play.fill" : "eye.fill")
                             .font(.headline).padding(.horizontal, 20).frame(height: 56)
                     }

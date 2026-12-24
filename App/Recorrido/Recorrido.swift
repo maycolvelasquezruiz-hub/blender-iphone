@@ -99,7 +99,7 @@ enum Recorrido {
     }
 
     private static func cerrar() async {
-        Central.uno.mirando = nil
+        Central.uno.dejarDeVer()
         await esperar(1.2)
     }
 

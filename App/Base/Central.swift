@@ -16,7 +16,11 @@ final class Central {
     static let uno = Central()
 
     var pestana: Pestana = .inicio
-    var mirando: Mirando?
+    var viendoEnlace = false
+    /// Se queda puesto mientras la pantalla baja, para que no se vea vacía.
+    private(set) var mirado: Mirando?
+    var mirando: Mirando? { viendoEnlace ? mirado : nil }
+    private var alCerrar: (() -> Void)?
     var ajustes = false
     /// Lo ya bajado que se está mirando.
     var viendo: Hecha?
@@ -28,20 +32,32 @@ final class Central {
     var copiado: String?
     private var ultimoCopiado = UserDefaults.standard.integer(forKey: "portapapeles")
 
+    /// Abre la vista previa de un enlace. Si ya hay una abierta, cambia ahí mismo a la nueva.
     func ver(_ enlace: String) {
         guard let e = Self.enlace(en: enlace) else { return }
         copiado = nil
-        if let m = mirando, m.enlace == e { return }
+        if mirando?.enlace == e { return }
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        if mirando != nil {   // ya hay uno abierto: se cambia
-            mirando = nil
-            Task {
-                try? await Task.sleep(for: .milliseconds(550))
-                mirando = Mirando(enlace: e)
-            }
-        } else {
-            mirando = Mirando(enlace: e)
+        let hayOtraEncima = ajustes || viendo != nil || Musica.uno.abierta
+        ajustes = false
+        viendo = nil
+        Musica.uno.abierta = false
+        Task {
+            // Dos pantallas no pueden estar encima a la vez: primero termina de bajar la otra.
+            if hayOtraEncima { try? await Task.sleep(for: .milliseconds(700)) }
+            mirado = Mirando(enlace: e)
+            viendoEnlace = true
         }
+    }
+
+    func dejarDeVer(despues: (() -> Void)? = nil) {
+        alCerrar = despues
+        viendoEnlace = false
+    }
+
+    func yaCerro() {
+        alCerrar?()
+        alCerrar = nil
     }
 
     /// bajador://abrir?u=…  (desde Compartir o desde un atajo)
@@ -57,7 +73,7 @@ final class Central {
 
     func iniciarSesion(_ dominio: String, despues enlace: String?) {
         if let enlace { pendiente = (enlace, dominio) }
-        mirando = nil
+        dejarDeVer()
         irA = URL(string: Sitio.deDominio(dominio)?.entrar ?? "https://www.\(dominio)/")
         pestana = .navegador
     }

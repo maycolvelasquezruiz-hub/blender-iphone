@@ -164,7 +164,7 @@ struct Visor: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Más", systemImage: "ellipsis") {
                         Button("Abrir en Fotos", systemImage: "photo.on.rectangle") { if let u = URL(string: "photos-redirect://") { UIApplication.shared.open(u) } }
-                        Button("Ver la publicación", systemImage: "link") { cerrar(); Central.uno.ver(hecha.enlace) }
+                        Button("Ver la publicación", systemImage: "link") { Central.uno.ver(hecha.enlace) }
                     }
                 }
             }

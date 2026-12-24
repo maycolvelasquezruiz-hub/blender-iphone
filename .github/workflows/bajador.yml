@@ -82,12 +82,16 @@ jobs:
   # Con [probar] en el mensaje, la app se recorre sola en un iPhone simulado con iOS 27.
   # Con [toques], después se maneja con toques, como una persona.
   probar:
-    name: Probar
+    name: Probar en ${{ matrix.maquina }}
     if: ${{ contains(github.event.head_commit.message, '[probar]') }}
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:   # xcode-27 es la buena, pero a veces no hay; la otra arranca al toque y va lenta
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[ya]') && '["xcode-27","macos-26-intel"]' || '["xcode-27"]') }}
+    runs-on: ${{ matrix.maquina }}
     timeout-minutes: 70
     env:
-      ARQ: arm64
+      ARQ: ${{ matrix.maquina == 'macos-26-intel' && 'x86_64' || 'arm64' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -152,7 +156,7 @@ jobs:
         run: python3 -u Guiones/mirar.py "$U" sal/a 900 inicio motor tiktok pantallas claro
       - uses: actions/upload-artifact@v7
         with:
-          name: prueba-a
+          name: prueba-a-${{ matrix.maquina }}
           path: sal/a
           retention-days: 1
       - name: Recorrido de lo demás
@@ -174,7 +178,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: prueba-b
+          name: prueba-b-${{ matrix.maquina }}
           path: sal/b
           retention-days: 1
       - name: Recorrido con toques
@@ -186,7 +190,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: contains(github.event.head_commit.message, '[toques]')
         with:
-          name: prueba-c
+          name: prueba-c-${{ matrix.maquina }}
           path: |
             sal/c
             sal/d
