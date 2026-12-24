@@ -36,6 +36,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jairo.bajador
         PRODUCT_NAME: Bajador
+        TARGETED_DEVICE_FAMILY: '1'
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: App/Bajador-Bridging-Header.h
         HEADER_SEARCH_PATHS: $(SRCROOT)/build/ffmpeg/$(PLATFORM_NAME)/include $(BUILT_PRODUCTS_DIR)/Python.framework/Headers
@@ -79,6 +80,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jairo.bajador.compartir
         PRODUCT_NAME: Compartir
+        TARGETED_DEVICE_FAMILY: '1'
         APPLICATION_EXTENSION_API_ONLY: true
     info:
       path: build/Info-Compartir.plist

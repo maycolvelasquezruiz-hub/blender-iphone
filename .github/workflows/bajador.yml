@@ -131,7 +131,9 @@ jobs:
           PY
           )
           echo "U=$U" >> "$GITHUB_ENV"
-          if [ "$PROBAR" = true ]; then (xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1; echo listo) > /tmp/arranque.txt 2>&1 & fi
+          P=~/Library/Developer/CoreSimulator/Devices/$U/data/Library/Preferences; mkdir -p "$P"
+          defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array es-PE; defaults write "$P/.GlobalPreferences.plist" AppleLocale es_PE
+          (xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1; echo listo) > /tmp/arranque.txt 2>&1 &
       - name: Compilar
         run: |
           xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
@@ -144,6 +146,8 @@ jobs:
         run: |
           for i in $(seq 1 60); do grep -q listo /tmp/arranque.txt && break; sleep 5; done; cat /tmp/arranque.txt
           xcrun simctl ui "$U" appearance dark
+          xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
+          xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
           xcrun simctl io "$U" recordVideo --codec=h264 --force sal/pantalla.mov > /tmp/grab.txt 2>&1 & G=$!
           xcrun simctl spawn "$U" log stream --level info --predicate 'process == "Bajador" AND (eventMessage CONTAINS "motor" OR eventMessage CONTAINS "vista previa" OR eventMessage CONTAINS "PRUEBA")' > sal/registro.txt 2>&1 & L=$!
           xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
