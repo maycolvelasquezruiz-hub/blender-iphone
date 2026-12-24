@@ -180,6 +180,10 @@ enum Recorrido {
             c.pestana = .inicio
             await esperar(1.5)
             await foto("30-inicio-lleno")
+            UserDefaults.standard.set(true, forKey: "fondoLiso")
+            await esperar(1)
+            await foto("30-inicio-negro")
+            UserDefaults.standard.set(false, forKey: "fondoLiso")
             c.pestana = .descargas
             await esperar(2)
             await foto("31-descargas")

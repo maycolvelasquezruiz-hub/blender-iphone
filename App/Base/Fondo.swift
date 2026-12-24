@@ -4,6 +4,17 @@ import SwiftUI
 /// El fondo de las pantallas: tonos fríos y suaves, para que el vidrio tenga algo que mostrar.
 struct FondoSuave: View {
     @Environment(\.colorScheme) private var modo
+    /// En Ajustes se puede elegir sin color: negro de noche, blanco de día.
+    @AppStorage("fondoLiso") private var liso = false
+
+    private var colores: [Color] {
+        switch (modo == .dark, liso) {
+        case (true, false): Self.noche
+        case (true, true): Self.negro
+        case (false, false): Self.dia
+        case (false, true): Self.blanco
+        }
+    }
 
     var body: some View {
         MeshGradient(width: 3, height: 4, points: [
@@ -11,7 +22,7 @@ struct FondoSuave: View {
             [0, 0.26], [0.62, 0.2], [1, 0.36],
             [0, 0.66], [0.36, 0.58], [1, 0.72],
             [0, 1], [0.5, 1], [1, 1],
-        ], colors: modo == .dark ? Self.noche : Self.dia)
+        ], colors: colores)
         .ignoresSafeArea()
     }
 
@@ -21,6 +32,18 @@ struct FondoSuave: View {
         c(8, 46, 70), c(26, 32, 82), c(44, 22, 74),
         c(6, 24, 42), c(16, 18, 46), c(10, 34, 54),
         c(2, 6, 14), c(8, 8, 22), c(4, 12, 22),
+    ]
+    private static let negro = [
+        c(30, 31, 36), c(44, 45, 52), c(26, 26, 31),
+        c(20, 21, 25), c(36, 37, 43), c(24, 24, 29),
+        c(10, 10, 13), c(20, 20, 24), c(14, 14, 17),
+        c(0, 0, 0), c(4, 4, 5), c(0, 0, 0),
+    ]
+    private static let blanco = [
+        c(255, 255, 255), c(236, 238, 243), c(250, 250, 252),
+        c(240, 242, 246), c(255, 255, 255), c(234, 236, 241),
+        c(250, 250, 252), c(238, 240, 244), c(255, 255, 255),
+        c(242, 243, 247), c(250, 250, 252), c(240, 241, 245),
     ]
     private static let dia = [
         c(214, 228, 255), c(226, 220, 255), c(244, 218, 246),

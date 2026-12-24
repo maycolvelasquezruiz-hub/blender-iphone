@@ -4,6 +4,7 @@ struct Ajustes: View {
     @Environment(\.dismiss) private var cerrar
     @AppStorage("verCopiado") private var verCopiado = true
     @AppStorage("albumes") private var albumes = true
+    @AppStorage("fondoLiso") private var liso = false
     @State private var sesiones: [String]?
     @State private var versiones: Versiones?
     @State private var poniendo = false
@@ -25,6 +26,15 @@ struct Ajustes: View {
                         Text(Guardador.estado == .authorized || Guardador.estado == .notDetermined
                              ? "Lo de TikTok va al álbum TikTok, lo de Facebook al álbum Facebook, y así."
                              : "Para usar álbumes, da acceso completo en Ajustes › Bajador › Fotos.")
+                    }
+                    Section {
+                        Picker("Fondo", selection: $liso) {
+                            Text("Con color").tag(false)
+                            Text("Negro o blanco").tag(true)
+                        }
+                        .pickerStyle(.menu)
+                    } header: { Text("Aspecto") } footer: {
+                        Text("Sin color, el fondo es negro de noche y blanco de día. Al mirar un video o una foto siempre toma sus colores.")
                     }
                     Section {
                         if let sesiones {
