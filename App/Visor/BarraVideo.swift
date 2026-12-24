@@ -55,6 +55,9 @@ final class MandosVideo: UIView {
         return v === self ? nil : v
     }
 
+    /// Dónde está cada botón.
+    func marcos(en v: UIView) -> [CGRect] { [capturar, jugar, sonido].map { convert($0.frame, to: v) } }
+
     func toca(_ p: CGPoint) -> Bool {
         [capturar, jugar, sonido].contains { $0.frame.insetBy(dx: -5, dy: -5).contains(p) }
     }

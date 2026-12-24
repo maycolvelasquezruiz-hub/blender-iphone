@@ -197,6 +197,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
             guard let self else { return }
             self.quieto(false)
             self.mostrarMandos(!self.ocultas)
+            if self.fijo, self.pagina?.corriendo != true { self.centro.mostrar("play.fill", seQueda: true) }
         }
 
         doble.addTarget(self, action: #selector(dobleToque(_:)))
@@ -256,7 +257,6 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         fechaHora.frame = CGRect(x: 8, y: 24, width: w - 16, height: 16)
         ubicar(live, CGRect(x: 12 + s.left, y: arriba + 58, width: live.intrinsicContentSize.width, height: 42))
         pildora.center = CGPoint(x: b.midX, y: arriba + 90)
-        centro.center = CGPoint(x: b.midX, y: b.midY - (b.height > b.width ? 23 : 0))
 
         // De abajo hacia arriba: la barra, la tira y los botones del video.
         let piso = b.height - max(s.bottom - 10, 14)
@@ -269,7 +269,14 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         ubicar(mandosVideo, CGRect(x: 12 + s.left, y: yMandos, width: b.width - 24 - s.left - s.right, height: MandosVideo.alto))
         ubicar(pista, CGRect(x: 20, y: (esVideo ? yMandos : yTira) - 35, width: b.width - 40, height: 24))
         let gw = guardarLento.intrinsicContentSize.width
-        ubicar(guardarLento, CGRect(x: (b.width - gw) / 2, y: yMandos - 60, width: gw, height: 46))
+        if b.width > b.height {
+            // Con la pantalla girada hay menos alto: guardar va al lado del tiempo, y la pausa entre la cápsula y la ayuda.
+            ubicar(guardarLento, CGRect(x: b.midX + 118, y: yMandos - 1, width: gw, height: 46))
+            centro.center = CGPoint(x: b.midX, y: (arriba + 114 + yMandos - 35) / 2)
+        } else {
+            ubicar(guardarLento, CGRect(x: (b.width - gw) / 2, y: yMandos - 60, width: gw, height: 46))
+            centro.center = CGPoint(x: b.midX, y: b.midY - 23)
+        }
         salidaAbajo = b.height - yMandos + 90
     }
 
@@ -469,6 +476,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         if fijo, p.termino, let l = lenta, !l.pausada {
             l.pausar()
             centro.mostrar("play.fill", seQueda: true)
+            recordarPedazo(l.rango)
         }
     }
 
@@ -558,8 +566,9 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         let t = lenta?.visto ?? it.currentTime()
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         decirPista(nil)
-        // El aviso no tapa el botón de guardar el pedazo lento.
-        let alto: CGFloat = guardarLento.isHidden ? 156 : 214
+        // El aviso no tapa el botón de guardar el pedazo lento; con la pantalla girada va arriba al centro.
+        let b = view.bounds, s = view.safeAreaInsets
+        let alto: CGFloat = b.width > b.height ? b.height - s.bottom - max(s.top, 12) - 50 : (guardarLento.isHidden ? 156 : 214)
         destello.alpha = 0.85
         UIView.animate(withDuration: 0.45, delay: 0.03, options: [.allowUserInteraction, .curveEaseOut]) { self.destello.alpha = 0 }
         let decir: (String, String) -> Void = { [weak self] texto, icono in
@@ -828,23 +837,40 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         }
     }
 
+    /// El candado sale cerca del dedo, hacia el lado donde no tape ningún botón.
     private func ponerCandado() {
-        let b = view.bounds
-        // Encima del dedo; si ahí no cabe, debajo.
-        let abajo = dedo.y - Candado.distancia < pildora.frame.maxY + 38
-        candado.center = CGPoint(x: min(max(dedo.x, 48), b.width - 48), y: dedo.y + (abajo ? Candado.distancia : -Candado.distancia))
-        candado.aparecer(abajo: abajo)
-        decirPista(abajo ? "Baja el dedo al candado y se queda lento" : "Sube el dedo al candado y se queda lento")
+        let zona = view.bounds.inset(by: view.safeAreaInsets).insetBy(dx: 8, dy: 8)
+        var estorbos = [pildora.frame.insetBy(dx: -6, dy: -6)]
+        if !ocultas {
+            for v in [atras, capsula, live, tira, barra] as [UIView] where !v.isHidden { estorbos.append(v.frame) }
+            estorbos += mandosVideo.marcos(en: view)
+        }
+        let medio: CGFloat = 34
+        func lugar(_ l: Candado.Lado) -> CGPoint {
+            var p = CGPoint(x: dedo.x + l.rumbo.dx * Candado.distancia, y: dedo.y + l.rumbo.dy * Candado.distancia)
+            // Cerca de un borde se corre un poco para verse entero.
+            if l.rumbo.dx == 0 { p.x = min(max(p.x, zona.minX + medio), zona.maxX - medio) } else { p.y = min(max(p.y, zona.minY + medio), zona.maxY - medio) }
+            return p
+        }
+        let adentro: Candado.Lado = dedo.x < zona.midX ? .derecha : .izquierda
+        func libre(_ l: Candado.Lado) -> Bool {
+            let p = lugar(l), c = CGRect(x: p.x - medio, y: p.y - medio, width: medio * 2, height: medio * 2)
+            return zona.contains(c) && !estorbos.contains { $0.intersects(c) }
+        }
+        let orden: [Candado.Lado] = [.arriba, adentro, .abajo]
+        let lado = orden.first(where: libre) ?? adentro
+        candado.center = lugar(lado)
+        candado.aparecer(hacia: lado)
+        decirPista(lado.frase)
     }
 
-    /// El dedo se acerca al candado: si llega, queda puesto.
+    /// El dedo se acerca al candado: si llega o lo pasa, queda puesto.
     private func mirarCandado() {
         guard lenta != nil, !fijo, candado.visible else { return }
-        let c = candado.center, d = hypot(dedo.x - c.x, dedo.y - c.y)
-        let paso = candado.haciaAbajo ? dedo.y - c.y : c.y - dedo.y
-        let llego = d < 36 || (paso > -10 && abs(dedo.x - c.x) < 74)
-        candado.acercar(1 - min(max((d - 36) / (Candado.distancia - 36), 0), 1))
-        if llego { fijar() }
+        let x = candado.center.x - dedo.x, y = candado.center.y - dedo.y, r = candado.hacia.rumbo
+        let lejos = hypot(x, y), falta = x * r.dx + y * r.dy, desvio = abs(x * r.dy) + abs(y * r.dx)
+        candado.acercar(1 - min(max((lejos - 36) / (Candado.distancia - 36), 0), 1))
+        if lejos < 36 || (falta < 10 && desvio < 74) { fijar() }
     }
 
     /// El video se queda en lento aunque se suelte el dedo, se pause o se adelante.
@@ -888,6 +914,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
     }
 
     private func ofrecerGuardar() {
+        decirPista(nil)
         guardarLento.isHidden = false
         guardarLento.alpha = 0
         if ocultas { ocultar(false) }

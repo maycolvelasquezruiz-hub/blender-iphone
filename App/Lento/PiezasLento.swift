@@ -127,12 +127,42 @@ final class Candado: UIView {
     /// Qué tan lejos del dedo sale.
     static let distancia: CGFloat = 128
 
+    /// Hacia dónde tiene que ir el dedo para llegar.
+    enum Lado {
+        case arriba, abajo, izquierda, derecha
+
+        var rumbo: CGVector {
+            switch self {
+            case .arriba: CGVector(dx: 0, dy: -1)
+            case .abajo: CGVector(dx: 0, dy: 1)
+            case .izquierda: CGVector(dx: -1, dy: 0)
+            case .derecha: CGVector(dx: 1, dy: 0)
+            }
+        }
+        /// Las flechas están dibujadas hacia arriba.
+        var giro: CGFloat {
+            switch self {
+            case .arriba: 0
+            case .abajo: .pi
+            case .izquierda: -.pi / 2
+            case .derecha: .pi / 2
+            }
+        }
+        var frase: String {
+            switch self {
+            case .arriba: "Sube el dedo al candado y se queda lento"
+            case .abajo: "Baja el dedo al candado y se queda lento"
+            case .izquierda, .derecha: "Lleva el dedo al candado y se queda lento"
+            }
+        }
+    }
+
     private let vidrio = Vidrio(vivo: false, armado: false)
     private let blanco = Blanco()
     private let icono = UIImageView()
     private let flechas = (0..<3).map { _ in UIImageView() }
     private(set) var visible = false
-    private(set) var haciaAbajo = false
+    private(set) var hacia = Lado.arriba
 
     init() {
         super.init(frame: CGRect(x: 0, y: 0, width: Candado.lado, height: Candado.lado))
@@ -143,6 +173,8 @@ final class Candado: UIView {
         icono.frame = bounds
         icono.contentMode = .center
         for f in flechas {
+            f.image = Icono.de("chevron.up", 15, .bold)
+            f.bounds = CGRect(x: 0, y: 0, width: 24, height: 16)
             f.tintColor = .white
             f.contentMode = .center
             f.alpha = 0
@@ -158,19 +190,20 @@ final class Candado: UIView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    func aparecer(abajo: Bool) {
+    func aparecer(hacia l: Lado) {
         visible = true
-        haciaAbajo = abajo
+        hacia = l
         icono.image = Icono.de("lock.open.fill", 21, .semibold)
         icono.tintColor = .white
         blanco.alpha = 0
         alpha = 1
         isHidden = false
+        // Tres flechas entre el dedo y el candado.
         for (i, f) in flechas.enumerated() {
-            f.image = Icono.de(abajo ? "chevron.down" : "chevron.up", 15, .bold)
-            let y = CGFloat(77 - i * 13) * (abajo ? -1 : 1)
-            f.frame = CGRect(x: 0, y: Candado.lado / 2 + y - 8, width: Candado.lado, height: 16)
+            let lejos = CGFloat(77 - i * 13)
             f.layer.removeAllAnimations()
+            f.center = CGPoint(x: Candado.lado / 2 - l.rumbo.dx * lejos, y: Candado.lado / 2 - l.rumbo.dy * lejos)
+            f.transform = CGAffineTransform(rotationAngle: l.giro)
             f.alpha = 0
         }
         vidrio.armar(false)
