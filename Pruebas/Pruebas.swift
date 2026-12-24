@@ -257,7 +257,7 @@ final class Pruebas: XCTestCase {
             // 3. Pausar y seguir sin salir de lento
             punto(0.5, 0.52).tap()
             sleep(1)
-            revisar(jugar.label == "Reproducir", "tocar el video lo pausa")
+            revisar(jugar.label == "Reproducir", "tocar el video lo pausa (iba por el segundo \(segundo()))")
             revisar(lento.exists && lento.label.contains("fijo"), "en pausa sigue en lento")
             let a = segundo()
             foto("c04 pausa en lento")
@@ -296,7 +296,7 @@ final class Pruebas: XCTestCase {
             revisar(!lento.exists || !lento.isHittable, "tocar la cápsula blanca sale de lento")
             let g = app.buttons["guardarLento"]
             revisar(g.waitForExistence(timeout: 3), "ofrece guardar el pedazo lento")
-            decir("lento: \(g.value as? String ?? "sin dato")")
+            if g.exists { decir("lento: \(g.value as? String ?? "sin dato")") }
             foto("c08 normal otra vez")
 
             // 7. Girar y volver

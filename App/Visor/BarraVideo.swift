@@ -25,8 +25,9 @@ final class MandosVideo: UIView {
         capturar.addAction(UIAction { [weak self] _ in self?.alCapturar?() }, for: .touchUpInside)
         jugar.configuration?.cornerStyle = .capsule
         jugar.configuration?.imagePadding = 10
+        jugar.configuration?.titleLineBreakMode = .byClipping
         jugar.configuration?.baseForegroundColor = .label
-        jugar.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
+        jugar.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12)
         jugar.accessibilityIdentifier = "jugar"
         jugar.addAction(UIAction { [weak self] _ in self?.alJugar?() }, for: .touchUpInside)
         sonido.configuration?.contentInsets = .zero
@@ -44,8 +45,8 @@ final class MandosVideo: UIView {
         capturar.frame = CGRect(x: 0, y: 0, width: h, height: h)
         sonido.frame = CGRect(x: bounds.width - h, y: 0, width: h, height: h)
         // El ancho no baila con cada segundo.
-        let w = total.count > 5 ? 196 : 158
-        jugar.frame = CGRect(x: (bounds.width - CGFloat(w)) / 2, y: 1, width: CGFloat(w), height: h - 2)
+        let w: CGFloat = total.count > 5 ? 206 : 168
+        jugar.frame = CGRect(x: (bounds.width - w) / 2, y: 1, width: w, height: h - 2)
     }
 
     /// Entre un botón y otro, el dedo toca el video.
