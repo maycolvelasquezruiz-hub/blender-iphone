@@ -177,6 +177,25 @@ final class Pruebas: XCTestCase {
         } else { di("Compartir: no encontré Bajador en el menú") }
     }
 
+    /// Copiar un enlace en otra app y volver: tiene que salir solo.
+    func test8Portapapeles() {
+        app.terminate()
+        UIPasteboard.general.string = "Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja"
+        app.launchArguments = []
+        app.launch()
+        let avisos = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let si = avisos.buttons.matching(NSPredicate(format: "label IN {'Permitir pegar', 'Permitir', 'Allow Paste', 'Allow'}")).firstMatch
+        let pregunto = si.waitForExistence(timeout: 10)
+        if pregunto {
+            foto("70-pregunta-pegar")
+            si.tap()
+        }
+        let salio = app.buttons["bajar"].firstMatch.waitForExistence(timeout: 40)
+        di("portapapeles: preguntó \(pregunto), abrió solo: \(salio)")
+        sleep(3)
+        foto("71-copiado")
+    }
+
     func test7Claro() {
         XCUIDevice.shared.appearance = .light
         XCTAssertTrue(app.textFields["campo"].waitForExistence(timeout: 20))

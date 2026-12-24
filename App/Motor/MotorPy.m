@@ -107,7 +107,6 @@ char *motorPrender(const char *app, const char *recursos, const char *datos, Avi
         setenv("SSL_CERT_FILE", [rec stringByAppendingPathComponent:@"cacert.pem"].UTF8String, 1);
         setenv("REQUESTS_CA_BUNDLE", [rec stringByAppendingPathComponent:@"cacert.pem"].UTF8String, 1);
         setenv("BAJADOR_CACHE", [dat stringByAppendingPathComponent:@"cache"].UTF8String, 1);
-        setenv("HOME", dat.UTF8String, 1);
         setenv("TMPDIR", NSTemporaryDirectory().UTF8String, 1);
         setenv("YTDLP_NO_PLUGINS", "1", 1);
 

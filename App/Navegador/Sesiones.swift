@@ -13,37 +13,40 @@ enum Sesiones {
     ]
     private static let carpeta = Motor.datos.appending(path: "sesiones", directoryHint: .isDirectory)
 
-    static func galletas(_ dominio: String) async -> [HTTPCookie] {
-        await WKWebsiteDataStore.default().httpCookieStore.allCookies().filter {
+    private static func todas() async -> [HTTPCookie] { await WKWebsiteDataStore.default().httpCookieStore.allCookies() }
+
+    private static func de(_ dominio: String, _ todas: [HTTPCookie]) -> [HTTPCookie] {
+        todas.filter {
             let d = $0.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))
             return d == dominio || d.hasSuffix("." + dominio)
         }
     }
 
-    static func hay(_ dominio: String) async -> Bool {
-        let g = await galletas(dominio)
+    private static func hay(_ dominio: String, _ todas: [HTTPCookie]) -> Bool {
         guard let s = senal[dominio] else { return false }
-        return g.contains { s.contains($0.name) && !$0.value.isEmpty && $0.value != "0" }
+        return de(dominio, todas).contains { s.contains($0.name) && !$0.value.isEmpty && $0.value != "0" }
     }
 
+    static func hay(_ dominio: String) async -> Bool { hay(dominio, await todas()) }
+
     static func abiertas() async -> [String] {
-        var r: [String] = []
-        for s in Sitio.todos where await hay(s.dominio) { r.append(s.dominio) }
-        return r
+        let t = await todas()
+        return Sitio.todos.map(\.dominio).filter { hay($0, t) }
     }
 
     /// Archivos con la sesión de cada página abierta, para el motor.
     static func paraElMotor() async -> [String: String] {
         try? FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
         var r: [String: String] = [:]
+        let todas = await todas()
         for d in senal.keys {
             let archivo = carpeta.appending(path: d + ".txt")
-            guard await hay(d) else {
+            guard hay(d, todas) else {
                 try? FileManager.default.removeItem(at: archivo)
                 continue
             }
             var t = "# Netscape HTTP Cookie File\n"
-            for c in await galletas(d) {
+            for c in de(d, todas) {
                 let vence = Int(c.expiresDate?.timeIntervalSince1970 ?? 0)
                 t += [c.domain, c.domain.hasPrefix(".") ? "TRUE" : "FALSE", c.path, c.isSecure ? "TRUE" : "FALSE", "\(vence)", c.name, c.value]
                     .joined(separator: "\t") + "\n"
@@ -61,7 +64,7 @@ enum Sesiones {
         let tipos = WKWebsiteDataStore.allWebsiteDataTypes()
         let suyos = await guarda.dataRecords(ofTypes: tipos).filter { $0.displayName.hasSuffix(dominio) || dominio.hasSuffix($0.displayName) }
         await guarda.removeData(ofTypes: tipos, for: suyos)
-        for c in await galletas(dominio) { await guarda.httpCookieStore.deleteCookie(c) }
+        for c in de(dominio, await todas()) { await guarda.httpCookieStore.deleteCookie(c) }
         try? FileManager.default.removeItem(at: carpeta.appending(path: dominio + ".txt"))
     }
 }
