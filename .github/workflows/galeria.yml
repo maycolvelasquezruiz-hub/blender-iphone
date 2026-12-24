@@ -84,7 +84,7 @@ jobs:
         with:
           name: prueba
           path: sal
-          retention-days: 2
+          retention-days: 1
       - name: Armar el archivo para instalar
         run: |
           mkdir -p ipa
@@ -115,4 +115,4 @@ jobs:
         with:
           name: galeria-ipa
           path: ipa
-          retention-days: 14
+          retention-days: 1

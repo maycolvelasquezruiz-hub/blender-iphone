@@ -557,17 +557,20 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         capturando = true
         let t = lenta?.visto ?? it.currentTime()
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        decirPista(nil)
+        // El aviso no tapa el botón de guardar el pedazo lento.
+        let alto: CGFloat = guardarLento.isHidden ? 156 : 214
         destello.alpha = 0.85
         UIView.animate(withDuration: 0.45, delay: 0.03, options: [.allowUserInteraction, .curveEaseOut]) { self.destello.alpha = 0 }
         let decir: (String, String) -> Void = { [weak self] texto, icono in
             guard let self else { return }
             self.capturando = false
-            Aviso.mostrar(texto, icono: icono, en: self.view, abajo: 156, dura: 2.2)
+            Aviso.mostrar(texto, icono: icono, en: self.view, abajo: alto, dura: 2.2)
         }
         // Si el original está en iCloud, primero hay que traerlo.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self, self.capturando else { return }
-            Aviso.mostrar("Trayendo el video original…", icono: "icloud.and.arrow.down", en: self.view, abajo: 156, dura: 0)
+            Aviso.mostrar("Trayendo el video original…", icono: "icloud.and.arrow.down", en: self.view, abajo: alto, dura: 0)
         }
         Captura.hacer(a, en: t) { f in
             guard let f else { return decir("No se pudo capturar", "exclamationmark.triangle.fill") }

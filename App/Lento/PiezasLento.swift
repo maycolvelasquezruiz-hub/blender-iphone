@@ -57,9 +57,11 @@ final class PildoraLento: UIControl {
         vidrio.frame = bounds
         blanco.frame = bounds
         let h = bounds.height, t = ceil(texto.intrinsicContentSize.width)
-        let x = (bounds.width - (fija ? 34 : 0) - (24 + 8 + t)) / 2
+        // El candado es más angosto que el reloj: va más pegado al texto.
+        let aire: CGFloat = fija ? 2 : 8
+        let x = (bounds.width - (fija ? 34 : 0) - (24 + aire + t)) / 2
         icono.frame = CGRect(x: x, y: 0, width: 24, height: h)
-        texto.frame = CGRect(x: x + 32, y: 0, width: t, height: h)
+        texto.frame = CGRect(x: x + 24 + aire, y: 0, width: t, height: h)
         equis.frame = CGRect(x: bounds.width - 40, y: 0, width: 26, height: h)
     }
 
