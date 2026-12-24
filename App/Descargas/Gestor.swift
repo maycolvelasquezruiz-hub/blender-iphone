@@ -189,7 +189,7 @@ final class Gestor {
         }
         do {
             var p: [String: Any] = ["clave": t.hallazgo.clave, "enlace": t.hallazgo.enlace, "opcion": t.opcion, "nombre": t.nombre,
-                                    "id": t.id, "carpeta": carpeta.path, "sesiones": await Sesiones.paraElMotor()]
+                                    "id": t.id, "carpeta": carpeta.path, "sesiones": Sesiones.paraElMotor()]
             if let e = t.elementos { p["elementos"] = e }
             let r = try await Motor.uno.pedir("bajar", p, como: Entrega.self)
             guard tareas.contains(where: { $0.id == t.id }) else { return }

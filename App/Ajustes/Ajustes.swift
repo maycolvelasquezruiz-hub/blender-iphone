@@ -45,7 +45,7 @@ struct Ajustes: View {
                                     Text(Sitio.deDominio(d)?.nombre ?? d)
                                     Spacer()
                                     Button("Cerrar sesión", role: .destructive) {
-                                        Task { await Sesiones.cerrar(d); self.sesiones = await Sesiones.abiertas() }
+                                        Task { await Sesiones.cerrar(d); self.sesiones = Sesiones.abiertas() }
                                     }
                                     .font(.subheadline).buttonStyle(.borderless)
                                 }
@@ -82,7 +82,7 @@ struct Ajustes: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Listo", systemImage: "checkmark") { cerrar() }.accessibilityIdentifier("cerrar") } }
         }
         .task {
-            sesiones = await Sesiones.abiertas()
+            sesiones = Sesiones.abiertas()
             versiones = try? await Motor.uno.pedir("versiones", [:], como: Versiones.self)
         }
     }

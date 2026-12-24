@@ -80,14 +80,10 @@ jobs:
           path: ipa
           retention-days: 2
   # Con [probar] en el mensaje, la app se recorre sola en un iPhone simulado con iOS 27.
-  # Con [toques], además se maneja con toques, como una persona.
+  # Con [toques], después se maneja con toques, como una persona.
   probar:
-    name: Probar ${{ matrix.modo }}
-    if: ${{ contains(github.event.head_commit.message, '[probar]') || contains(github.event.head_commit.message, '[toques]') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        modo: ${{ fromJSON(contains(github.event.head_commit.message, '[toques]') && (contains(github.event.head_commit.message, '[probar]') && '["sola","toques"]' || '["toques"]') || '["sola"]') }}
+    name: Probar
+    if: ${{ contains(github.event.head_commit.message, '[probar]') }}
     runs-on: xcode-27
     timeout-minutes: 70
     env:
@@ -152,36 +148,48 @@ jobs:
           xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
           xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
       - name: Recorrido sola
-        if: matrix.modo == 'sola'
         continue-on-error: true
         run: python3 -u Guiones/mirar.py "$U" sal/a 900 inicio motor tiktok pantallas claro
       - uses: actions/upload-artifact@v7
-        if: matrix.modo == 'sola'
         with:
-          name: prueba-pantallas
+          name: prueba-a
           path: sal/a
           retention-days: 1
       - name: Recorrido de lo demás
-        if: matrix.modo == 'sola'
         continue-on-error: true
         run: python3 -u Guiones/mirar.py "$U" sal/b 1500 facebook instagram otras youtube sesion buscar navegador copiar pantallas ${{ contains(github.event.head_commit.message, '[largo]') && 'largo' || '' }}
-      - name: Recorrido con toques
-        if: matrix.modo == 'toques'
+      - name: Copiar un enlace afuera y abrir la app
         continue-on-error: true
         run: |
-          COPIAR='Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja' Guiones/recorrer.sh c test8Portapapeles || true
-          Guiones/recorrer.sh b test1Inicio test2TikTok test4Buscar test5Navegador test6Compartir
+          mkdir -p sal/b/fotos
+          printf '%s' 'Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja' | xcrun simctl pbcopy "$U"
+          xcrun simctl launch --terminate-running-process "$U" com.jairo.bajador; sleep 15
+          xcrun simctl io "$U" screenshot --type=jpeg sal/b/fotos/70-copiar-y-abrir.jpg
       - name: Lo que quedó guardado
         if: always()
         run: |
-          cp ~/Library/Logs/DiagnosticReports/Bajador*.ips sal/ 2>/dev/null || true
-          D=$(xcrun simctl get_app_container "$U" com.jairo.bajador data) && (cd "$D" && find Documents "Library/Application Support" tmp -type f | grep -v -i webkit | head -80 | while read -r f; do ls -l "$f"; done) > sal/archivos.txt 2>&1 || true
-          ls -R sal | head -60
+          cp ~/Library/Logs/DiagnosticReports/Bajador*.ips sal/b/ 2>/dev/null || true
+          D=$(xcrun simctl get_app_container "$U" com.jairo.bajador data) && (cd "$D" && find Documents "Library/Application Support" tmp -type f | grep -v -i webkit | head -80 | while read -r f; do ls -l "$f"; done) > sal/b/archivos.txt 2>&1 || true
+          cp sal/compilar.log sal/b/ || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: prueba-${{ matrix.modo }}
-          path: sal
+          name: prueba-b
+          path: sal/b
+          retention-days: 1
+      - name: Recorrido con toques
+        if: contains(github.event.head_commit.message, '[toques]')
+        continue-on-error: true
+        run: |
+          COPIAR='Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja' Guiones/recorrer.sh c test8Portapapeles || true
+          Guiones/recorrer.sh d test6Compartir test5Navegador test2TikTok test4Buscar test1Inicio || true
+      - uses: actions/upload-artifact@v7
+        if: contains(github.event.head_commit.message, '[toques]')
+        with:
+          name: prueba-c
+          path: |
+            sal/c
+            sal/d
           retention-days: 1
       - run: xcrun simctl shutdown "$U" || true
         if: always()

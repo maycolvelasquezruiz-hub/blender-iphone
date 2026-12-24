@@ -82,7 +82,7 @@ struct VistaPrevia: View {
         let id = "ver-" + UUID().uuidString
         defer { Avisos.uno.soltar(id) }
         do {
-            let r = try await Motor.uno.pedir("analizar", ["enlace": mirando.enlace, "sesiones": await Sesiones.paraElMotor()], como: Hallazgo.self, id: id)
+            let r = try await Motor.uno.pedir("analizar", ["enlace": mirando.enlace, "sesiones": Sesiones.paraElMotor()], como: Hallazgo.self, id: id)
             #if DEBUG
             Recorrido.llego(mirando.enlace, .success(r))
             #endif

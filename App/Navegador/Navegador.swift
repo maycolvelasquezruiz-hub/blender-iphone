@@ -17,6 +17,7 @@ final class Navegador: NSObject {
     private(set) var puedeAdelante = false
     private(set) var error: String?
     private var vigias: [NSKeyValueObservation] = []
+    private var mirando = false
 
     func preparar() -> WKWebView {
         if let web { return web }
@@ -24,6 +25,7 @@ final class Navegador: NSObject {
         c.allowsInlineMediaPlayback = true
         c.allowsPictureInPictureMediaPlayback = false
         c.websiteDataStore = .default()
+        c.websiteDataStore.httpCookieStore.add(self)
         c.dataDetectorTypes = []
         let w = WKWebView(frame: .zero, configuration: c)
         w.customUserAgent = Self.comoSafari   // sin esto, Google no deja iniciar sesión
@@ -93,16 +95,23 @@ final class Navegador: NSObject {
     return mejor;
     """
 
-    /// Si estabas iniciando sesión para bajar algo, al entrar se vuelve a abrir solo.
-    private func mirarSesion() {
-        guard let p = Central.uno.pendiente else { return }
+    /// Guarda las sesiones nuevas. Si estabas entrando a una cuenta para bajar algo, al entrar se vuelve a abrir solo.
+    fileprivate func mirarSesion() {
+        guard !mirando else { return }   // las páginas cambian sus cookies a cada rato: con una mirada por segundo alcanza
+        mirando = true
         Task {
-            try? await Task.sleep(for: .seconds(1.5))
-            guard Central.uno.pendiente?.enlace == p.enlace, await Sesiones.hay(p.dominio) else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            mirando = false
+            await Sesiones.actualizar()
+            guard let p = Central.uno.pendiente, Sesiones.hay(p.dominio) else { return }
             Central.uno.pendiente = nil
             Central.uno.ver(p.enlace)
         }
     }
+}
+
+extension Navegador: WKHTTPCookieStoreObserver {
+    func cookiesDidChange(in cookieStore: WKHTTPCookieStore) { mirarSesion() }
 }
 
 extension Navegador: WKNavigationDelegate, WKUIDelegate {
