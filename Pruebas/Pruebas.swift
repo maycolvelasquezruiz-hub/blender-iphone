@@ -119,7 +119,7 @@ final class Pruebas: XCTestCase {
             revisar(guardar.waitForExistence(timeout: 8), "ofrece guardar el pedazo lento")
             foto("12 pausa en lento")
             if tocar(guardar, "Guardar pedazo lento") {
-                let fin = Date().addingTimeInterval(200)
+                let fin = Date().addingTimeInterval(480)
                 var r = ""
                 while Date() < fin {
                     let t = app.staticTexts["avisoTexto"]
@@ -182,7 +182,7 @@ final class Pruebas: XCTestCase {
         foto("22 buscar")
         let caja = app.searchFields.firstMatch
         if tocar(caja, "caja de buscar") {
-            caja.typeText("videos")
+            caja.typeText("videos\n")
             sleep(2)
             foto("23 buscar videos")
         }

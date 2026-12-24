@@ -916,7 +916,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         pintarVideo()
         let g = GuardarLento(video: r.video, rango: r.rango)
         guardando = g
-        guardarLento.isEnabled = false
+        guardarLento.isUserInteractionEnabled = false
         let decir: (String) -> Void = { [weak self] t in
             guard let self, var c = self.guardarLento.configuration else { return }
             c.attributedTitle = AttributedString(t, attributes: AttributeContainer([.font: UIFont.monospacedDigitSystemFont(ofSize: 16, weight: .semibold)]))
@@ -926,13 +926,17 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         decir("Guardando 0 %")
         g.avance = { p in decir("Guardando \(Int(p * 100)) %") }
         g.hacer { [weak self] u in
-            guard let self else { return }
+            // Aunque ya se haya cerrado el video, el pedazo se guarda igual y el aviso sale donde esté.
             let cerrar: (Bool) -> Void = { bien in
-                self.guardando = nil
-                self.guardarLento.isEnabled = true
-                self.esconderGuardar()
-                decir("Guardar pedazo lento")
-                Aviso.mostrar(bien ? "Guardado en tus fotos" : "No se pudo guardar", icono: bien ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", en: self.view)
+                if let self {
+                    self.guardando = nil
+                    self.guardarLento.isUserInteractionEnabled = true
+                    self.esconderGuardar()
+                    decir("Guardar pedazo lento")
+                }
+                let aqui: UIView? = self?.viewIfLoaded?.window == nil ? Aviso.ventana : self?.view
+                guard let aqui else { return }
+                Aviso.mostrar(bien ? "Guardado en tus fotos" : "No se pudo guardar", icono: bien ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", en: aqui)
             }
             guard let u else { return cerrar(false) }
             Biblioteca.unica.guardarVideo(u, nombre: "Lento.mov", fin: cerrar)
