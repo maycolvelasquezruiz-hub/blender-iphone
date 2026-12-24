@@ -15,6 +15,7 @@ struct Inicio: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     campo
+                    if let c = central.copiado { elCopiado(c) }
                     if buscando || resultados != nil || fallo != nil { losResultados } else {
                         paginas
                         if !gestor.tareas.isEmpty { enCurso }
@@ -27,6 +28,12 @@ struct Inicio: View {
             .scrollDismissesKeyboard(.immediately)
             .background(Color.fondo)
             .navigationTitle("Bajador")
+            #if DEBUG
+            .onReceive(NotificationCenter.default.publisher(for: .init("recorrido-buscar"))) { n in
+                texto = n.object as? String ?? ""
+                texto.isEmpty ? limpiar() : ir()
+            }
+            #endif
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Ajustes", systemImage: "gearshape") { central.ajustes = true }.accessibilityIdentifier("ajustes")
@@ -61,6 +68,24 @@ struct Inicio: View {
         .frame(height: 58)
         .glassEffect(.regular.interactive(), in: .capsule)
         .padding(.top, 6)
+    }
+
+    /// Copiaste un enlace de una página poco común: se ofrece sin abrirlo solo.
+    private func elCopiado(_ c: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "link").font(.headline)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Copiaste un enlace").font(.subheadline.weight(.semibold))
+                Text(URL(string: c)?.host() ?? c).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button("Ver") { central.ver(c) }.font(.subheadline.weight(.semibold)).buttonStyle(.plain)
+                .padding(.horizontal, 18).frame(height: 38).glassEffect(.regular.interactive(), in: .capsule)
+            Button("Quitar", systemImage: "xmark") { withAnimation { central.copiado = nil } }
+                .labelStyle(.iconOnly).font(.footnote.bold()).foregroundStyle(.secondary).buttonStyle(.plain).frame(width: 30, height: 38)
+        }
+        .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 12)
+        .tarjeta(22)
     }
 
     private var paginas: some View {
@@ -101,7 +126,8 @@ struct Inicio: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(gestor.hechas.prefix(12)) { h in
-                        Button { central.pestana = .descargas } label: { Recuerdo(hecha: h).frame(width: 118, height: 158) }.buttonStyle(.plain)
+                        Button { central.abrir(h) } label: { Recuerdo(hecha: h).frame(width: 118, height: 158) }.buttonStyle(.plain)
+                            .accessibilityLabel("\(h.sitio), \(h.titulo)")
                     }
                 }
             }

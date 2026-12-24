@@ -47,7 +47,6 @@ struct FilaTarea: View {
 struct PantallaDescargas: View {
     @Environment(Gestor.self) private var gestor
     @Environment(Central.self) private var central
-    @State private var viendo: Hecha?
     @State private var filtro = ""
     @State private var vaciar = false
 
@@ -87,7 +86,6 @@ struct PantallaDescargas: View {
             .confirmationDialog("Solo se limpia esta lista. Tus fotos, videos y canciones no se borran.", isPresented: $vaciar, titleVisibility: .visible) {
                 Button("Limpiar la lista", role: .destructive) { withAnimation { gestor.vaciar() } }
             }
-            .fullScreenCover(item: $viendo) { Visor(hecha: $0) }
         }
     }
 
@@ -109,9 +107,7 @@ struct PantallaDescargas: View {
     }
 
     private func celda(_ h: Hecha) -> some View {
-        Button {
-            if h.tipo == "audio", let c = Musica.uno.canciones.first(where: { $0.id == h.cancion }) { Musica.uno.tocar(c) } else { viendo = h }
-        } label: {
+        Button { central.abrir(h) } label: {
             Recuerdo(hecha: h).aspectRatio(0.75, contentMode: .fit)
         }
         .buttonStyle(.plain)
@@ -119,7 +115,7 @@ struct PantallaDescargas: View {
         .accessibilityIdentifier("hecha")
         .contextMenu {
             Button("Ver la publicación", systemImage: "link") { central.ver(h.enlace) }
-            Button("Copiar el enlace", systemImage: "doc.on.doc") { UIPasteboard.general.string = h.enlace }
+            Button("Copiar el enlace", systemImage: "doc.on.doc") { central.copiar(h.enlace) }
             Button("Quitar de la lista", systemImage: "eraser", role: .destructive) { withAnimation { gestor.quitar(h) } }
         } preview: {
             VStack(alignment: .leading, spacing: 8) {

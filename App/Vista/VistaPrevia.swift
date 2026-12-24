@@ -12,8 +12,6 @@ struct VistaPrevia: View {
     @State private var elegidas: Set<Int> = []
     @State private var pagina = 0
     @State private var vuelta = 0
-    @State private var antes: [Mirando] = []
-    @State private var enlace = ""
 
     var body: some View {
         NavigationStack {
@@ -40,7 +38,7 @@ struct VistaPrevia: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Más", systemImage: "ellipsis") {
                         Button("Abrir la publicación", systemImage: "safari") { if let u = URL(string: mirando.enlace) { UIApplication.shared.open(u) } }
-                        Button("Copiar el enlace", systemImage: "link") { UIPasteboard.general.string = mirando.enlace }
+                        Button("Copiar el enlace", systemImage: "link") { central.copiar(mirando.enlace) }
                         Button("Volver a leer", systemImage: "arrow.clockwise") { h = nil; fallo = nil; vuelta += 1 }
                     }
                 }
@@ -65,13 +63,20 @@ struct VistaPrevia: View {
         guard h == nil else { return }
         do {
             let r = try await Motor.uno.pedir("analizar", ["enlace": mirando.enlace, "sesiones": await Sesiones.paraElMotor()], como: Hallazgo.self)
+            #if DEBUG
+            Recorrido.leido = .success(r)
+            #endif
             withAnimation(.spring(duration: 0.4)) {
                 h = r
                 opcion = r.opciones.isEmpty ? (r.tipo == "audio" ? "musica" : "fotos") : (r.elegida ?? r.opciones[0].id)
                 elegidas = Set(r.elementos.map(\.i))
             }
         } catch {
-            withAnimation { fallo = error as? Fallo ?? Fallo(texto: error.localizedDescription) }
+            let f = error as? Fallo ?? Fallo(texto: error.localizedDescription)
+            #if DEBUG
+            Recorrido.leido = .failure(f)
+            #endif
+            withAnimation { fallo = f }
         }
     }
 

@@ -6,8 +6,14 @@ import SwiftUI
 @MainActor @Observable
 final class Pantallita {
     enum Estado { case cargando, listo, falla }
-    let aparato = AVPlayer()
-    private(set) var estado: Estado = .cargando
+    @ObservationIgnored private(set) lazy var aparato = AVPlayer()   // recién al usarlo: SwiftUI arma esta clase muchas veces
+    private(set) var estado: Estado = .cargando {
+        didSet {
+            #if DEBUG
+            Recorrido.video = "\(estado)"
+            #endif
+        }
+    }
     private(set) var andando = false
     private(set) var va = 0.0
     private(set) var dura = 0.0

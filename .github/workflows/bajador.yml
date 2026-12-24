@@ -79,14 +79,15 @@ jobs:
           name: bajador-ipa
           path: ipa
           retention-days: 2
-  # Con [probar] en el mensaje, recorre la app en un iPhone simulado (con [probar27], en uno con iOS 27).
+  # Con [probar] en el mensaje, la app se recorre sola en un iPhone simulado de la máquina que arranca al toque.
+  # Con [probar27], además se maneja con toques, como una persona, en uno con iOS 27 (esa máquina hace cola).
   probar:
     name: Probar en ${{ matrix.maquina }}
     if: ${{ contains(github.event.head_commit.message, '[probar') }}
     strategy:
       fail-fast: false
       matrix:
-        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[probar27]') && '["xcode-27"]' || contains(github.event.head_commit.message, '[probar2]') && '["macos-26","macos-26-intel"]' || '["macos-26"]') }}
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[probar27]') && '["macos-26-intel","xcode-27"]' || '["macos-26-intel"]') }}
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 70
     env:
@@ -145,25 +146,32 @@ jobs:
           echo "U=$U" >> "$GITHUB_ENV"
           P=~/Library/Developer/CoreSimulator/Devices/$U/data/Library/Preferences; mkdir -p "$P"
           defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array es-PE; defaults write "$P/.GlobalPreferences.plist" AppleLocale es_PE
-          time xcrun simctl bootstatus "$U" -b | tail -2
+          du -sh /Library/Developer/CoreSimulator/Caches/dyld/*/* 2>/dev/null || true
+          date +%T; xcrun simctl bootstatus "$U" -b | while read -r l; do echo "$(date +%T) $l"; done; date +%T
           xcrun simctl ui "$U" appearance dark
           xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
           xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
-      - name: Lo principal
-        id: a
+      - name: Recorrido sola
         continue-on-error: true
-        run: Guiones/recorrer.sh a test1Inicio test2TikTok
+        run: python3 -u Guiones/mirar.py "$U" sal/a 1500 inicio tiktok facebook instagram otras youtube sesion pantallas buscar navegador copiar claro
+      - name: Lo que quedó guardado
+        if: always()
+        run: |
+          cp ~/Library/Logs/DiagnosticReports/Bajador*.ips sal/ 2>/dev/null || true
+          D=$(xcrun simctl get_app_container "$U" com.jairo.bajador data) && (cd "$D" && find Documents "Library/Application Support" tmp -type f | grep -v -i webkit | head -80 | while read -r f; do ls -l "$f"; done) > sal/archivos.txt 2>&1 || true
+          ls -R sal | head -60
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: prueba-a-${{ matrix.maquina }}
           path: sal
           retention-days: 1
-      - name: Lo demás
+      - name: Recorrido con toques
+        if: matrix.maquina == 'xcode-27'
         continue-on-error: true
-        run: Guiones/recorrer.sh b test3Otras test4Buscar test5Navegador test6Compartir test7Claro test8Portapapeles
+        run: Guiones/recorrer.sh b test1Inicio test2TikTok test4Buscar test5Navegador test6Compartir test7Claro test8Portapapeles
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: matrix.maquina == 'xcode-27'
         with:
           name: prueba-b-${{ matrix.maquina }}
           path: sal/b

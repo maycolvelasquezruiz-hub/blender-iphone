@@ -18,16 +18,20 @@ final class Central {
     var pestana: Pestana = .inicio
     var mirando: Mirando?
     var ajustes = false
+    /// Lo ya bajado que se está mirando.
+    var viendo: Hecha?
     /// La página que hay que abrir en el navegador (por ejemplo, para iniciar sesión).
     var irA: URL?
     /// El enlace que quedó esperando a que se inicie sesión, y en qué página.
     var pendiente: (enlace: String, dominio: String)?
+    /// Un enlace copiado de una página que no conozco: se ofrece, pero no se abre solo.
     var copiado: String?
     private var ultimoCopiado = UserDefaults.standard.integer(forKey: "portapapeles")
 
     func ver(_ enlace: String) {
         guard let e = Self.enlace(en: enlace) else { return }
         copiado = nil
+        if let m = mirando, m.enlace == e { return }
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         if mirando != nil {   // ya hay uno abierto: se cambia
             mirando = nil
@@ -46,6 +50,11 @@ final class Central {
         if let u = c.queryItems?.first(where: { $0.name == "u" || $0.name == "url" })?.value { ver(u) }
     }
 
+    /// Toca algo ya bajado: la música suena, lo demás se mira.
+    func abrir(_ h: Hecha) {
+        if h.tipo == "audio", let c = Musica.uno.canciones.first(where: { $0.id == h.cancion }) { Musica.uno.tocar(c) } else { viendo = h }
+    }
+
     func iniciarSesion(_ dominio: String, despues enlace: String?) {
         if let enlace { pendiente = (enlace, dominio) }
         mirando = nil
@@ -58,20 +67,44 @@ final class Central {
         guard UserDefaults.standard.object(forKey: "verCopiado") as? Bool ?? true else { return }
         let p = UIPasteboard.general
         guard p.changeCount != ultimoCopiado else { return }
-        p.detectPatterns(for: [\.probableWebURL]) { r in
-            guard case let .success(hay) = r, hay.contains(\.probableWebURL) else { return }
+        if p.hasURLs { return leerPortapapeles() }
+        guard p.hasStrings else { return }
+        // Mira si hay un enlace sin leerlo: así el iPhone no pregunta cuando copiaste otra cosa.
+        p.detectPatterns(for: [\.probableWebURL, \.links]) { r in
+            guard case let .success(hay) = r, !hay.isEmpty else { return }
             Task { @MainActor in self.leerPortapapeles() }
         }
     }
 
     private func leerPortapapeles() {
         let p = UIPasteboard.general
-        guard p.changeCount != ultimoCopiado, mirando == nil else { return }
-        ultimoCopiado = p.changeCount
-        UserDefaults.standard.set(ultimoCopiado, forKey: "portapapeles")
+        guard p.changeCount != ultimoCopiado else { return }
+        recordarCopiado()
         // Aquí el iPhone pregunta si dejas pegar, salvo que en Ajustes lo hayas permitido siempre.
-        guard let t = p.string, let e = Self.enlace(en: t) else { return }
-        ver(e)
+        guard let t = p.string ?? p.url?.absoluteString, let e = Self.enlace(en: t) else { return }
+        if Self.conocida(e) { ver(e) } else { copiado = e }
+    }
+
+    private func recordarCopiado() {
+        ultimoCopiado = UIPasteboard.general.changeCount
+        UserDefaults.standard.set(ultimoCopiado, forKey: "portapapeles")
+    }
+
+    /// Lo que se copia desde la propia app no tiene que volver a abrirse.
+    func copiar(_ t: String) {
+        UIPasteboard.general.string = t
+        recordarCopiado()
+    }
+
+    private static let conocidas: Set<String> = [
+        "tiktok.com", "facebook.com", "fb.watch", "fb.com", "instagram.com", "threads.com", "threads.net", "youtube.com", "youtu.be", "x.com", "twitter.com", "t.co",
+        "pinterest.com", "pin.it", "soundcloud.com", "reddit.com", "redd.it", "vimeo.com", "dailymotion.com", "dai.ly", "tumblr.com", "twitch.tv", "kwai.com",
+        "kwai-video.com", "likee.video", "snapchat.com", "capcut.com", "bandcamp.com", "mixcloud.com", "imgur.com", "9gag.com", "vk.com", "vkvideo.ru", "ok.ru",
+        "rumble.com", "streamable.com", "bilibili.com", "b23.tv", "douyin.com", "bsky.app", "flickr.com", "deviantart.com", "artstation.com", "pixiv.net", "weibo.com",
+    ]
+    static func conocida(_ enlace: String) -> Bool {
+        guard let h = URL(string: enlace)?.host()?.lowercased() else { return false }
+        return h.hasPrefix("pinterest.") || h.contains(".pinterest.") || conocidas.contains { h == $0 || h.hasSuffix("." + $0) }
     }
 
     /// El primer enlace que haya en un texto.

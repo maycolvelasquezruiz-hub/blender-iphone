@@ -18,6 +18,9 @@ struct BajadorApp: App {
                 .environment(Navegador.uno)
                 .tint(.acento)
                 .onOpenURL { Central.uno.abrir($0) }
+                #if DEBUG
+                .task { Recorrido.empezar() }
+                #endif
         }
         .onChange(of: fase) { _, n in
             guard n == .active, !ProcessInfo.processInfo.arguments.contains("-sin-portapapeles") else { return }
@@ -48,6 +51,7 @@ struct Raiz: View {
         .tabViewBottomAccessory(isEnabled: musica.actual != nil) { MiniReproductor() }
         .sheet(item: $central.mirando) { VistaPrevia(mirando: $0) }
         .sheet(isPresented: $central.ajustes) { Ajustes() }
+        .fullScreenCover(item: $central.viendo) { Visor(hecha: $0) }
         .sheet(isPresented: $musica.abierta) { Sonando() }
         .sensoryFeedback(.success, trigger: gestor.recien?.id) { _, n in n != nil }
     }
