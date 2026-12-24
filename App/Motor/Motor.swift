@@ -89,6 +89,7 @@ struct Cambios: Codable {
     var cambios: [Uno]
 }
 struct Nada: Codable {}
+private struct Estado: Decodable { var ok: Bool; var error: String?; var sesion: String?; var detalle: String?; var cancelado: Bool? }
 
 struct Fallo: LocalizedError, Equatable {
     var texto: String
@@ -156,7 +157,6 @@ final class Motor: @unchecked Sendable {
         guard let c = motorLlamar(funcion, String(decoding: ida, as: UTF8.self)) else { throw Fallo(texto: "El motor no respondió.") }
         defer { free(c) }
         let vuelta = Data(bytes: c, count: strlen(c))
-        struct Estado: Decodable { var ok: Bool; var error: String?; var sesion: String?; var detalle: String?; var cancelado: Bool? }
         let e = try JSONDecoder().decode(Estado.self, from: vuelta)
         if !e.ok {
             if let d = e.detalle, !d.isEmpty { NSLog("motor \(funcion): \(d)") }
