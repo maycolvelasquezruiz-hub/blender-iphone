@@ -1,0 +1,132 @@
+name: Armar Bajador
+on:
+  push:
+    branches: [bajador]
+  workflow_dispatch:
+concurrency:
+  group: bajador-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  XCODEGEN: https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+  XCODEGEN_SHA: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+  PYTHON: https://github.com/beeware/Python-Apple-support/releases/download/3.13-b20/Python-3.13-iOS-support.b20.tar.gz
+  PYTHON_SHA: 817b564fc4cc89be39ae1b165c8e1840efcbbfa3dfdd4e66dc2937319ce229a5
+jobs:
+  # [probar] recorre la app en un iPhone simulado; [ipa] arma el archivo para instalar. Sin nada, solo compila.
+  armar:
+    name: Armar y probar
+    runs-on: xcode-27
+    timeout-minutes: 55
+    env:
+      PROBAR: ${{ contains(github.event.head_commit.message, '[probar]') }}
+      IPA: ${{ contains(github.event.head_commit.message, '[ipa]') }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Preparar
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
+          sw_vers -productVersion; xcodebuild -version; python3 --version; sysctl -n hw.ncpu
+          curl -sSfL -o /tmp/xg.zip "$XCODEGEN"; echo "$XCODEGEN_SHA  /tmp/xg.zip" | shasum -a 256 -c -; unzip -q /tmp/xg.zip -d /tmp
+          mkdir -p build/python sal
+          curl -sSfL --retry 3 -o /tmp/py.tgz "$PYTHON"; echo "$PYTHON_SHA  /tmp/py.tgz" | shasum -a 256 -c -
+          tar xzf /tmp/py.tgz -C build Python.xcframework
+          python3 Guiones/python_zip.py build/Python.xcframework build/python
+      - name: Convertidor ya armado
+        id: ff
+        uses: actions/cache@v5
+        with:
+          path: build/ffmpeg
+          key: ffmpeg-${{ hashFiles('Guiones/ffmpeg.sh') }}
+      - name: Armar el convertidor
+        if: steps.ff.outputs.cache-hit != 'true'
+        run: |
+          OBRA=/tmp/ff-sim Guiones/ffmpeg.sh iphonesimulator build/ffmpeg/iphonesimulator
+          OBRA=/tmp/ff-dev Guiones/ffmpeg.sh iphoneos build/ffmpeg/iphoneos
+      - name: iPhone simulado
+        run: |
+          /tmp/xcodegen/bin/xcodegen generate
+          U=$(python3 - <<'PY'
+          import json, subprocess, sys
+          r = [x for x in json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '-j']))['runtimes'] if x['isAvailable'] and x['platform'] == 'iOS']
+          r.sort(key=lambda x: [int(n) for n in x['version'].split('.')], reverse=True)
+          print('sistemas:', [x['version'] for x in r], file=sys.stderr)
+          for aparato in ('iPhone 13 Pro Max', 'iPhone 14 Plus', 'iPhone 12 Pro Max', 'iPhone 17 Pro Max', 'iPhone 17'):
+              for x in r:
+                  p = subprocess.run(['xcrun', 'simctl', 'create', 'prueba', aparato, x['identifier']], capture_output=True, text=True)
+                  if p.returncode == 0:
+                      print(aparato, x['version'], file=sys.stderr); print(p.stdout.strip()); sys.exit()
+          PY
+          )
+          echo "U=$U" >> "$GITHUB_ENV"
+          if [ "$PROBAR" = true ]; then (xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1; echo listo) > /tmp/arranque.txt 2>&1 & fi
+      - name: Compilar
+        run: |
+          xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build-for-testing > sal/compilar.log 2>&1 || MAL=1
+          grep -E "error:|\*\* TEST|Undefined|ld: " sal/compilar.log | sed "s#$PWD/##" | sort -u | head -90
+          [ -z "$MAL" ]
+          A=$(ls -d build/sim/Build/Products/Debug-iphonesimulator/Bajador.app); du -sh "$A"; ls "$A" "$A/python" | head -60
+      - name: Recorrido
+        if: env.PROBAR == 'true'
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 60); do grep -q listo /tmp/arranque.txt && break; sleep 5; done; cat /tmp/arranque.txt
+          xcrun simctl ui "$U" appearance dark
+          xcrun simctl io "$U" recordVideo --codec=h264 --force sal/pantalla.mov > /tmp/grab.txt 2>&1 & G=$!
+          xcrun simctl spawn "$U" log stream --level info --predicate 'process == "Bajador" AND (eventMessage CONTAINS "motor" OR eventMessage CONTAINS "vista previa" OR eventMessage CONTAINS "PRUEBA")' > sal/registro.txt 2>&1 & L=$!
+          xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
+            -parallel-testing-enabled NO -resultBundlePath sal/recorrido.xcresult ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > sal/recorrido.log 2>&1 || MAL=1
+          kill -INT $G; kill $L; sleep 6; cat /tmp/grab.txt
+          grep -E "PRUEBA|error:|passed|failed|crash" sal/recorrido.log | head -120
+          [ -z "$MAL" ]
+      - name: Juntar lo de la prueba
+        if: always() && env.PROBAR == 'true'
+        run: |
+          [ -d sal/recorrido.xcresult ] && { mkdir -p sal/fotos; xcrun xcresulttool export attachments --path sal/recorrido.xcresult --output-path sal/fotos > /dev/null 2>&1; mv sal/recorrido.xcresult /tmp/; } || true
+          cp ~/Library/Logs/DiagnosticReports/Bajador*.ips sal/ 2>/dev/null || true
+          D=$(xcrun simctl get_app_container "$U" com.jairo.bajador data 2>/dev/null) && (cd "$D" && find Documents "Library/Application Support" -type f | grep -v -i webkit | head -80 | while read f; do ls -l "$f"; done) > sal/archivos.txt 2>&1 || true
+          xcrun simctl shutdown "$U" || true; ls sal
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prueba
+          path: sal
+          retention-days: 1
+      - name: Armar el archivo para instalar
+        if: env.IPA == 'true'
+        run: |
+          mkdir -p ipa
+          xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Bajador.xcarchive CODE_SIGNING_ALLOWED=NO archive > ipa/armado.log 2>&1 || MAL=1
+          grep -E "error:|\*\* ARCHIVE" ipa/armado.log | sed "s#$PWD/##" | sort -u | head -60
+          [ -z "$MAL" ]
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          o = Path('build/Bajador.xcarchive/Products/Applications/Bajador.app')
+          with zipfile.ZipFile('ipa/Bajador.ipa', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for f in sorted(o.rglob('*')):
+                  if f.is_file():
+                      z.write(f, Path('Payload/Bajador.app') / f.relative_to(o))
+          PY
+      - name: Revisar lo que lleva dentro
+        if: env.IPA == 'true'
+        run: |
+          A=build/Bajador.xcarchive/Products/Applications/Bajador.app
+          /usr/libexec/PlistBuddy -c Print "$A/Info.plist"
+          find "$A" -type f -not -path '*/Frameworks/*' -exec ls -l {} \; | awk '{print $5, $9}' | sed "s#$A/##"
+          echo "--- piezas"; for f in "$A"/Frameworks/*.framework; do n=$(basename "$f" .framework); printf '%s %s %s\n' "$n" "$(lipo -archs "$f/$n")" "$(vtool -show-build "$f/$n" | awk '/platform/{print $2}')"; done
+          echo "--- direcciones web dentro del programa"; strings -a "$A/Bajador" | grep -E "^https?://" | sort -u
+          echo "--- partes del iPhone que usa"; otool -L "$A/Bajador" | tail -n +2 | awk '{print $1}'
+          shasum -a 256 ipa/Bajador.ipa; ls -l ipa/Bajador.ipa
+      - uses: actions/upload-artifact@v7
+        if: always() && env.IPA == 'true'
+        with:
+          name: bajador-ipa
+          path: ipa
+          retention-days: 2

@@ -1,0 +1,174 @@
+import SwiftUI
+import UIKit
+
+struct Inicio: View {
+    @Environment(Central.self) private var central
+    @Environment(Gestor.self) private var gestor
+    @State private var texto = ""
+    @State private var resultados: [Entrada]?
+    @State private var buscando = false
+    @State private var fallo: String?
+    @FocusState private var escribiendo: Bool
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    campo
+                    if buscando || resultados != nil || fallo != nil { losResultados } else {
+                        paginas
+                        if !gestor.tareas.isEmpty { enCurso }
+                        if !gestor.hechas.isEmpty { recientes } else { comoFunciona }
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 30)
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .background(Color.fondo)
+            .navigationTitle("Bajador")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Ajustes", systemImage: "gearshape") { central.ajustes = true }.accessibilityIdentifier("ajustes")
+                }
+            }
+        }
+    }
+
+    private var campo: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Pega un enlace o busca", text: $texto)
+                .focused($escribiendo)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .submitLabel(.search)
+                .onSubmit(ir)
+                .accessibilityIdentifier("campo")
+            if texto.isEmpty && resultados == nil && fallo == nil {
+                PasteButton(payloadType: String.self) { t in
+                    guard let p = t.first else { return }
+                    Task { @MainActor in
+                        texto = p
+                        ir()
+                    }
+                }
+                .labelStyle(.titleOnly).buttonBorderShape(.capsule).tint(.acento)
+            } else {
+                Button("Borrar", systemImage: "xmark.circle.fill") { limpiar() }.labelStyle(.iconOnly).foregroundStyle(.secondary).font(.title3).padding(.trailing, 6)
+            }
+        }
+        .padding(.leading, 18).padding(.trailing, 8)
+        .frame(height: 58)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.top, 6)
+    }
+
+    private var paginas: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
+            ForEach(Sitio.todos) { s in
+                Button {
+                    central.irA = URL(string: s.portada)
+                    central.pestana = .navegador
+                } label: {
+                    VStack(spacing: 8) {
+                        IconoSitio(nombre: s.nombre, lado: 58)
+                        Text(s.nombre).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("sitio-\(s.nombre)")
+            }
+        }
+        .padding(.vertical, 20).padding(.horizontal, 8)
+        .tarjeta(28)
+    }
+
+    private var enCurso: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Bajando").font(.title3.bold())
+            ForEach(gestor.tareas) { t in FilaTarea(tarea: t) }
+        }
+    }
+
+    private var recientes: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Recientes").font(.title3.bold())
+                Spacer()
+                Button("Ver todo") { central.pestana = .descargas }.font(.subheadline)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(gestor.hechas.prefix(12)) { h in
+                        Button { central.pestana = .descargas } label: { Recuerdo(hecha: h).frame(width: 118, height: 158) }.buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private var comoFunciona: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Cómo funciona").font(.title3.bold())
+            paso("link", "Copia un enlace", "En TikTok, Facebook, Instagram o donde sea: Compartir › Copiar enlace.")
+            paso("eye", "Mira antes de bajar", "Abre Bajador y sale la foto o el video.")
+            paso("arrow.down.circle", "Elige y baja", "Calidad, fotos o solo la música. Va directo a tu galería.")
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tarjeta(28)
+    }
+
+    private func paso(_ icono: String, _ titulo: String, _ texto: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icono).font(.title3.weight(.medium)).frame(width: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(titulo).font(.body.weight(.semibold))
+                Text(texto).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var losResultados: some View {
+        if buscando {
+            ProgressView("Buscando…").frame(maxWidth: .infinity).padding(.top, 60)
+        } else if let fallo {
+            Vacio(icono: "wifi.exclamationmark", titulo: "No pude buscar", texto: fallo).padding(.top, 40)
+        } else if let resultados, resultados.isEmpty {
+            Vacio(icono: "magnifyingglass", titulo: "Sin resultados", texto: "Prueba con otras palabras.").padding(.top, 40)
+        } else {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                ForEach(resultados ?? []) { e in
+                    Button { if let l = e.enlace { central.ver(l) } } label: { FilaEntrada(entrada: e) }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func limpiar() {
+        texto = ""
+        resultados = nil
+        fallo = nil
+        escribiendo = false
+    }
+
+    private func ir() {
+        let t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        escribiendo = false
+        if Central.enlace(en: t) != nil {
+            texto = ""
+            central.ver(t)
+            return
+        }
+        buscando = true
+        fallo = nil
+        Task {
+            do { resultados = try await Motor.uno.pedir("buscar", ["texto": t], como: Resultados.self).entradas }
+            catch { fallo = (error as? Fallo)?.texto ?? error.localizedDescription }
+            buscando = false
+        }
+    }
+}

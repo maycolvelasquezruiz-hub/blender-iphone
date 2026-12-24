@@ -1,0 +1,117 @@
+name: Bajador
+options:
+  developmentLanguage: es
+  deploymentTarget:
+    iOS: '26.1'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: '1'
+    TARGETED_DEVICE_FAMILY: '1'
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ''
+    ENABLE_USER_SCRIPT_SANDBOXING: false
+    CLANG_ENABLE_OBJC_ARC: true
+targets:
+  Bajador:
+    type: application
+    platform: iOS
+    sources:
+    - App
+    - Assets.xcassets
+    dependencies:
+    - target: Compartir
+    - framework: build/Python.xcframework
+      embed: true
+    - sdk: JavaScriptCore.framework
+    - sdk: VideoToolbox.framework
+    - sdk: AudioToolbox.framework
+    - sdk: CoreMedia.framework
+    - sdk: CoreVideo.framework
+    - sdk: Security.framework
+    - sdk: libz.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jairo.bajador
+        PRODUCT_NAME: Bajador
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: App/Bajador-Bridging-Header.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/build/ffmpeg/$(PLATFORM_NAME)/include $(BUILT_PRODUCTS_DIR)/Python.framework/Headers
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/build/ffmpeg/$(PLATFORM_NAME)/lib
+        OTHER_LDFLAGS: $(inherited) -lavformat -lavcodec -lswresample -lswscale -lavutil
+    postBuildScripts:
+    - name: Poner Python
+      script: python3 "$SRCROOT/Guiones/poner_python.py"
+      basedOnDependencyAnalysis: false
+    info:
+      path: build/Info-Bajador.plist
+      properties:
+        CFBundleDisplayName: Bajador
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [es]
+        CFBundleURLTypes:
+        - CFBundleURLName: com.jairo.bajador
+          CFBundleURLSchemes: [bajador]
+        LSApplicationCategoryType: public.app-category.utilities
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIBackgroundModes: [audio]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSPhotoLibraryUsageDescription: Para guardar lo que bajas en el álbum de cada página (TikTok, Facebook…) y volver a mostrártelo aquí.
+        NSPhotoLibraryAddUsageDescription: Para guardar en tu galería lo que bajas.
+        PHPhotoLibraryPreventAutomaticLimitedAccessAlert: true
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
+          NSAllowsArbitraryLoadsForMedia: true
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  Compartir:
+    type: app-extension
+    platform: iOS
+    sources: [Compartir]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jairo.bajador.compartir
+        PRODUCT_NAME: Compartir
+        APPLICATION_EXTENSION_API_ONLY: false
+    info:
+      path: build/Info-Compartir.plist
+      properties:
+        CFBundleDisplayName: Bajador
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Compartir
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+  PruebasBajador:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Pruebas]
+    dependencies:
+    - target: Bajador
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jairo.bajador.pruebas
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Bajador
+schemes:
+  Bajador:
+    build:
+      targets:
+        Bajador: all
+        PruebasBajador: [test]
+    test:
+      targets: [PruebasBajador]
+    archive:
+      config: Release
