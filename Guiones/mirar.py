@@ -17,6 +17,19 @@ guardia = threading.Timer(tope, lambda: subprocess.run(["xcrun", "simctl", "term
 guardia.start()
 t = time.time()
 fin = False
+
+
+def carga():
+    """Cada 15 s, quién está usando el procesador (los programas del iPhone simulado también salen)."""
+    with open(sal / "carga.txt", "w") as g:
+        while not fin and p.poll() is None:
+            r = subprocess.run(["ps", "-Aceo", "pcpu,rss,comm", "-r"], capture_output=True, text=True).stdout.splitlines()[1:8]
+            g.write("%6.0f  %s\n" % (time.time() - t, " | ".join(" ".join(x.split()) for x in r)))
+            g.flush()
+            time.sleep(15)
+
+
+threading.Thread(target=carga, daemon=True).start()
 with open(sal / "consola.txt", "w") as f:
     for linea in p.stdout:
         linea = linea.decode("utf-8", "replace").rstrip()

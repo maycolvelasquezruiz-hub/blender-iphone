@@ -15,7 +15,7 @@ struct VistaPrevia: View {
     @State private var fondo: UIImage?
     @State private var ancho: CGFloat = 388
     /// Lo más alto que puede ser la foto o el video, para que las opciones se vean sin bajar.
-    private let alto: CGFloat = 430
+    private var alto: CGFloat { (h?.elementos.count ?? 0) > 1 ? 356 : 430 }
 
     var body: some View {
         NavigationStack {
@@ -44,6 +44,7 @@ struct VistaPrevia: View {
                     Menu("Más", systemImage: "ellipsis") {
                         Button("Abrir la publicación", systemImage: "safari") { if let u = URL(string: mirando.enlace) { UIApplication.shared.open(u) } }
                         Button("Copiar el enlace", systemImage: "link") { central.copiar(mirando.enlace) }
+                        if let u = URL(string: mirando.enlace) { ShareLink(item: u) { Label("Compartir el enlace", systemImage: "square.and.arrow.up") } }
                         Button("Volver a leer", systemImage: "arrow.clockwise") { h = nil; fallo = nil; vuelta += 1 }
                     }
                 }
@@ -78,8 +79,10 @@ struct VistaPrevia: View {
 
     private func leer() async {
         guard h == nil else { return }
+        let id = "ver-" + UUID().uuidString
+        defer { Avisos.uno.soltar(id) }
         do {
-            let r = try await Motor.uno.pedir("analizar", ["enlace": mirando.enlace, "sesiones": await Sesiones.paraElMotor()], como: Hallazgo.self)
+            let r = try await Motor.uno.pedir("analizar", ["enlace": mirando.enlace, "sesiones": await Sesiones.paraElMotor()], como: Hallazgo.self, id: id)
             #if DEBUG
             Recorrido.llego(mirando.enlace, .success(r))
             #endif
@@ -90,6 +93,7 @@ struct VistaPrevia: View {
             }
         } catch {
             let f = error as? Fallo ?? Fallo(texto: error.localizedDescription)
+            if f.cancelado { return }
             #if DEBUG
             Recorrido.llego(mirando.enlace, .failure(f))
             #endif
@@ -147,17 +151,11 @@ struct VistaPrevia: View {
         VStack(spacing: 16) {
             TabView(selection: $pagina) {
                 ForEach(h.elementos) { e in
-                    PaginaFoto(e: e, alFrente: pagina == e.i, ancho: ancho, alto: altoDePaginas(h)).tag(e.i)
+                    PaginaFoto(e: e, cuantas: h.elementos.count, alFrente: pagina == e.i, ancho: ancho, alto: altoDePaginas(h)).tag(e.i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .frame(height: altoDePaginas(h))
-            .overlay(alignment: .topTrailing) {
-                if h.elementos.count > 1 {
-                    Text("\(pagina + 1) de \(h.elementos.count)").font(.footnote.weight(.semibold)).monospacedDigit()
-                        .padding(.horizontal, 12).padding(.vertical, 7).glassEffect(.regular, in: .capsule).padding(12)
-                }
-            }
             if h.elementos.count > 1 { tira(h) }
         }
     }
@@ -409,6 +407,7 @@ struct Portada: View {
 /// Una foto, un video o una foto en movimiento al centro de su página.
 private struct PaginaFoto: View {
     var e: Elemento
+    var cuantas: Int
     var alFrente: Bool
     var ancho: CGFloat
     var alto: CGFloat
@@ -429,6 +428,12 @@ private struct PaginaFoto: View {
             }
         }
         .overlay(alignment: .topLeading) { if e.tipo == "viva" { InsigniaViva().padding(12) } }
+        .overlay(alignment: .topTrailing) {
+            if cuantas > 1 {
+                Text("\(e.i + 1) de \(cuantas)").font(.caption.weight(.bold)).monospacedDigit()
+                    .padding(.horizontal, 10).padding(.vertical, 6).glassEffect(.regular, in: .capsule).padding(12)
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

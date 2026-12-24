@@ -157,39 +157,48 @@ final class Pruebas: XCTestCase {
     func test6Compartir() {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.launch()
-        sleep(2)
-        safari.open(URL(string: "https://www.pinterest.com/pin/664281013778109217/")!)
-        sleep(8)
+        sleep(3)
+        safari.open(URL(string: "https://example.com/?v=https://www.pinterest.com/pin/664281013778109217/")!)
+        sleep(7)
         foto("50-safari")
-        for n in ["ShareButton", "Compartir", "Share"] where safari.buttons[n].firstMatch.exists {
-            safari.buttons[n].firstMatch.tap()
-            break
+        func tocar(_ nombres: [String]) -> Bool {
+            for n in nombres where safari.buttons[n].firstMatch.exists {
+                safari.buttons[n].firstMatch.tap()
+                sleep(2)
+                return true
+            }
+            return false
+        }
+        if !tocar(["ShareButton", "Compartir", "Share"]) {
+            di("Safari: \(safari.buttons.allElementsBoundByIndex.prefix(25).map { "\($0.identifier)|\($0.label)" })")
+            _ = tocar(["MoreMenuButton", "More", "Más", "PageFormatMenuButton", "Page Menu"])
+            foto("50-safari-menu")
+            if !tocar(["ShareButton", "Compartir", "Share", "Compartir…", "Share…"]) {
+                di("menú: \(safari.buttons.allElementsBoundByIndex.prefix(40).map { "\($0.identifier)|\($0.label)" })")
+            }
         }
         sleep(3)
         foto("51-compartir")
         let b = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'Bajador'")).firstMatch
-        if b.waitForExistence(timeout: 5) {
+        if b.waitForExistence(timeout: 8) {
             b.tap()
-            let ok = app.wait(for: .runningForeground, timeout: 12)
-            sleep(6)
+            let ok = app.wait(for: .runningForeground, timeout: 15)
+            sleep(7)
             di("Compartir abrió la app: \(ok)")
             foto("52-compartido")
         } else { di("Compartir: no encontré Bajador en el menú") }
     }
 
-    /// Copiar un enlace en otra app y volver: tiene que salir solo.
+    /// Copiar un enlace en otra app y abrir Bajador: tiene que salir solo. El enlace se copia desde afuera (recorrer.sh).
     func test8Portapapeles() {
         app.terminate()
-        UIPasteboard.general.string = "Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja"
         app.launchArguments = []
         app.launch()
         let avisos = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let si = avisos.buttons.matching(NSPredicate(format: "label IN {'Permitir pegar', 'Permitir', 'Allow Paste', 'Allow'}")).firstMatch
-        let pregunto = si.waitForExistence(timeout: 10)
-        if pregunto {
-            foto("70-pregunta-pegar")
-            si.tap()
-        }
+        let pregunto = si.waitForExistence(timeout: 12)
+        foto("70-al-abrir")
+        if pregunto { si.tap() }
         let salio = app.buttons["bajar"].firstMatch.waitForExistence(timeout: 40)
         di("portapapeles: preguntó \(pregunto), abrió solo: \(salio)")
         sleep(3)

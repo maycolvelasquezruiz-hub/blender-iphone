@@ -34,9 +34,15 @@ def analizar(p):
     sesiones = p.get("sesiones") or {}
     sitio, dominio = sitios.de(enlace)
     cookies = sesiones.get(dominio)
+    cerrado = (lambda: puente.cancelado(p["id"])) if p.get("id") and puente else (lambda: False)
+    red.vigilar(cerrado)
     try:
         g = _leer(enlace, sitio, dominio, cookies)
+    except red.Cancelado:
+        raise
     except red.Falla as e:
+        if cerrado():
+            raise red.Cancelado() from None
         if e.sesion == "":
             e.sesion = dominio
         if e.sesion and cookies:   # ya había sesión y tampoco: no es eso
@@ -44,7 +50,11 @@ def analizar(p):
             e.args = (e.texto,)
         raise
     except Exception as e:  # noqa: BLE001
+        if cerrado():
+            raise red.Cancelado() from None
         raise general.motivo(e, sitio, dominio) from e
+    finally:
+        red.vigilar(None)
     clave = uuid.uuid4().hex[:12]
     g.update(clave=clave, enlace=enlace, sitio=sitio, dominio=dominio, cookies=cookies, hora=time.time())
     with _llave:
@@ -395,7 +405,7 @@ def bajar(p):
     with _llave:
         g = GUARDADO.get(p.get("clave"))
     if g is None or time.time() - g["hora"] > 1800:   # los enlaces directos caducan: se lee otra vez
-        clave = analizar({"enlace": p["enlace"], "sesiones": p.get("sesiones")})["clave"]
+        clave = analizar({"enlace": p["enlace"], "sesiones": p.get("sesiones"), "id": p["id"]})["clave"]
         g = GUARDADO[clave]
     a = Avance(p["id"])
     carpeta = p["carpeta"]
@@ -408,7 +418,7 @@ def bajar(p):
             if int(codigo) not in (403, 404, 410):
                 raise
             # El enlace directo caducó: se vuelve a leer la publicación y se intenta una vez más.
-            clave = analizar({"enlace": g["enlace"], "sesiones": p.get("sesiones")})["clave"]
+            clave = analizar({"enlace": g["enlace"], "sesiones": p.get("sesiones"), "id": p["id"]})["clave"]
             return _hacer(GUARDADO[clave], p, a, carpeta)
     except red.Cancelado:
         raise

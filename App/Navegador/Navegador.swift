@@ -68,13 +68,14 @@ final class Navegador: NSObject {
     }
 
     /// Lo que se está viendo ahora mismo: en un muro, la publicación que está al centro de la pantalla.
+    /// Nada, si es la portada de una página conocida: ahí todavía no hay qué bajar.
     func enlaceDeAhora() async -> String? {
         guard let web, let u = web.url else { return nil }
         let s = u.absoluteString
         if s.range(of: #"/(video|photo|reel|reels|p|status|watch|shorts|pin|post|videos)/[^/?]{4,}|[?&]v=|story_fbid|/share/"#, options: .regularExpression) != nil { return s }
         let r = try? await web.callAsyncJavaScript(Self.buscarPublicacion, contentWorld: .page)
         if let r = r as? String, r.hasPrefix("http") { return r }
-        return s
+        return Central.conocida(s) ? nil : s
     }
 
     private static let buscarPublicacion = """
@@ -132,6 +133,7 @@ struct PantallaNavegador: View {
     @Environment(Navegador.self) private var nav
     @State private var texto = ""
     @State private var buscando = false
+    @State private var consejo = false
     @FocusState private var escribiendo: Bool
 
     var body: some View {
@@ -139,12 +141,26 @@ struct PantallaNavegador: View {
             FondoSuave()
             if nav.direccion == nil { portada } else {
                 HojaWeb().ignoresSafeArea(edges: [.top, .bottom])
+                    .overlay(alignment: .bottom) {   // muchas páginas son blancas: así las letras de la barra se leen
+                        LinearGradient(colors: [.fondo.opacity(0), .fondo.opacity(0.8)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 210).ignoresSafeArea().allowsHitTesting(false)
+                    }
                 if let e = nav.error {
                     Vacio(icono: "wifi.exclamationmark", titulo: "No pude abrir la página", texto: e).background { FondoSuave() }
                 }
             }
         }
-        .safeAreaBar(edge: .bottom) { barra }
+        .safeAreaBar(edge: .bottom) {
+            VStack(spacing: 10) {
+                if consejo {
+                    Text("Abre la foto o el video que quieres y toca otra vez la flecha").font(.subheadline.weight(.medium)).multilineTextAlignment(.center)
+                        .padding(.horizontal, 20).padding(.vertical, 12).glassEffect(.regular, in: .capsule)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                barra
+            }
+            .padding(.horizontal, 14)
+        }
         .overlay(alignment: .top) {
             if nav.cargando, nav.avance < 1 {
                 GeometryReader { g in Capsule().fill(Color.acento).frame(width: g.size.width * nav.avance, height: 3) }.frame(height: 3)
@@ -215,6 +231,8 @@ struct PantallaNavegador: View {
                             if let e = await nav.enlaceDeAhora() {
                                 _ = try? await nav.web?.evaluateJavaScript("document.querySelectorAll('video,audio').forEach(v => v.pause())")
                                 central.ver(e)
+                            } else {
+                                aconsejar()
                             }
                             buscando = false
                         }
@@ -230,8 +248,15 @@ struct PantallaNavegador: View {
             }
             .animation(.snappy(duration: 0.25), value: escribiendo)
         }
-        .padding(.horizontal, 14)
         .padding(.vertical, 8)
+    }
+
+    private func aconsejar() {
+        withAnimation(.spring(duration: 0.4)) { consejo = true }
+        Task {
+            try? await Task.sleep(for: .seconds(3.5))
+            withAnimation(.easeOut(duration: 0.3)) { consejo = false }
+        }
     }
 
     private var vacia: Bool { escribiendo || nav.direccion == nil }

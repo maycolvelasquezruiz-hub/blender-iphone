@@ -15,7 +15,8 @@ struct Recuerdo: View {
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12)))
         .overlay(alignment: .topLeading) { IconoSitio(nombre: hecha.sitio, lado: 26).padding(8) }
         .overlay(alignment: .bottomTrailing) {
-            Image(systemName: hecha.icono).font(.caption.bold()).foregroundStyle(.white).padding(8).shadow(radius: 4)
+            Image(systemName: hecha.icono).font(.caption2.bold()).foregroundStyle(.white)
+                .frame(width: 26, height: 26).background(.black.opacity(0.5), in: .circle).padding(7)
         }
         .task(id: hecha.id) {
             guard let m = hecha.miniatura else { return }

@@ -43,6 +43,21 @@ class Falla(Exception):
         self.detalle = detalle
 
 
+_hilo = threading.local()
+
+
+def vigilar(cancelado):
+    """Todo lo que este hilo pida a internet desde ahora se corta si `cancelado()` dice que sí."""
+    _hilo.cancelado = cancelado
+
+
+def seguir():
+    """Se llama antes de cada pedido: si ya nadie espera el resultado, no se sigue."""
+    c = getattr(_hilo, "cancelado", None)
+    if c and c():
+        raise Cancelado()
+
+
 _contexto = None
 
 
@@ -66,6 +81,7 @@ def frasco(ruta):
 
 
 def abrir(url, cabeceras=None, datos=None, rango=None, tiempo=20, metodo=None, cookies=None):
+    seguir()
     c = {"User-Agent": IPHONE}
     c.update(cabeceras or {})
     if rango:
@@ -175,8 +191,10 @@ def a_la_vez(funcion, lista, cuantos=6):
     salida = [None] * len(lista)
     turno = iter(range(len(lista)))
     llave = threading.Lock()
+    cancelado = getattr(_hilo, "cancelado", None)
 
     def trabajar():
+        vigilar(cancelado)
         while True:
             with llave:
                 i = next(turno, None)

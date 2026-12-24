@@ -50,6 +50,7 @@ enum Recorrido {
         if n.hasPrefix("10") { await foto("\(n)-0-leyendo") }
         guard await hasta(75, { leido != nil }), let l = leido else {
             di("\(n): NO respondió")
+            if let r = try? await Motor.uno.pedir("probar_hilos", [:], como: Prueba.self) { di("   hilos: \(r.respuesta)") }
             await foto("\(n)-nada")
             return await cerrar()
         }

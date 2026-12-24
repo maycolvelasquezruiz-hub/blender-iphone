@@ -42,4 +42,19 @@ def probar_convertir(p):
     return {"respuesta": sale, "segundos": time.time() - t, "tamano": 0}
 
 
-FUNCIONES = {"probar_js": probar_js, "probar_convertir": probar_convertir}
+def probar_hilos(p):
+    """Dónde está parado cada hilo de Python."""
+    import os
+    import sys
+    import threading
+    import traceback
+    nombres = {t.ident: t.name for t in threading.enumerate()}
+    r = []
+    for i, f in sys._current_frames().items():
+        pila = " < ".join("%s:%d %s" % (os.path.basename(x.filename), x.lineno, x.name)
+                          for x in reversed(traceback.extract_stack(f)[-12:]))
+        r.append("[%s] %s" % (nombres.get(i, i), pila))
+    return {"respuesta": "\n      ".join(r), "segundos": 0, "tamano": len(r)}
+
+
+FUNCIONES = {"probar_hilos": probar_hilos, "probar_js": probar_js, "probar_convertir": probar_convertir}

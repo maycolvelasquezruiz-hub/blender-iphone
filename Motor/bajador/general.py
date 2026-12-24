@@ -29,6 +29,13 @@ def motor():
                 _javascript_del_iphone()
             except Exception as e:  # noqa: BLE001  (sin esto, YouTube da menos calidades)
                 print("javascript:", repr(e), file=sys.stderr)
+
+            class Vigilado(yt_dlp.YoutubeDL):
+                def urlopen(self, req):
+                    red.seguir()
+                    return super().urlopen(req)
+
+            yt_dlp.YoutubeDL = Vigilado
             _listo[0] = yt_dlp
     return _listo[0]
 

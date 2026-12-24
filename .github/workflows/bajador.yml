@@ -154,11 +154,23 @@ jobs:
       - name: Recorrido sola
         if: matrix.modo == 'sola'
         continue-on-error: true
-        run: python3 -u Guiones/mirar.py "$U" sal/a 1500 inicio motor tiktok pantallas facebook instagram otras youtube sesion buscar navegador copiar claro ${{ contains(github.event.head_commit.message, '[largo]') && 'largo' || '' }}
+        run: python3 -u Guiones/mirar.py "$U" sal/a 900 inicio motor tiktok pantallas claro
+      - uses: actions/upload-artifact@v7
+        if: matrix.modo == 'sola'
+        with:
+          name: prueba-pantallas
+          path: sal/a
+          retention-days: 1
+      - name: Recorrido de lo demás
+        if: matrix.modo == 'sola'
+        continue-on-error: true
+        run: python3 -u Guiones/mirar.py "$U" sal/b 1500 facebook instagram otras youtube sesion buscar navegador copiar pantallas ${{ contains(github.event.head_commit.message, '[largo]') && 'largo' || '' }}
       - name: Recorrido con toques
         if: matrix.modo == 'toques'
         continue-on-error: true
-        run: Guiones/recorrer.sh b test1Inicio test2TikTok test4Buscar test5Navegador test6Compartir test8Portapapeles
+        run: |
+          COPIAR='Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja' Guiones/recorrer.sh c test8Portapapeles || true
+          Guiones/recorrer.sh b test1Inicio test2TikTok test4Buscar test5Navegador test6Compartir
       - name: Lo que quedó guardado
         if: always()
         run: |

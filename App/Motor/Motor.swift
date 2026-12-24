@@ -145,14 +145,20 @@ final class Motor: @unchecked Sendable {
         }
     }
 
-    func pedir<T: Decodable>(_ funcion: String, _ datos: [String: Any], como tipo: T.Type) async throws -> T {
+    /// Con `id`, si quien espera se va (se cerró la pantalla), el motor deja de trabajar en eso.
+    func pedir<T: Decodable>(_ funcion: String, _ datos: [String: Any], como tipo: T.Type, id: String? = nil) async throws -> T {
         prender()
-        return try await withCheckedThrowingContinuation { k in
-            hilo(funcion) { [self] in
-                listo.wait()
-                k.resume(with: Result { try llamar(funcion, datos, como: tipo) })
+        var datos = datos
+        if let id { datos["id"] = id }
+        let lleva = datos
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { k in
+                hilo(funcion) { [self] in
+                    listo.wait()
+                    k.resume(with: Result { try llamar(funcion, lleva, como: tipo) })
+                }
             }
-        }
+        } onCancel: { if let id { Avisos.uno.cancelar(id) } }
     }
 
     private func llamar<T: Decodable>(_ funcion: String, _ datos: [String: Any], como: T.Type) throws -> T {

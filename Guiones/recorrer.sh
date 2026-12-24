@@ -4,6 +4,7 @@ set -u
 N="$1"; shift
 S="sal/$N"; mkdir -p "$S"
 SOLO=(); for t in "$@"; do SOLO+=("-only-testing:PruebasBajador/Pruebas/$t"); done
+[ -n "${COPIAR:-}" ] && printf '%s' "$COPIAR" | xcrun simctl pbcopy "$U"
 xcrun simctl io "$U" recordVideo --codec=h264 --force "$S/pantalla.mov" > /tmp/grab.txt 2>&1 & G=$!
 xcrun simctl spawn "$U" log stream --level info --predicate 'process == "Bajador" AND (eventMessage CONTAINS "motor" OR eventMessage CONTAINS "vista previa" OR eventMessage CONTAINS "PRUEBA")' > "$S/registro.txt" 2>&1 & L=$!
 xcodebuild -project Bajador.xcodeproj -scheme Bajador -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/sim \
