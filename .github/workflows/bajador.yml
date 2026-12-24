@@ -35,13 +35,18 @@ jobs:
           python3 Guiones/python_zip.py build/Python.xcframework build/python
       - name: Convertidor ya armado
         id: ff
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: build/ffmpeg
           key: ffmpeg-iphoneos-${{ hashFiles('Guiones/ffmpeg.sh') }}
       - name: Armar el convertidor
         if: steps.ff.outputs.cache-hit != 'true'
         run: OBRA=/tmp/ff Guiones/ffmpeg.sh iphoneos build/ffmpeg/iphoneos
+      - uses: actions/cache/save@v5
+        if: steps.ff.outputs.cache-hit != 'true'
+        with:
+          path: build/ffmpeg
+          key: ffmpeg-iphoneos-${{ hashFiles('Guiones/ffmpeg.sh') }}
       - name: Proyecto
         run: /tmp/xcodegen/bin/xcodegen generate
       - name: Armar el archivo para instalar
@@ -98,13 +103,18 @@ jobs:
           python3 Guiones/python_zip.py build/Python.xcframework build/python
       - name: Convertidor ya armado
         id: ff
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: build/ffmpeg
           key: ffmpeg-iphonesimulator-${{ hashFiles('Guiones/ffmpeg.sh') }}
       - name: Armar el convertidor
         if: steps.ff.outputs.cache-hit != 'true'
         run: OBRA=/tmp/ff Guiones/ffmpeg.sh iphonesimulator build/ffmpeg/iphonesimulator
+      - uses: actions/cache/save@v5
+        if: steps.ff.outputs.cache-hit != 'true'
+        with:
+          path: build/ffmpeg
+          key: ffmpeg-iphonesimulator-${{ hashFiles('Guiones/ffmpeg.sh') }}
       - name: iPhone simulado
         run: |
           /tmp/xcodegen/bin/xcodegen generate

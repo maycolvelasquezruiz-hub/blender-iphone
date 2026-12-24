@@ -39,10 +39,12 @@ final class Compartir: UIViewController {
 
     /// Una extensión no puede abrir su app directamente: se lo pide a la aplicación que está más arriba.
     private func abrir(_ u: URL) {
+        let pedido = NSSelectorFromString("openURL:options:completionHandler:")
+        typealias Abrir = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, (@convention(block) (Bool) -> Void)?) -> Void
         var r: UIResponder? = self
         while let x = r {
-            if let a = x as? UIApplication {
-                a.open(u, options: [:], completionHandler: nil)
+            if x is UIApplication, x.responds(to: pedido), let f = x.method(for: pedido) {
+                unsafeBitCast(f, to: Abrir.self)(x, pedido, u as NSURL, [:], nil)
                 return
             }
             r = x.next

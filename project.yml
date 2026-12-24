@@ -79,7 +79,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jairo.bajador.compartir
         PRODUCT_NAME: Compartir
-        APPLICATION_EXTENSION_API_ONLY: false
+        APPLICATION_EXTENSION_API_ONLY: true
     info:
       path: build/Info-Compartir.plist
       properties:
