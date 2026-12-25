@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct Inicio: View {
     @Environment(Central.self) private var central
@@ -52,13 +53,7 @@ struct Inicio: View {
                 .onSubmit(ir)
                 .accessibilityIdentifier("campo")
             if texto.isEmpty && resultados == nil && fallo == nil {
-                PasteButton(payloadType: String.self) { t in
-                    guard let p = t.first else { return }
-                    Task { @MainActor in
-                        texto = p
-                        ir()
-                    }
-                }
+                PasteButton(supportedContentTypes: [.url, .plainText], payloadAction: pegar)
                 .labelStyle(.titleOnly).buttonBorderShape(.capsule).tint(.pegar)
             } else {
                 Button("Borrar", systemImage: "xmark.circle.fill") { limpiar() }.labelStyle(.iconOnly).foregroundStyle(.secondary).font(.title3).padding(.trailing, 6)
@@ -170,6 +165,22 @@ struct Inicio: View {
                     Button { if let l = e.enlace { central.ver(l) } } label: { FilaEntrada(entrada: e) }.buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    /// Pegar con este botón no pregunta nada. Algunas apps copian el enlace como texto y otras como dirección.
+    private func pegar(_ cosas: [NSItemProvider]) {
+        func usar(_ t: String?) {
+            guard let t else { return }
+            Task { @MainActor in
+                texto = t
+                ir()
+            }
+        }
+        if let c = cosas.first(where: { $0.canLoadObject(ofClass: URL.self) }) {
+            _ = c.loadObject(ofClass: URL.self) { u, _ in usar(u?.absoluteString) }
+        } else if let c = cosas.first(where: { $0.canLoadObject(ofClass: String.self) }) {
+            _ = c.loadObject(ofClass: String.self) { t, _ in usar(t) }
         }
     }
 

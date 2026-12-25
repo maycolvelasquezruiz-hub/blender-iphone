@@ -86,8 +86,8 @@ jobs:
     if: ${{ contains(github.event.head_commit.message, '[probar]') || contains(github.event.head_commit.message, '[ya]') }}
     strategy:
       fail-fast: false
-      matrix:   # xcode-27 es la buena, pero a veces no hay. La otra ([ya]) arranca al toque, va lenta y solo prueba lo del enlace copiado
-        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[ya]') && '["macos-26-intel"]' || '["xcode-27"]') }}
+      matrix:   # xcode-27 es la buena, pero a veces no hay. La otra ([ya]) arranca al toque, va lenta y prueba menos
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[ya]') && (contains(github.event.head_commit.message, '[probar]') && '["xcode-27","macos-26-intel"]' || '["macos-26-intel"]') || '["xcode-27"]') }}
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 70
     env:
@@ -152,11 +152,9 @@ jobs:
           xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
           xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
       - name: Recorrido sola
-        if: matrix.maquina == 'xcode-27'
         continue-on-error: true
-        run: python3 -u Guiones/mirar.py "$U" sal/a 900 inicio motor tiktok pantallas claro
+        run: python3 -u Guiones/mirar.py "$U" sal/a 900 inicio ${{ matrix.maquina == 'xcode-27' && 'motor' || '' }} tiktok pantallas claro
       - uses: actions/upload-artifact@v7
-        if: matrix.maquina == 'xcode-27'
         with:
           name: prueba-a-${{ matrix.maquina }}
           path: sal/a
@@ -181,13 +179,13 @@ jobs:
           path: sal/b
           retention-days: 1
       - name: Recorrido con toques
-        if: contains(github.event.head_commit.message, '[toques]')
+        if: contains(github.event.head_commit.message, '[toques]') && matrix.maquina == 'xcode-27'
         continue-on-error: true
         run: |
           COPIAR='Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja' Guiones/recorrer.sh c test8Portapapeles || true
           Guiones/recorrer.sh d test6Compartir test5Navegador test2TikTok test4Buscar test1Inicio || true
       - uses: actions/upload-artifact@v7
-        if: contains(github.event.head_commit.message, '[toques]')
+        if: contains(github.event.head_commit.message, '[toques]') && matrix.maquina == 'xcode-27'
         with:
           name: prueba-c-${{ matrix.maquina }}
           path: |
