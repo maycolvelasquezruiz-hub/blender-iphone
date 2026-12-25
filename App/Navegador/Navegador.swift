@@ -32,7 +32,7 @@ final class Navegador: NSObject {
         w.allowsBackForwardNavigationGestures = true
         w.navigationDelegate = self
         w.uiDelegate = self
-        w.scrollView.contentInsetAdjustmentBehavior = .always   // arriba, que la hora no tape la página
+        w.scrollView.contentInsetAdjustmentBehavior = .never
         w.isOpaque = false
         w.backgroundColor = .systemBackground
         let r = UIRefreshControl(frame: .zero, primaryAction: UIAction { [weak w] a in
@@ -149,8 +149,8 @@ struct PantallaNavegador: View {
         ZStack {
             FondoSuave()
             if nav.direccion == nil { portada } else {
-                // La página termina donde empiezan las barras: muchas tienen abajo sus propios botones y quedarían tapados.
-                HojaWeb().clipShape(.rect(bottomLeadingRadius: 26, bottomTrailingRadius: 26, style: .continuous)).ignoresSafeArea(edges: .top)
+                // La página va entre la hora y las barras: muchas tienen arriba y abajo sus propios botones y quedarían tapados.
+                HojaWeb().clipShape(.rect(cornerRadius: 24, style: .continuous))
                 if let e = nav.error {
                     Vacio(icono: "wifi.exclamationmark", titulo: "No pude abrir la página", texto: e).background { FondoSuave() }
                 }
