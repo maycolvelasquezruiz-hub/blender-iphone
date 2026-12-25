@@ -165,6 +165,10 @@ jobs:
         if: ${{ matrix.maquina == 'xcode-27' && !contains(github.event.head_commit.message, '[navegador]') }}
         continue-on-error: true
         run: python3 -u Guiones/mirar.py "$U" sal/b 1500 facebook instagram otras youtube sesion buscar navegador copiar pantallas ${{ contains(github.event.head_commit.message, '[largo]') && 'largo' || '' }}
+      - name: Solo el navegador
+        if: ${{ matrix.maquina != 'xcode-27' && contains(github.event.head_commit.message, '[navegador]') }}
+        continue-on-error: true
+        run: python3 -u Guiones/mirar.py "$U" sal/b 600 navegador
       - name: Copiar un enlace afuera y abrir la app
         continue-on-error: true
         run: Guiones/copiado.sh sal/b
