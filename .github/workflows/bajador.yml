@@ -152,15 +152,17 @@ jobs:
           xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
           xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
       - name: Recorrido sola
+        if: ${{ !contains(github.event.head_commit.message, '[navegador]') }}
         continue-on-error: true
         run: python3 -u Guiones/mirar.py "$U" sal/a 900 inicio ${{ matrix.maquina == 'xcode-27' && 'motor' || '' }} tiktok pantallas claro
       - uses: actions/upload-artifact@v7
+        if: ${{ !contains(github.event.head_commit.message, '[navegador]') }}
         with:
           name: prueba-a-${{ matrix.maquina }}
           path: sal/a
           retention-days: 1
       - name: Recorrido de lo demás
-        if: matrix.maquina == 'xcode-27'
+        if: ${{ matrix.maquina == 'xcode-27' && !contains(github.event.head_commit.message, '[navegador]') }}
         continue-on-error: true
         run: python3 -u Guiones/mirar.py "$U" sal/b 1500 facebook instagram otras youtube sesion buscar navegador copiar pantallas ${{ contains(github.event.head_commit.message, '[largo]') && 'largo' || '' }}
       - name: Copiar un enlace afuera y abrir la app
@@ -182,6 +184,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[toques]') && matrix.maquina == 'xcode-27'
         continue-on-error: true
         run: |
+          if [ -n "${{ contains(github.event.head_commit.message, '[navegador]') && 'si' || '' }}" ]; then Guiones/recorrer.sh d test5Navegador; exit; fi
           COPIAR='Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja' Guiones/recorrer.sh c test8Portapapeles || true
           Guiones/recorrer.sh d test6Compartir test5Navegador test2TikTok test4Buscar test1Inicio || true
       - uses: actions/upload-artifact@v7

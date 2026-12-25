@@ -144,14 +144,20 @@ final class Pruebas: XCTestCase {
     func test5Navegador() {
         XCTAssertTrue(app.buttons["sitio-Pinterest"].firstMatch.waitForExistence(timeout: 20))
         app.buttons["sitio-Pinterest"].firstMatch.tap()
-        sleep(9)
+        sleep(12)
         foto("40-navegador")
-        if app.buttons["bajar-esto"].firstMatch.exists {
-            app.buttons["bajar-esto"].firstMatch.tap()
-            sleep(9)
-            foto("41-navegador-bajar")
-            cerrar()
-        }
+        app.buttons["bajar-esto"].firstMatch.tap()
+        sleep(9)
+        foto("41-navegador-bajar")
+        cerrar()
+        // Una portada sin publicaciones: tiene que dar el consejo, no un error.
+        pestana("Inicio")
+        app.buttons["sitio-YouTube"].firstMatch.tap()
+        sleep(12)
+        foto("42-navegador-youtube")
+        app.buttons["bajar-esto"].firstMatch.tap()
+        sleep(2)
+        foto("43-navegador-consejo")
     }
 
     func test6Compartir() {
