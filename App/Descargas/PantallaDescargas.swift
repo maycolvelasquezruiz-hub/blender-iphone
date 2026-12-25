@@ -1,5 +1,6 @@
-import AVKit
+import AVFoundation
 import Photos
+import PhotosUI
 import SwiftUI
 
 /// La miniatura guardada de algo que ya se bajó.
@@ -131,84 +132,145 @@ struct PantallaDescargas: View {
     }
 }
 
-/// Abre lo que quedó guardado en Fotos.
+/// Abre lo que quedó guardado en Fotos, a pantalla completa.
 struct Visor: View {
     let hecha: Hecha
     @Environment(\.dismiss) private var cerrar
     @State private var cosas: [PHAsset] = []
     @State private var listo = false
-    @State private var pagina = 0
+    @State private var pagina: Int? = 0
+    @State private var fondo: UIImage?
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                if cosas.isEmpty, listo {
-                    Vacio(icono: "photo.badge.exclamationmark", titulo: "Ya no está en Fotos", texto: "La borraste de tu galería o Bajador no tiene permiso para verla.")
-                } else {
-                    TabView(selection: $pagina) {
-                        ForEach(Array(cosas.enumerated()), id: \.element.localIdentifier) { n, a in CosaDeFotos(cosa: a, activa: pagina == n).tag(n) }
+        ZStack {
+            FondoDe(imagen: fondo)
+            if cosas.isEmpty, listo {
+                Vacio(icono: "photo.badge.exclamationmark", titulo: "Ya no está en Fotos", texto: "La borraste de tu galería o Bajador no tiene permiso para verla.")
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(Array(cosas.enumerated()), id: \.offset) { n, a in
+                            CosaDeFotos(cosa: a, activa: (pagina ?? 0) == n) { i in if (pagina ?? 0) == n { fondo = Imagenes.borrosa(i) } }
+                                .containerRelativeFrame([.horizontal, .vertical])
+                                .id(n)
+                        }
                     }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .ignoresSafeArea()
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $pagina)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .ignoresSafeArea()
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Cerrar", systemImage: "xmark") { cerrar() }.accessibilityIdentifier("cerrar") }
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        Text(hecha.sitio).font(.headline)
-                        if cosas.count > 1 { Text("\(pagina + 1) de \(cosas.count)").font(.caption).foregroundStyle(.secondary) }
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Más", systemImage: "ellipsis") {
-                        Button("Abrir en Fotos", systemImage: "photo.on.rectangle") { if let u = URL(string: "photos-redirect://") { UIApplication.shared.open(u) } }
-                        Button("Ver la publicación", systemImage: "link") { Central.uno.ver(hecha.enlace) }
-                    }
-                }
-            }
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
+        .overlay(alignment: .top) { arriba }
         .preferredColorScheme(.dark)
         .task {
             cosas = Guardador.cosas(hecha.ids)
             listo = true
         }
     }
+
+    private var arriba: some View {
+        HStack {
+            Button("Cerrar", systemImage: "xmark") { cerrar() }.accessibilityIdentifier("cerrar")
+                .frame(width: 46, height: 46).glassEffect(.regular.interactive(), in: .circle)
+            Spacer()
+            Text(cosas.count > 1 ? "\(hecha.sitio) · \((pagina ?? 0) + 1) de \(cosas.count)" : hecha.sitio).font(.subheadline.weight(.semibold)).monospacedDigit()
+                .padding(.horizontal, 18).frame(height: 46).glassEffect(.regular, in: .capsule)
+            Spacer()
+            Menu {
+                Button("Abrir en Fotos", systemImage: "photo.on.rectangle") { if let u = URL(string: "photos-redirect://") { UIApplication.shared.open(u) } }
+                Button("Ver la publicación", systemImage: "link") { Central.uno.ver(hecha.enlace) }
+            } label: { Image(systemName: "ellipsis").frame(width: 46, height: 46).contentShape(.circle) }
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("Más")
+        }
+        .labelStyle(.iconOnly).font(.body.weight(.semibold)).buttonStyle(.plain).foregroundStyle(.white)
+        .padding(.horizontal, 20).padding(.top, 6)
+    }
 }
 
+/// Una foto, un video o una Live Photo de la galería.
 struct CosaDeFotos: View {
     let cosa: PHAsset
     let activa: Bool
+    var alLlegar: (UIImage) -> Void
     @State private var imagen: UIImage?
-    @State private var video: AVPlayer?
+    @State private var viva: PHLivePhoto?
+    @State private var p = Pantallita()
+    @State private var hayVideo = false
+
+    private var esViva: Bool { cosa.mediaSubtypes.contains(.photoLive) }
 
     var body: some View {
         ZStack {
             if let imagen { Image(uiImage: imagen).resizable().scaledToFit() }
-            if let video { VideoPlayer(player: video).onAppear { if activa { video.play() } }.onDisappear { video.pause() } }
+            if let viva { VistaViva(foto: viva, activa: activa).aspectRatio(viva.size.width / max(1, viva.size.height), contentMode: .fit) }
+            if hayVideo { LienzoVideo(aparato: p.aparato) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottomLeading) { if cosa.mediaSubtypes.contains(.photoLive) { InsigniaViva().padding(20).padding(.bottom, 40) } }
-        .accessibilityIdentifier(cosa.mediaSubtypes.contains(.photoLive) ? "cosa-viva" : cosa.mediaType == .video ? "cosa-video" : "cosa-foto")
-        .onChange(of: activa) { _, si in si ? video?.play() : video?.pause() }
-        .task {
-            let o = PHImageRequestOptions()
-            o.deliveryMode = .highQualityFormat
-            o.isNetworkAccessAllowed = true
-            PHImageManager.default().requestImage(for: cosa, targetSize: CGSize(width: 1500, height: 1500), contentMode: .aspectFit, options: o) { i, _ in
-                if let i { imagen = i }
-            }
-            if cosa.mediaType == .video {
-                PHImageManager.default().requestPlayerItem(forVideo: cosa, options: nil) { i, _ in
-                    guard let i else { return }
-                    Task { @MainActor in
-                        try? AVAudioSession.sharedInstance().setCategory(.playback)
-                        video = AVPlayer(playerItem: i)
-                    }
+        .contentShape(.rect)
+        .onTapGesture { if hayVideo { p.alternar() } }
+        .overlay { if hayVideo, p.estado == .listo, !p.andando { BotonGrande() } }
+        .overlay(alignment: .bottom) {
+            if hayVideo { BarraVideo(p: p).padding(.horizontal, 24).padding(.bottom, 46) }
+            else if esViva { InsigniaViva().padding(.bottom, 50) }
+        }
+        .accessibilityIdentifier(esViva ? "cosa-viva" : cosa.mediaType == .video ? "cosa-video" : "cosa-foto")
+        .onChange(of: activa) { _, si in
+            if hayVideo { si ? p.seguir() : p.pausar() }
+            if si, let imagen { alLlegar(imagen) }
+        }
+        .onDisappear { p.cerrar(); hayVideo = false }
+        .task { await traer() }
+    }
+
+    private func traer() async {
+        let o = PHImageRequestOptions()
+        o.deliveryMode = .highQualityFormat
+        o.isNetworkAccessAllowed = true
+        let medida = CGSize(width: 1500, height: 2800)
+        PHImageManager.default().requestImage(for: cosa, targetSize: medida, contentMode: .aspectFit, options: o) { i, _ in
+            guard let i else { return }
+            imagen = i
+            if activa { alLlegar(i) }
+        }
+        if esViva {
+            let v = PHLivePhotoRequestOptions()
+            v.deliveryMode = .highQualityFormat
+            v.isNetworkAccessAllowed = true
+            PHImageManager.default().requestLivePhoto(for: cosa, targetSize: medida, contentMode: .aspectFit, options: v) { l, _ in if let l { viva = l } }
+        } else if cosa.mediaType == .video {
+            PHImageManager.default().requestPlayerItem(forVideo: cosa, options: nil) { i, _ in
+                guard let i else { return }
+                Task { @MainActor in
+                    p.cargar(archivo: i, andar: activa)
+                    hayVideo = true
                 }
             }
+        }
+    }
+}
+
+/// La Live Photo de verdad: se mueve al llegar y al mantenerla presionada.
+private struct VistaViva: UIViewRepresentable {
+    var foto: PHLivePhoto
+    var activa: Bool
+    final class Memoria { var movida = false }
+    func makeCoordinator() -> Memoria { Memoria() }
+    func makeUIView(context: Context) -> PHLivePhotoView {
+        let v = PHLivePhotoView()
+        v.contentMode = .scaleAspectFit
+        return v
+    }
+    func updateUIView(_ v: PHLivePhotoView, context: Context) {
+        if v.livePhoto !== foto { v.livePhoto = foto }
+        if activa, !context.coordinator.movida {
+            context.coordinator.movida = true
+            v.startPlayback(with: .full)
+        } else if !activa {
+            context.coordinator.movida = false
         }
     }
 }

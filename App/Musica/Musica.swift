@@ -103,6 +103,7 @@ final class Musica {
 
     func seguir() {
         guard let aparato else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
         aparato.play()
         sonando = true
         reloj?.invalidate()

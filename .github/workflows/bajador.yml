@@ -167,8 +167,13 @@ jobs:
         run: |
           mkdir -p sal/b/fotos
           printf '%s' 'Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja' | xcrun simctl pbcopy "$U"
-          xcrun simctl launch --terminate-running-process "$U" com.jairo.bajador; sleep 15
-          xcrun simctl io "$U" screenshot --type=jpeg sal/b/fotos/70-copiar-y-abrir.jpg
+          (xcrun simctl launch --console-pty --terminate-running-process "$U" com.jairo.bajador > sal/b/copiar1.txt 2>&1 &)
+          sleep 14; xcrun simctl io "$U" screenshot --type=jpeg sal/b/fotos/70-copiar-y-abrir.jpg
+          xcrun simctl launch "$U" com.apple.mobilesafari; sleep 6
+          printf '%s' 'https://www.tiktok.com/@barbrusa_social/photo/7655373207515663639' | xcrun simctl pbcopy "$U"
+          xcrun simctl launch "$U" com.jairo.bajador; sleep 14
+          xcrun simctl io "$U" screenshot --type=jpeg sal/b/fotos/71-copiar-y-volver.jpg
+          cat sal/b/copiar1.txt | tail -20
       - name: Lo que quedó guardado
         if: always()
         run: |

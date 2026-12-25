@@ -82,11 +82,17 @@ final class Central {
     func mirarPortapapeles() {
         guard UserDefaults.standard.object(forKey: "verCopiado") as? Bool ?? true else { return }
         let p = UIPasteboard.general
+        #if DEBUG
+        Recorrido.di("portapapeles: cambio \(p.changeCount), visto \(ultimoCopiado), enlaces \(p.hasURLs), textos \(p.hasStrings)")
+        #endif
         guard p.changeCount != ultimoCopiado else { return }
         if p.hasURLs { return leerPortapapeles() }
         guard p.hasStrings else { return }
         // Mira si hay un enlace sin leerlo: así el iPhone no pregunta cuando copiaste otra cosa.
         p.detectPatterns(for: [\.probableWebURL, \.links]) { r in
+            #if DEBUG
+            Recorrido.di("portapapeles: detectó \(r)")
+            #endif
             guard case let .success(hay) = r, !hay.isEmpty else { return }
             Task { @MainActor in self.leerPortapapeles() }
         }
@@ -97,7 +103,11 @@ final class Central {
         guard p.changeCount != ultimoCopiado else { return }
         recordarCopiado()
         // Aquí el iPhone pregunta si dejas pegar, salvo que en Ajustes lo hayas permitido siempre.
-        guard let t = p.string ?? p.url?.absoluteString, let e = Self.enlace(en: t) else { return }
+        let t = p.string ?? p.url?.absoluteString ?? ""
+        #if DEBUG
+        Recorrido.di("portapapeles: leyó «\(t)»")
+        #endif
+        guard let e = Self.enlace(en: t) else { return }
         if Self.conocida(e) { ver(e) } else { copiado = e }
     }
 

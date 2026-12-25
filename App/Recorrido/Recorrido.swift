@@ -22,7 +22,7 @@ enum Recorrido {
         }
     }
 
-    static func di(_ t: String) { FileHandle.standardError.write(Data("PRUEBA \(t)\n".utf8)) }
+    nonisolated static func di(_ t: String) { FileHandle.standardError.write(Data("PRUEBA \(t)\n".utf8)) }
     static func esperar(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
 
     /// Pide una foto de la pantalla a quien mira desde afuera y espera a que la tome.

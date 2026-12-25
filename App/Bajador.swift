@@ -23,6 +23,9 @@ struct BajadorApp: App {
                 #endif
         }
         .onChange(of: fase) { _, n in
+            #if DEBUG
+            Recorrido.di("fase: \(n)")
+            #endif
             guard n == .active, !ProcessInfo.processInfo.arguments.contains("-sin-portapapeles") else { return }
             Task {
                 try? await Task.sleep(for: .milliseconds(350))   // el portapapeles tarda un instante en estar

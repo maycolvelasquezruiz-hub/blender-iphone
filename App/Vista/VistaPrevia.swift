@@ -15,7 +15,10 @@ struct VistaPrevia: View {
     @State private var fondo: UIImage?
     @State private var ancho: CGFloat = 388
     /// Lo más alto que puede ser la foto o el video, para que las opciones se vean sin bajar.
-    private var alto: CGFloat { (h?.elementos.count ?? 0) > 1 ? 356 : 430 }
+    private var alto: CGFloat {
+        guard let h else { return 430 }
+        return h.elementos.count > 1 || h.opciones.count + (h.musica ? 1 : 0) > 4 ? 356 : 430
+    }
 
     var body: some View {
         NavigationStack {
@@ -195,7 +198,8 @@ struct VistaPrevia: View {
                                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(pagina == e.i ? Color.acento : .clear, lineWidth: 2.5))
                                     .overlay(alignment: .bottomTrailing) {
                                         Image(systemName: si ? "checkmark.circle.fill" : "circle").font(.title3)
-                                            .symbolRenderingMode(.palette).foregroundStyle(si ? Color.sobreAcento : .white, si ? Color.acento : .black.opacity(0.25)).padding(5)
+                                            .symbolRenderingMode(.palette).foregroundStyle(si ? Color.sobreAcento : .white, si ? Color.acento : .black.opacity(0.25))
+                                            .shadow(color: .black.opacity(0.35), radius: 2).padding(5)
                                     }
                                     .overlay(alignment: .topLeading) {
                                         if e.tipo != "foto" {
@@ -449,7 +453,7 @@ struct MuestraDeSonido: View {
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .capsule)
-        .task(id: vista) { await p.cargar(vista, sonar: true, mudo: false); p.pausar() }
+        .task(id: vista) { await p.cargar(vista, sonar: true, mudo: false, andar: false) }
         .onDisappear { p.cerrar() }
     }
 }

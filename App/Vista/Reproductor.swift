@@ -19,31 +19,45 @@ final class Pantallita {
     private(set) var dura = 0.0
     /// Ancho entre alto del video, cuando ya se sabe.
     private(set) var forma: CGFloat?
-    var mudo = false { didSet { aparato.isMuted = mudo } }
+    var mudo = false { didSet { aparato.isMuted = mudo; callarMusica() } }
+    private var conSonido = false
+    private var calle = false
     private var vigias: [Any] = []
     private var reloj: Any?
     private var moviendo = false
 
-    func cargar(_ v: Vista, sonar: Bool, mudo: Bool) async {
+    func cargar(_ v: Vista, sonar: Bool, mudo: Bool, andar: Bool = true) async {
+        conSonido = sonar && andar
         self.mudo = mudo
-        aparato.isMuted = mudo
         aparato.actionAtItemEnd = .none
-        try? AVAudioSession.sharedInstance().setCategory(sonar ? .playback : .ambient, options: sonar ? [] : [.mixWithOthers])
+        if sonar || !Musica.uno.sonando {
+            try? AVAudioSession.sharedInstance().setCategory(sonar ? .playback : .ambient, options: sonar ? [] : [.mixWithOthers])
+        }
         guard let url = URL(string: v.url) else { estado = .falla; return }
         var o: [String: Any] = [:]
         if let c = v.cabeceras, !c.isEmpty { o["AVURLAssetHTTPHeaderFieldsKey"] = c }
         let principal = AVURLAsset(url: url, options: o)
         var cosa: AVPlayerItem = AVPlayerItem(asset: principal)
         if let a = v.audio, let ua = URL(string: a), let junta = await juntar(principal, AVURLAsset(url: ua, options: o)) { cosa = AVPlayerItem(asset: junta) }
-        poner(cosa)
+        poner(cosa, andar)
     }
 
-    func cargar(archivo: AVPlayerItem) {
+    func cargar(archivo: AVPlayerItem, andar: Bool) {
         try? AVAudioSession.sharedInstance().setCategory(.playback)
-        poner(archivo)
+        conSonido = andar
+        mudo = UserDefaults.standard.bool(forKey: "mudo")
+        aparato.actionAtItemEnd = .none
+        poner(archivo, andar)
     }
 
-    private func poner(_ cosa: AVPlayerItem) {
+    /// Si suena la música de la app, se calla mientras dura el video y después sigue.
+    private func callarMusica() {
+        guard conSonido, !mudo, Musica.uno.sonando else { return }
+        Musica.uno.pausar()
+        calle = true
+    }
+
+    private func poner(_ cosa: AVPlayerItem, _ andar: Bool) {
         vigias.append(cosa.observe(\.status, options: [.initial, .new]) { [weak self] i, _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -72,7 +86,7 @@ final class Pantallita {
             MainActor.assumeIsolated { if let self, !self.moviendo { self.va = t.seconds } }
         }
         aparato.replaceCurrentItem(with: cosa)
-        aparato.play()
+        if andar { aparato.play() }
     }
 
     private func juntar(_ v: AVURLAsset, _ a: AVURLAsset) async -> AVAsset? {
@@ -88,8 +102,13 @@ final class Pantallita {
         return c
     }
 
-    func alternar() { aparato.timeControlStatus == .paused ? aparato.play() : aparato.pause() }
+    func alternar() { aparato.timeControlStatus == .paused ? seguir() : pausar() }
     func pausar() { aparato.pause() }
+    func seguir() {
+        conSonido = true
+        callarMusica()
+        aparato.play()
+    }
 
     func arrastrar(a f: Double, soltar: Bool) {
         moviendo = !soltar
@@ -101,6 +120,9 @@ final class Pantallita {
 
     func cerrar() {
         aparato.pause()
+        conSonido = false
+        if calle { Musica.uno.seguir() }
+        calle = false
         if let reloj { aparato.removeTimeObserver(reloj) }
         reloj = nil
         for v in vigias { if let n = v as? NSObjectProtocol, !(v is NSKeyValueObservation) { NotificationCenter.default.removeObserver(n) } }
@@ -148,12 +170,9 @@ struct CajaVideo: View {
             Miniatura(direccion: miniatura, lado: 1000) { formaDeMiniatura = $0.size.width / max(1, $0.size.height) }
             if p.estado == .listo { LienzoVideo(aparato: p.aparato).transition(.opacity) }
             if p.estado == .cargando { ProgressView().controlSize(.large).tint(.white).padding(18).glassEffect(.regular, in: .circle) }
-            if p.estado == .listo, !p.andando {
-                Image(systemName: "play.fill").font(.system(size: 30, weight: .bold)).padding(24).glassEffect(.regular, in: .circle)
-                    .transition(.scale.combined(with: .opacity))
-            }
+            if p.estado == .listo, !p.andando { BotonGrande() }
         }
-        .overlay(alignment: .bottom) { if mandos { barra } }
+        .overlay(alignment: .bottom) { if mandos { BarraVideo(p: p).padding(10) } }
         .frame(width: t.width, height: t.height)
         .clipShape(.rect(cornerRadius: 26, style: .continuous))
         .animation(.spring(duration: 0.4), value: t)
@@ -166,8 +185,22 @@ struct CajaVideo: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("video-\(String(describing: p.estado))")
     }
+}
 
-    @ViewBuilder private var barra: some View {
+/// El triángulo que sale al pausar.
+struct BotonGrande: View {
+    var body: some View {
+        Image(systemName: "play.fill").font(.system(size: 30, weight: .bold)).padding(24).glassEffect(.regular, in: .circle)
+            .transition(.scale.combined(with: .opacity)).allowsHitTesting(false)
+    }
+}
+
+/// El tiempo, la línea para adelantar y el sonido.
+struct BarraVideo: View {
+    var p: Pantallita
+    @AppStorage("mudo") private var mudo = false
+
+    var body: some View {
         if p.estado == .listo {
             HStack(spacing: 12) {
                 Text(Medida.tiempo(max(0.5, p.va))).font(.caption.weight(.semibold)).monospacedDigit().frame(minWidth: 34, alignment: .leading)
@@ -194,7 +227,6 @@ struct CajaVideo: View {
             .padding(.horizontal, 14)
             .frame(height: 42)
             .glassEffect(.regular, in: .capsule)
-            .padding(10)
         }
     }
 }
