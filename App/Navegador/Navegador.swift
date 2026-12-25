@@ -32,7 +32,6 @@ final class Navegador: NSObject {
         w.allowsBackForwardNavigationGestures = true
         w.navigationDelegate = self
         w.uiDelegate = self
-        w.scrollView.contentInsetAdjustmentBehavior = .always
         w.isOpaque = false
         w.backgroundColor = .systemBackground
         let r = UIRefreshControl(frame: .zero, primaryAction: UIAction { [weak w] a in
@@ -149,12 +148,8 @@ struct PantallaNavegador: View {
         ZStack {
             FondoSuave()
             if nav.direccion == nil { portada } else {
-                HojaWeb().ignoresSafeArea(edges: [.top, .bottom])
-                VStack(spacing: 0) {   // muchas páginas son blancas: así las letras de las barras se leen
-                    Spacer()
-                    LinearGradient(colors: [.fondo.opacity(0), .fondo.opacity(0.72), .fondo.opacity(0.92)], startPoint: .top, endPoint: .bottom).frame(height: 230)
-                }
-                .ignoresSafeArea().allowsHitTesting(false)
+                // La página termina donde empiezan las barras: muchas tienen abajo sus propios botones y quedarían tapados.
+                HojaWeb().clipShape(.rect(bottomLeadingRadius: 26, bottomTrailingRadius: 26, style: .continuous)).ignoresSafeArea(edges: .top)
                 if let e = nav.error {
                     Vacio(icono: "wifi.exclamationmark", titulo: "No pude abrir la página", texto: e).background { FondoSuave() }
                 }
