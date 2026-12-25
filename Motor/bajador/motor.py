@@ -107,6 +107,8 @@ def _de_facebook(enlace, sitio, dominio, cookies):
     for galletas in ([None, cookies] if cookies else [None]):
         try:
             r = facebook.fotos(enlace, galletas)
+            if not r["elementos"] and not r["_videos"]:   # a veces responde una página vacía: se le pide como otro navegador
+                r = facebook.fotos(enlace, galletas, red.FIREFOX)
         except red.Falla as e:
             fallo = fallo or e
             continue

@@ -37,10 +37,10 @@ OTRAS = {"recent_posts", "comments", "related_discussions_stories", "profile_log
          "attached_story_feedback", "suggested", "top_level_comments", "ufi"}
 
 
-def fotos(enlace, cookies=None):
+def fotos(enlace, cookies=None, navegador=red.IPAD):
     """Las fotos de la publicación, sin las de comentarios ni las de otras publicaciones."""
     galletas = red.frasco(cookies) if cookies else None
-    final, t = red.leer(enlace, dict(red.COMO_NAVEGADOR, **{"User-Agent": red.IPAD}), cookies=galletas)
+    final, t = red.leer(enlace, dict(red.COMO_NAVEGADOR, **{"User-Agent": navegador}), cookies=galletas)
     if "/login" in final:
         raise red.Falla("Facebook pide iniciar sesión para ver esta publicación.", sesion="facebook.com")
     halladas, videos, cuantas, texto, autor = {}, 0, 0, "", ""

@@ -150,10 +150,11 @@ struct PantallaNavegador: View {
             FondoSuave()
             if nav.direccion == nil { portada } else {
                 HojaWeb().ignoresSafeArea(edges: [.top, .bottom])
-                    .overlay(alignment: .bottom) {   // muchas páginas son blancas: así las letras de la barra se leen
-                        LinearGradient(colors: [.fondo.opacity(0), .fondo.opacity(0.8)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 210).ignoresSafeArea().allowsHitTesting(false)
-                    }
+                VStack(spacing: 0) {   // muchas páginas son blancas: así las letras de las barras se leen
+                    Spacer()
+                    LinearGradient(colors: [.fondo.opacity(0), .fondo.opacity(0.72), .fondo.opacity(0.92)], startPoint: .top, endPoint: .bottom).frame(height: 230)
+                }
+                .ignoresSafeArea().allowsHitTesting(false)
                 if let e = nav.error {
                     Vacio(icono: "wifi.exclamationmark", titulo: "No pude abrir la página", texto: e).background { FondoSuave() }
                 }
@@ -220,9 +221,10 @@ struct PantallaNavegador: View {
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
                 HStack(spacing: 8) {
-                    TextField("Buscar o escribir una dirección", text: $texto, prompt: Text(vacia ? "Buscar o escribir una dirección" : lugar).foregroundStyle(vacia ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary)))
+                    TextField("Buscar o escribir una dirección", text: $texto)
                         .focused($escribiendo).keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go)
-                        .multilineTextAlignment(vacia ? .leading : .center)
+                        .opacity(vacia ? 1 : 0.02)   // sigue ahí para tocarlo; mientras tanto se ve dónde estás
+                        .overlay { if !vacia { Text(lugar).lineLimit(1).allowsHitTesting(false) } }
                         .onSubmit {
                             if !texto.isEmpty { nav.ir(texto: texto) }
                             texto = ""
