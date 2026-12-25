@@ -32,6 +32,7 @@ final class Navegador: NSObject {
         w.allowsBackForwardNavigationGestures = true
         w.navigationDelegate = self
         w.uiDelegate = self
+        w.scrollView.contentInsetAdjustmentBehavior = .always   // arriba, que la hora no tape la página
         w.isOpaque = false
         w.backgroundColor = .systemBackground
         let r = UIRefreshControl(frame: .zero, primaryAction: UIAction { [weak w] a in
