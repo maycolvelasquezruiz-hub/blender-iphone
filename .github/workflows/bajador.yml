@@ -83,11 +83,11 @@ jobs:
   # Con [toques], después se maneja con toques, como una persona.
   probar:
     name: Probar en ${{ matrix.maquina }}
-    if: ${{ contains(github.event.head_commit.message, '[probar]') }}
+    if: ${{ contains(github.event.head_commit.message, '[probar]') || contains(github.event.head_commit.message, '[ya]') }}
     strategy:
       fail-fast: false
-      matrix:   # xcode-27 es la buena, pero a veces no hay; la otra arranca al toque y va lenta
-        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[ya]') && '["xcode-27","macos-26-intel"]' || '["xcode-27"]') }}
+      matrix:   # xcode-27 es la buena, pero a veces no hay. La otra ([ya]) arranca al toque, va lenta y solo prueba lo del enlace copiado
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[ya]') && '["macos-26-intel"]' || '["xcode-27"]') }}
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 70
     env:
@@ -152,14 +152,17 @@ jobs:
           xcrun simctl install "$U" build/sim/Build/Products/Debug-iphonesimulator/Bajador.app
           xcrun simctl privacy "$U" grant photos com.jairo.bajador; xcrun simctl privacy "$U" grant photos-add com.jairo.bajador
       - name: Recorrido sola
+        if: matrix.maquina == 'xcode-27'
         continue-on-error: true
         run: python3 -u Guiones/mirar.py "$U" sal/a 900 inicio motor tiktok pantallas claro
       - uses: actions/upload-artifact@v7
+        if: matrix.maquina == 'xcode-27'
         with:
           name: prueba-a-${{ matrix.maquina }}
           path: sal/a
           retention-days: 1
       - name: Recorrido de lo demás
+        if: matrix.maquina == 'xcode-27'
         continue-on-error: true
         run: python3 -u Guiones/mirar.py "$U" sal/b 1500 facebook instagram otras youtube sesion buscar navegador copiar pantallas ${{ contains(github.event.head_commit.message, '[largo]') && 'largo' || '' }}
       - name: Copiar un enlace afuera y abrir la app
