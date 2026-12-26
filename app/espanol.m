@@ -32,6 +32,21 @@ static void avisar(NSString *texto) {
     }];
 }
 
+/// Pasa todo lo de una carpeta a otra; lo que ya existe se reemplaza y las subcarpetas se juntan.
+static void juntar(NSString *de, NSString *a) {
+    NSFileManager *f = NSFileManager.defaultManager;
+    if (![f fileExistsAtPath:a]) { [f moveItemAtPath:de toPath:a error:nil]; return; }
+    for (NSString *x in [f contentsOfDirectoryAtPath:de error:nil]) {
+        NSString *d = [de stringByAppendingPathComponent:x], *s = [a stringByAppendingPathComponent:x];
+        BOOL carpeta = NO, otra = NO;
+        [f fileExistsAtPath:d isDirectory:&carpeta];
+        if ([f fileExistsAtPath:s isDirectory:&otra] && carpeta && otra) { juntar(d, s); continue; }
+        [f removeItemAtPath:s error:nil];
+        [f moveItemAtPath:d toPath:s error:nil];
+    }
+    [f removeItemAtPath:de error:nil];
+}
+
 __attribute__((constructor)) static void preparar(void) {
     @autoreleasepool {
         NSFileManager *f = NSFileManager.defaultManager;
@@ -40,6 +55,14 @@ __attribute__((constructor)) static void preparar(void) {
         apagar("Bugly", @[@"startWithAppId:", @"startWithAppId:config:", @"startWithAppId:developmentDevice:config:"]);
         setenv("SDL_JOYSTICK_HIDAPI", "0", 1);
         [f createDirectoryAtPath:d withIntermediateDirectories:YES attributes:nil error:nil];
+        // si los datos vinieron en varias partes (CSMoE-Full-1, CSMoE-Full-2…), se juntan en una sola carpeta
+        for (NSString *x in [[f contentsOfDirectoryAtPath:d error:nil] sortedArrayUsingSelector:@selector(localizedStandardCompare:)]) {
+            NSString *p = [d stringByAppendingPathComponent:x];
+            BOOL carpeta = NO;
+            if ([x hasPrefix:@"CSMoE-Full"] && ![x isEqualToString:@"CSMoE-Full"] && [f fileExistsAtPath:p isDirectory:&carpeta] && carpeta) juntar(p, r);
+        }
+        NSString *doble = [r stringByAppendingPathComponent:@"CSMoE-Full"];
+        if ([f fileExistsAtPath:doble]) juntar(doble, r);
         BOOL lista = YES;
         for (NSString *x in @[@"csmoe", @"cstrike", @"valve"]) {
             // por si dejaron las tres carpetas sueltas: se juntan en su sitio

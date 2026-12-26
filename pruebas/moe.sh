@@ -24,6 +24,8 @@ D=$(xcrun simctl get_app_container "$U" $ID data); mkdir -p "$D/Documents"
 hdiutil create -quiet -size 9g -fs "Case-sensitive APFS" -type SPARSE -volname datos /tmp/datos && mkdir -p "$D/Documents/CSMoE-Full"
 hdiutil attach -quiet /tmp/datos.sparseimage -mountpoint "$D/Documents/CSMoE-Full" -nobrowse
 (cd "$D/Documents" && python3 "$OLDPWD/entrega/bajar_csmoe.py" | tr '\r' '\n' | tail -4); du -sh "$D/Documents/CSMoE-Full"
+# como si llegaran en partes: la app las junta al abrir
+mkdir -p "$D/Documents/CSMoE-Full-2/csmoe" && mv "$D/Documents/CSMoE-Full/csmoe/sound" "$D/Documents/CSMoE-Full-2/csmoe/" && mv "$D/Documents/CSMoE-Full/valve" "$D/Documents/CSMoE-Full-2/"
 C="$D/Documents/csmoe/userconfig.d"; mkdir -p "$C"
 prueba() { # nombre, prueba
   rm -f "$D/Documents/engine.log"
@@ -53,6 +55,7 @@ buy
 FIN
 }
 prueba menu test1Menu
+ls "$D/Documents" "$D/Documents/CSMoE-Full"; ls "$D/Documents/CSMoE-Full/csmoe/sound" | wc -l
 partida zb3 de_dust2
 # el iPhone simulado dibuja sin placa de video: la partida se prueba con menos puntos para que avance
 printf 'setr vid_highdpi "0"\nsetr hud_scale "1.0"\n' > "$D/Documents/csmoe/video.cfg"; sed 's/gl_msaa "4"/gl_msaa "0"/' "$D/Documents/CSMoE-Full/csmoe/opengl.cfg" > "$D/Documents/csmoe/opengl.cfg"
