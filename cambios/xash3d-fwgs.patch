@@ -104,10 +104,25 @@ index cc4d54c..d522399 100644
  
  #define BACKGROUND_ROWS 3
 diff --git a/ios/Launcher/Game.m b/ios/Launcher/Game.m
-index 1b2c44b..02726d4 100644
+index 1b2c44b..de80c48 100644
 --- a/ios/Launcher/Game.m
 +++ b/ios/Launcher/Game.m
-@@ -479,6 +479,27 @@ UIWindow *alertWindow;
+@@ -220,8 +220,12 @@ loadwithoutlayout:
+ 		else if ([token isEqualToString:@"title"] || [token isEqualToString:@"game"])
+ 		{
+ 			NSString *value;
+-			[scanner scanUpToCharactersFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet] intoString:&value];
+-			self.gameInfo->title = [value stringByTrimmingCharactersInSet:quotesSet];
++			// the name may have spaces: "Condition Zero"
++			if ([scanner scanString:@"\"" intoString:nil])
++				[scanner scanUpToString:@"\"" intoString:&value];
++			else
++				[scanner scanUpToCharactersFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet] intoString:&value];
++			self.gameInfo->title = value;
+ 			continue;
+ 		}
+ 	}
+@@ -479,6 +483,27 @@ UIWindow *alertWindow;
  	return YES;
  }
  

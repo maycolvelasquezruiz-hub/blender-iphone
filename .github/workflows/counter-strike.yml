@@ -49,17 +49,28 @@ jobs:
       XCODEGEN_SHA: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
     steps:
       - uses: actions/checkout@v6
-      - name: Traer el código
+      - name: Preparar
         run: |
           sw_vers -productVersion; xcodebuild -version; cmake --version | head -1; which ninja || brew install ninja
           curl -sSfL -o /tmp/xg.zip "$XCODEGEN"; echo "$XCODEGEN_SHA  /tmp/xg.zip" | shasum -a 256 -c -; unzip -q /tmp/xg.zip -d /tmp
-          guiones/traer.sh
+      # si solo cambió la prueba, sirve la app que ya se armó
+      - id: app
+        uses: actions/cache@v5
+        with:
+          path: |
+            sal/Launcher.app
+            obra/juego
+          key: app-${{ matrix.maquina }}-${{ hashFiles('cambios/**', 'guiones/**', 'app/**', 'pruebas/datos_prueba.py') }}
       - uses: actions/cache@v5
+        if: steps.app.outputs.cache-hit != 'true'
         with:
           path: obra/hecho
           key: hecho-iphonesimulator-${{ matrix.maquina }}-${{ hashFiles('guiones/traer.sh') }}
       - name: Armar
-        run: guiones/armar.sh iphonesimulator
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          guiones/traer.sh; guiones/armar.sh iphonesimulator
+          python3 pruebas/datos_prueba.py obra/juego obra/motor obra/cs16
       - name: iPhone simulado
         run: pruebas/simulador.sh
       - uses: actions/upload-artifact@v7

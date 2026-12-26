@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prueba la app en un iPhone simulado: la instala, le pone los datos de mentira y la maneja con toques.
-# uso: pruebas/simulador.sh   (necesita sal/Launcher.app; deja fotos y registros en sal/prueba)
+# uso: pruebas/simulador.sh   (necesita sal/Launcher.app y obra/juego; deja fotos y registros en sal/prueba)
 set -uo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd); cd "$R"; S=sal/prueba; mkdir -p "$S/fotos"
 U=$(python3 - <<'PY'
@@ -23,7 +23,6 @@ xcodebuild -project pruebas/Pruebas.xcodeproj -scheme Pruebas -destination "plat
   CODE_SIGN_IDENTITY=- build-for-testing > "$S/compilar.log" 2>&1 || { grep -E "error:" "$S/compilar.log" | head; exit 1; }
 xcrun simctl install "$U" sal/Launcher.app || exit 1
 D=$(xcrun simctl get_app_container "$U" su.xash.engine data)
-python3 pruebas/datos_prueba.py obra/juego obra/motor obra/cs16
 mkdir -p "$D/Documents"; cp -R obra/juego/* "$D/Documents/"; ls "$D/Documents"
 xcrun simctl spawn "$U" log stream --level info --predicate 'process == "Launcher"' > "$S/registro.txt" 2>&1 & L=$!
 xcodebuild -project pruebas/Pruebas.xcodeproj -scheme Pruebas -destination "platform=iOS Simulator,id=$U" -derivedDataPath obra/dd-pruebas \
