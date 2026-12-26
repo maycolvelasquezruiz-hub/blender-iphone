@@ -12,6 +12,7 @@ jobs:
   # Arma el archivo para instalar en el iPhone.
   ipa:
     name: Armar el archivo
+    if: ${{ !contains(github.event.head_commit.message, '[solo prueba]') }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
