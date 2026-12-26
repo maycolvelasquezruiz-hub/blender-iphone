@@ -26,7 +26,7 @@ hdiutil create -quiet -size 9g -fs "Case-sensitive APFS" -type SPARSE -volname d
 hdiutil attach -quiet /tmp/datos.sparseimage -mountpoint "$D/Documents/CSMoE-Full" -nobrowse
 xcrun simctl launch "$U" $ID; sleep 10; xcrun simctl io "$U" screenshot sal/fotos/sin-datos.png; xcrun simctl terminate "$U" $ID
 cp -c /tmp/partes/*.zip "$D/Documents/"; xcrun simctl launch "$U" $ID; T=$(date +%s)
-for i in $(seq 1 120); do sleep 1; [ $i = 5 ] && xcrun simctl io "$U" screenshot sal/fotos/juntando.png; [ -f "$D/Documents/CSMoE-Full/.parte-4" ] && break; done
+for i in $(seq 1 120); do sleep 1; [ $i = 5 ] && xcrun simctl io "$U" screenshot sal/fotos/juntando.png; [ -f "$D/Documents/CSMoE-Full/.parte-5" ] && break; done
 echo "la app juntó los datos en unos $(($(date +%s) - T)) s"; ls -a "$D/Documents" "$D/Documents/CSMoE-Full"; find "$D/Documents/CSMoE-Full" -type f | wc -l
 sleep 15; xcrun simctl io "$U" screenshot sal/fotos/primera-vez.png; cp "$D/Documents/engine.log" sal/primera-motor.log; xcrun simctl terminate "$U" $ID
 C="$D/Documents/csmoe/userconfig.d"; mkdir -p "$C"

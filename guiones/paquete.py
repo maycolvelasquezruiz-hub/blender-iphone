@@ -25,8 +25,8 @@ def armar(sal, quiere=lambda n: True, raiz='CSMoE-Full/'):
     o.write(t + b'PK\5\6' + struct.pack('<HHHHIIH', 0, 0, len(ind), len(ind), len(t), pos, 0)); o.close(); return len(ind), os.path.getsize(sal)
 
 
-def partes(carpeta, tope=470 << 20):
-    """Reparte los archivos en zips de menos de 500 MB."""
+def partes(carpeta, tope=380 << 20):
+    """Reparte los archivos en zips de menos de 400 MB."""
     z = zipfile.ZipFile(IPA); L = []
     for i in z.infolist():
         n = m.nombre(i)
@@ -38,7 +38,7 @@ def partes(carpeta, tope=470 << 20):
         if s + t > tope: grupos.append([]); s = 0
         grupos[-1].append(n); s += t
     for k, g in enumerate(grupos, 1):
-        q = set(g); sal = '%s/CSMoE-datos-%d.zip' % (carpeta, k); print(sal, armar(sal, lambda n: n in q, ''))
+        q = set(g); sal = '%s/CSMoE-parte-%d-de-%d.zip' % (carpeta, k, len(grupos)); print(sal, armar(sal, lambda n: n in q, ''))
 
 
 if __name__ == '__main__':

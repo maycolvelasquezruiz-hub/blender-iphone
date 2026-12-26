@@ -9,17 +9,20 @@
     UIProgressView *_barra;
     UIButton *_boton;
     BOOL _ocupado;
+    int _total;      // en cuántas partes vienen los datos: lo dice el nombre de cada archivo
     _Atomic uint64_t _hecho;
 }
 
 + (NSString *)marca:(int)n en:(NSString *)d { return [d stringByAppendingPathComponent:[NSString stringWithFormat:@".parte-%d", n]]; }
 
++ (int)total:(NSString *)d { return [[NSString stringWithContentsOfFile:[d stringByAppendingPathComponent:@".partes"] encoding:NSUTF8StringEncoding error:nil] intValue]; }
+
 + (BOOL)completos:(NSString *)d {
     NSFileManager *f = NSFileManager.defaultManager;
-    BOOL carpetas = YES, algunaMarca = NO, todas = YES;
+    BOOL carpetas = YES, todas = YES; int n = [self total:d];
     for (NSString *x in @[@"csmoe", @"cstrike", @"valve"]) carpetas &= [f fileExistsAtPath:[[d stringByAppendingPathComponent:x] stringByAppendingPathComponent:@"liblist.gam"]];
-    for (int i = 1; i <= PARTES; i++) { BOOL m = [f fileExistsAtPath:[self marca:i en:d]]; algunaMarca |= m; todas &= m; }
-    return carpetas && (todas || !algunaMarca);   // sin marcas: alguien puso la carpeta completa a mano
+    for (int i = 1; i <= n; i++) todas &= [f fileExistsAtPath:[self marca:i en:d]];
+    return carpetas && todas;   // sin marcas: alguien puso la carpeta completa a mano
 }
 
 - (instancetype)initConDocumentos:(NSString *)docs destino:(NSString *)d final:(void (^)(void))f {
@@ -58,30 +61,32 @@
     [self revisar];
 }
 
-/// Busca las partes guardadas: {número: ruta}. Acepta nombres como «CSMoE-datos-1 2.zip».
+/// Busca las partes guardadas: {número: ruta}. Acepta nombres como «CSMoE-parte-1-de-5 2.zip».
 - (NSDictionary<NSNumber *, NSString *> *)partes {
     NSMutableDictionary *r = [NSMutableDictionary new];
-    NSRegularExpression *e = [NSRegularExpression regularExpressionWithPattern:@"datos[-_ ]?([1-9]).*\\.zip$" options:NSRegularExpressionCaseInsensitive error:nil];
+    NSRegularExpression *e = [NSRegularExpression regularExpressionWithPattern:@"parte[-_ ]?([0-9]+)[-_ ]?de[-_ ]?([0-9]+).*\\.zip$" options:NSRegularExpressionCaseInsensitive error:nil];
     for (NSString *x in [NSFileManager.defaultManager enumeratorAtPath:_docs]) {
         if ([x hasPrefix:@"CSMoE-Full/"] || [x hasPrefix:@"csmoe/"] || [x hasPrefix:@"cstrike/"] || [x hasPrefix:@"valve/"]) continue;
         NSString *n = x.lastPathComponent; NSTextCheckingResult *t = [e firstMatchInString:n options:0 range:NSMakeRange(0, n.length)];
-        if (t) r[@([n substringWithRange:[t rangeAtIndex:1]].intValue)] = [_docs stringByAppendingPathComponent:x];
+        if (!t) continue;
+        r[@([n substringWithRange:[t rangeAtIndex:1]].intValue)] = [_docs stringByAppendingPathComponent:x]; _total = [n substringWithRange:[t rangeAtIndex:2]].intValue;
     }
     return r;
 }
 
 - (void)revisar {
     if (_ocupado) return;
-    NSDictionary *hay = [self partes]; NSFileManager *f = NSFileManager.defaultManager; NSMutableArray *faltan = [NSMutableArray new]; uint64_t total = 0;
-    for (int i = 1; i <= PARTES; i++) {
+    _total = [Datos total:_destino] ?: 5;
+    NSDictionary *hay = [self partes]; int total_ = _total; NSFileManager *f = NSFileManager.defaultManager; NSMutableArray *faltan = [NSMutableArray new]; uint64_t total = 0;
+    for (int i = 1; i <= total_; i++) {
         if ([f fileExistsAtPath:[Datos marca:i en:_destino]]) continue;
         uint64_t t = hay[@(i)] ? zip_tamano([hay[@(i)] fileSystemRepresentation]) : 0;
         if (t) total += t; else [faltan addObject:@(i)];
     }
     if (faltan.count) {
         _titulo.text = @"Faltan los datos del juego"; _barra.hidden = YES; _boton.hidden = NO;
-        _detalle.text = @"Guarda las 4 partes (CSMoE-datos-1.zip a CSMoE-datos-4.zip) en Archivos › En mi iPhone › CSMoE. No hace falta descomprimirlas.";
-        _cifra.text = faltan.count == PARTES ? @"Todavía no encuentro ninguna" : [@"Falta la parte " stringByAppendingString:[faltan componentsJoinedByString:@" y la "]];
+        _detalle.text = [NSString stringWithFormat:@"Guarda las %d partes (de CSMoE-parte-1-de-%d.zip a CSMoE-parte-%d-de-%d.zip) en Archivos › En mi iPhone › CSMoE. No hace falta descomprimirlas.", total_, total_, total_, total_];
+        _cifra.text = (int)faltan.count == total_ ? @"Todavía no encuentro ninguna" : [@"Falta: parte " stringByAppendingString:[faltan componentsJoinedByString:@", "]];
         return;
     }
     _ocupado = YES; _titulo.text = @"Preparando el juego"; _detalle.text = @"Solo pasa la primera vez. No cierres la app."; _barra.hidden = NO; _boton.hidden = YES; _cifra.text = @"0 %";
@@ -93,7 +98,8 @@
         NSString *fallo = nil;
         [f createDirectoryAtPath:self->_destino withIntermediateDirectories:YES attributes:nil error:nil];
         [[NSURL fileURLWithPath:self->_destino] setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
-        for (int i = 1; i <= PARTES && !fallo; i++) {
+        [[NSString stringWithFormat:@"%d", total_] writeToFile:[self->_destino stringByAppendingPathComponent:@".partes"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        for (int i = 1; i <= total_ && !fallo; i++) {
             NSString *m = [Datos marca:i en:self->_destino], *z = hay[@(i)];
             if ([f fileExistsAtPath:m]) continue;
             int e = zip_sacar(z.fileSystemRepresentation, self->_destino.fileSystemRepresentation, &self->_hecho);
