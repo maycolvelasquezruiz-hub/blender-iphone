@@ -20,12 +20,15 @@ X="-project pruebas/Pruebas.xcodeproj -scheme Pruebas -derivedDataPath /tmp/dd C
 xcodebuild $X -destination "platform=iOS Simulator,id=$U" build-for-testing > sal/compilar.log 2>&1 || { grep -E "error:" sal/compilar.log | head; exit 1; }
 xcrun simctl install "$U" $A || exit 1
 D=$(xcrun simctl get_app_container "$U" $ID data); mkdir -p "$D/Documents"
-# Los datos se bajan con el mismo programa que se entrega, en un disco que distingue mayúsculas como el del iPhone
+# Primero sin datos: tiene que pedir las partes. Después se guardan como lo haría una persona y la app las junta sola,
+# en un disco que distingue mayúsculas de minúsculas como el del iPhone
 hdiutil create -quiet -size 9g -fs "Case-sensitive APFS" -type SPARSE -volname datos /tmp/datos && mkdir -p "$D/Documents/CSMoE-Full"
 hdiutil attach -quiet /tmp/datos.sparseimage -mountpoint "$D/Documents/CSMoE-Full" -nobrowse
-(cd "$D/Documents" && python3 "$OLDPWD/entrega/bajar_csmoe.py" | tr '\r' '\n' | tail -4); du -sh "$D/Documents/CSMoE-Full"
-# como si llegaran en partes: la app las junta al abrir
-mkdir -p "$D/Documents/CSMoE-Full-2/csmoe" && mv "$D/Documents/CSMoE-Full/csmoe/sound" "$D/Documents/CSMoE-Full-2/csmoe/" && mv "$D/Documents/CSMoE-Full/valve" "$D/Documents/CSMoE-Full-2/"
+xcrun simctl launch "$U" $ID; sleep 10; xcrun simctl io "$U" screenshot sal/fotos/sin-datos.png; xcrun simctl terminate "$U" $ID
+cp -c /tmp/partes/*.zip "$D/Documents/"; xcrun simctl launch "$U" $ID; T=$(date +%s)
+for i in $(seq 1 120); do sleep 1; [ $i = 5 ] && xcrun simctl io "$U" screenshot sal/fotos/juntando.png; [ -f "$D/Documents/CSMoE-Full/.parte-4" ] && break; done
+echo "la app juntó los datos en unos $(($(date +%s) - T)) s"; ls -a "$D/Documents" "$D/Documents/CSMoE-Full"; find "$D/Documents/CSMoE-Full" -type f | wc -l
+sleep 15; xcrun simctl io "$U" screenshot sal/fotos/primera-vez.png; cp "$D/Documents/engine.log" sal/primera-motor.log; xcrun simctl terminate "$U" $ID
 C="$D/Documents/csmoe/userconfig.d"; mkdir -p "$C"
 prueba() { # nombre, prueba
   rm -f "$D/Documents/engine.log"
@@ -55,7 +58,6 @@ buy
 FIN
 }
 prueba menu test1Menu
-ls "$D/Documents" "$D/Documents/CSMoE-Full"; ls "$D/Documents/CSMoE-Full/csmoe/sound" | wc -l
 partida zb3 de_dust2
 # el iPhone simulado dibuja sin placa de video: la partida se prueba con menos puntos para que avance
 printf 'setr vid_highdpi "0"\nsetr hud_scale "1.0"\n' > "$D/Documents/csmoe/video.cfg"; sed 's/gl_msaa "4"/gl_msaa "0"/' "$D/Documents/CSMoE-Full/csmoe/opengl.cfg" > "$D/Documents/csmoe/opengl.cfg"

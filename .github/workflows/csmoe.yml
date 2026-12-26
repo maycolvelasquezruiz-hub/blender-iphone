@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[27]') && '["macos-26","xcode-27"]' || contains(github.event.head_commit.message, '[solo 27]') && '["xcode-27"]' || contains(github.event.head_commit.message, '[cualquiera]') && '["macos-15","macos-14"]' || '["macos-26"]') }}
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[27]') && '["macos-26","xcode-27"]' || contains(github.event.head_commit.message, '[solo 27]') && '["xcode-27"]' || contains(github.event.head_commit.message, '[cualquiera]') && '["macos-26","xcode-27","macos-15"]' || '["macos-26"]') }}
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 75
     steps:
@@ -22,7 +22,7 @@ jobs:
           sw_vers -productVersion; xcodebuild -version
           curl -sSfL -o /tmp/moe.ipa https://github.com/MoeMod/CSMoE/releases/download/v22-citrus/CSMoE-iOS-3034.ipa
           echo "8167656ccaa884a473f924ed0b8d8d28eef11ebf623f080b5fef44723d7dc2e7  /tmp/moe.ipa" | shasum -a 256 -c -
-          mkdir -p /tmp/moe && unzip -q /tmp/moe.ipa -d /tmp/moe && rm /tmp/moe.ipa
+          mkdir -p /tmp/moe && unzip -q /tmp/moe.ipa -d /tmp/moe && python3 guiones/paquete.py /tmp/moe.ipa /tmp/partes && rm /tmp/moe.ipa
           mv /tmp/moe/Payload/CSMoE.app/CSMoE-Full /tmp/CSMoE-Full
       - name: Preparar la app
         run: guiones/armar.sh

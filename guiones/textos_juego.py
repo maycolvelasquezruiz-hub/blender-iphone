@@ -84,15 +84,15 @@ from letra import completar
 completar(buscar('resource/font/font.ttf'), '/tmp/letra-es.ttf'); l = open('/tmp/letra-es.ttf', 'rb').read()
 for f in ('font.ttf', 'df_gb_y9.ttf'): guardar('resource/font/' + f, l)
 
-# 5. Ajustes de imagen al máximo (se siguen pudiendo cambiar en el menú)
-AJUSTES = {'gl_anisotropy': '16', 'gl_max_size': '4096', 'gl_texturemode': 'GL_LINEAR_MIPMAP_LINEAR', 'r_detailtextures': '1',
-           'fastsprites': '0', 'cl_gunsmoke': '1', 'r_texlru': '1024', 'cl_radartype': '0'}
+# 5. Ajustes de imagen (se siguen pudiendo cambiar en el menú). El suavizado de bordes se agrega con SUAVIZAR=4
+AJUSTES = {'gl_anisotropy': '16', 'gl_texturemode': 'GL_LINEAR_MIPMAP_LINEAR', 'fastsprites': '0', 'r_texlru': '1024'}
 for f in ('config.cfg', 'config.cfg.bak'):
     t = open(buscar(f), encoding='latin-1').read()
     for k, v in AJUSTES.items():
         t, n = re.subn(rf'^{k} "[^"]*"', f'{k} "{v}"', t, flags=re.M)
         if not n: t = t.replace('exec keyboard.cfg', f'{k} "{v}"\nexec keyboard.cfg', 1)
     guardar(f, t.encode('latin-1'))
-t = open(buscar('opengl.cfg.bak'), encoding='latin-1').read(); t = re.sub(r'setgl gl_msaa "\d+"', 'setgl gl_msaa "4"', t)
-guardar('opengl.cfg', t.encode('latin-1')); guardar('opengl.cfg.bak', t.encode('latin-1'))
+if os.environ.get('SUAVIZAR'):
+    t = open(buscar('opengl.cfg.bak'), encoding='latin-1').read(); t = re.sub(r'setgl gl_msaa "\d+"', 'setgl gl_msaa "%s"' % os.environ['SUAVIZAR'], t)
+    guardar('opengl.cfg', t.encode('latin-1')); guardar('opengl.cfg.bak', t.encode('latin-1'))
 print(f'textos del juego: {puestos} en español, {quedan} sin usar siguen como venían')
