@@ -1,0 +1,34 @@
+name: Probar CSMoE
+on:
+  push:
+    branches: [csmoe]
+concurrency:
+  group: csmoe
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  probar:
+    name: Probar en ${{ matrix.maquina }}
+    strategy:
+      fail-fast: false
+      matrix:
+        maquina: [macos-26, xcode-27]
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v6
+      - name: Descargar la app oficial
+        run: |
+          sw_vers -productVersion; xcodebuild -version; df -h /
+          curl -sSfL -o /tmp/moe.ipa https://github.com/MoeMod/CSMoE/releases/download/v22-citrus/CSMoE-iOS-3034.ipa
+          echo "8167656ccaa884a473f924ed0b8d8d28eef11ebf623f080b5fef44723d7dc2e7  /tmp/moe.ipa" | shasum -a 256 -c -
+          mkdir -p /tmp/moe && unzip -q /tmp/moe.ipa -d /tmp/moe && rm /tmp/moe.ipa; df -h / | tail -1
+      - name: iPhone simulado
+        run: pruebas/moe.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: moe-${{ matrix.maquina }}
+          path: sal
+          retention-days: 1
