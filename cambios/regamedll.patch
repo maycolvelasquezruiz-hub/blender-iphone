@@ -1,0 +1,26 @@
+diff --git a/regamedll/public/interface.cpp b/regamedll/public/interface.cpp
+index 232fa5b..0981016 100644
+--- a/regamedll/public/interface.cpp
++++ b/regamedll/public/interface.cpp
+@@ -168,6 +168,21 @@ CSysModule *Sys_LoadModule(const char *pModuleName)
+ #endif
+ 	}
+ 
++#if defined(__APPLE__) || defined(__linux__)
++	// on iPhone the working directory is Documents, but the libraries are inside the app:
++	// if it wasn't found, look next to the executable (on Linux, wherever XASH3D_RODIR says)
++	if (!hDLL && pModuleName[0] != '/')
++	{
++#if defined(__APPLE__)
++		_snprintf(szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "@executable_path/%s", pModuleName);
++#else
++		const char *pszAppDir = getenv("XASH3D_RODIR");
++		_snprintf(szAbsoluteModuleName, sizeof(szAbsoluteModuleName), "%s/%s", pszAppDir ? pszAppDir : ".", pModuleName);
++#endif
++		hDLL = dlopen(szAbsoluteModuleName, RTLD_NOW);
++	}
++#endif
++
+ 	return reinterpret_cast<CSysModule *>(hDLL);
+ }
+ 

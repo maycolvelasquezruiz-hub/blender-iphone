@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- El mismo ícono de Xash3D FWGS en Android (android/app/src/main/res/mipmap-anydpi-v26). Android muestra
+       solo el centro de la imagen (72 de 108 partes), por eso el dibujo va ampliado 1,5 veces. -->
+  <rect width="1024" height="1024" fill="#F74843"/>
+  <path transform="translate(512 512) scale(1.5) translate(-512 -512)" fill="#FFFFFF" d="M352.3,335.9l0,64.8l45.7,0l69.9,113l-109.9,171.8l87.3,0l68.4,-103.5l65.5,103.5l90,0l0,-62l-42,-0.7l-70.4,-112.1l109.3,-174.8l-84.1,0l-68.3,106.4l-69,-106.4z"/>
+</svg>

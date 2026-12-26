@@ -1,0 +1,87 @@
+import XCTest
+
+/// Maneja la app como una persona en un iPhone simulado y saca fotos.
+/// Los datos del juego son los de datos_prueba.py: no llevan nada de Valve.
+final class Pantalla: XCTestCase {
+    let app = XCUIApplication(bundleIdentifier: "su.xash.engine")
+    // Los toques se mandan "al fondo" (la pantalla entera): el juego nunca se queda quieto
+    // y Xcode esperaría un minuto por cada toque si se los mandara a la app.
+    let fondo = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    let inicio = Date()
+
+    override func setUp() { continueAfterFailure = true }
+
+    func di(_ t: String) { print(String(format: "PRUEBA %5.1f s: %@", Date().timeIntervalSince(inicio), t)) }
+
+    func foto(_ n: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = n
+        a.lifetime = .keepAlways
+        add(a)
+        di("foto \(n)")
+    }
+
+    /// Toca un punto de la pantalla acostada; x e y van de 0 a 1.
+    func toca(_ x: Double, _ y: Double, _ que: String, dura: Double = 0.15, espera: UInt32 = 3) {
+        punto(x, y).press(forDuration: dura)
+        di("toqué \(que)")
+        sleep(espera)
+    }
+
+    func punto(_ x: Double, _ y: Double) -> XCUICoordinate {
+        fondo.coordinate(withNormalizedOffset: CGVector(dx: 1 - y, dy: x))
+    }
+
+    func arrastra(_ x: Double, _ y: Double, a x2: Double, _ y2: Double, _ que: String) {
+        punto(x, y).press(forDuration: 0.1, thenDragTo: punto(x2, y2))
+        di("arrastré \(que)")
+        sleep(1)
+    }
+
+    func jugar(_ juego: String, _ nombre: String) {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        sleep(4)
+        foto("\(nombre)-00-lista")
+        di("botones: \(app.buttons.allElementsBoundByIndex.map { $0.identifier + "|" + $0.label })")
+        let celda = app.cells.containing(.button, identifier: juego).firstMatch
+        let play = celda.exists ? celda.buttons.firstMatch : app.buttons.firstMatch
+        di("casilla de \(juego): \(celda.exists)")
+        play.tap()
+        sleep(20)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(5)
+        foto("\(nombre)-01-menu")
+        toca(0.108, 0.667, "Play CS")
+        foto("\(nombre)-02-jugar")
+        toca(0.082, 0.3875, "Play On LAN")
+        toca(0.082, 0.3875, "Create", espera: 4)
+        foto("\(nombre)-03-crear")
+        toca(0.364, 0.381, "el mapa de la lista")
+        foto("\(nombre)-04-mapa")
+        toca(0.059, 0.383, "OK", espera: 25)
+        foto("\(nombre)-05-partida")
+        sleep(10)
+        foto("\(nombre)-06-equipo")
+        toca(0.346, 0.319, "equipo", espera: 5)
+        foto("\(nombre)-07-personaje")
+        toca(0.346, 0.319, "personaje", espera: 15)
+        foto("\(nombre)-08-dentro")
+        toca(0.8405, 0.523, "disparar", dura: 1.5)
+        foto("\(nombre)-09-disparo")
+        arrastra(0.7, 0.45, a: 0.6, 0.45, "la mirada")
+        arrastra(0.2, 0.6, a: 0.2, 0.4, "los pasos")
+        foto("\(nombre)-10-movido")
+        toca(0.31, 0.208, "menú de bots")
+        foto("\(nombre)-11-bots")
+        toca(0.1, 0.4, "Kill all bots", espera: 2)
+        sleep(30)
+        foto("\(nombre)-12-despues")
+        di("sigue abierta: \(app.state == .runningForeground)")
+        XCTAssertEqual(app.state, .runningForeground)
+        app.terminate()
+    }
+
+    func test1CounterStrike() { jugar("Counter-Strike", "cs") }
+    func test2ConditionZero() { jugar("Condition Zero", "cz") }
+}

@@ -1,0 +1,13 @@
+diff --git a/cl_dll/menu.cpp b/cl_dll/menu.cpp
+index 6775e27..26c7b75 100644
+--- a/cl_dll/menu.cpp
++++ b/cl_dll/menu.cpp
+@@ -381,7 +381,7 @@ void CHudMenu::ShowVGUIMenu( int menuType )
+ 		szCmd = "exec touch/custom/dm_menu.cfg";
+ 		break;
+ 	case MENU_NUMERICAL_MENU:
+-#ifdef __ANDROID__
++#if defined(__ANDROID__) || defined(CS16_IPHONE)
+ 		szCmd = "exec touch/numerical_menu.cfg";
+ 		break;
+ #else

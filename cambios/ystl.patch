@@ -1,0 +1,23 @@
+diff --git a/ystl/platform.h b/ystl/platform.h
+index 9aebd1e..65ef188 100644
+--- a/ystl/platform.h
++++ b/ystl/platform.h
+@@ -342,6 +342,7 @@ struct Platform : public Singleton<Platform> {
+   bool bsd = false;
+   bool hurd = false;
+   bool android = false;
++  bool ios = false;
+   bool x64 = false;
+   bool arm = false;
+   bool ppc = false;
+@@ -362,6 +363,10 @@ struct Platform : public Singleton<Platform> {
+     android = true;
+ #endif
+ 
++#if defined(CS16_IPHONE)
++    ios = true;
++#endif
++
+ #if defined(YSTL_POSIX)
+     nix = true;
+ #endif

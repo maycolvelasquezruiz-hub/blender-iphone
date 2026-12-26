@@ -1,0 +1,165 @@
+diff --git a/engine/platform/ios/ios.m b/engine/platform/ios/ios.m
+index 81db7d9..09b9399 100644
+--- a/engine/platform/ios/ios.m
++++ b/engine/platform/ios/ios.m
+@@ -118,14 +118,12 @@ char *IOS_GetUDID( void )
+         (__bridge NSString *)kSecValueData: idBytes,
+ 	};
+ 	
++	strncpy( udid, id.UTF8String, sizeof(udid) - 1);
++	
++	// if the keychain can't be used, the id is valid until the app is closed: the callers don't expect NULL
+ 	OSStatus retval = SecItemAdd((__bridge CFDictionaryRef)setattrs, nil);
+ 	if (retval != errSecSuccess)
+-	{
+ 		NSLog(@"Xash: Failed to set UDID: SecItemAdd returned %d", retval);
+-		return nil;
+-	}
+-	
+-	strncpy( udid, id.UTF8String, sizeof(udid) - 1);
+ 	
+ 	return udid;
+ }
+diff --git a/filesystem/gameinfo.c b/filesystem/gameinfo.c
+index 2c1ed0f..553d828 100644
+--- a/filesystem/gameinfo.c
++++ b/filesystem/gameinfo.c
+@@ -491,6 +491,10 @@ static void FS_ParseGenericGameInfo( gameinfo_t *GameInfo, const char *buf, cons
+ 			Q_snprintf( GameInfo->game_dll_osx, sizeof( GameInfo->game_dll_osx ), "%s.dylib", gamedll );
+ 	}
+ 
++	// Condition Zero sits on top of Counter-Strike, but not every copy of its liblist.gam says so
++	if( COM_StringEmpty( GameInfo->falldir ) && !Q_stricmp( GameInfo->gamefolder, "czero" ))
++		Q_strncpy( GameInfo->falldir, "cstrike", sizeof( GameInfo->falldir ));
++
+ 	// make sure what gamedir is really exist
+ 	// a1ba: why we are doing this???
+ 	Q_snprintf( token, sizeof( token ), "%s/%s", fs_rootdir, GameInfo->falldir );
+diff --git a/ios/Launcher/AppDelegate.m b/ios/Launcher/AppDelegate.m
+index a77cee6..3b0fc38 100644
+--- a/ios/Launcher/AppDelegate.m
++++ b/ios/Launcher/AppDelegate.m
+@@ -18,7 +18,6 @@ GNU General Public License for more details.
+ #import "dlfcn.h"
+ #import "Alert.h"
+ #import "Downloader.h"
+-#import <AppTrackingTransparency/AppTrackingTransparency.h>
+ 
+ NSURL *documentsDirctory;
+ NSString *libraryDirectory;
+@@ -60,11 +59,6 @@ NSString *libraryDirectory;
+ 		[self.window makeKeyAndVisible];
+ 	}
+ 	
+-	if (@available(iOS 14, *))
+-	{
+-		//engine will retrieve the id later
+-		[ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus status){}];
+-	}
+ 	[LibDownloader fetchManifest];
+ 	return YES;
+ }
+@@ -102,6 +96,8 @@ int (*Host_main)(int, char **, const char *, int, const char*);
+ 	if (![game.gameDir isEqualToString:@"valve"])
+ 		savedArgs = [savedArgs stringByAppendingFormat:@" -game %@", game.gameDir];
+ 	
++	savedArgs = [game prepareCS16Client:savedArgs];
++	
+ 	NSArray<NSString*> *args = [savedArgs componentsSeparatedByString:@" "];
+ 	
+ 	char **argv = calloc(args.count + 2, sizeof(char*));
+diff --git a/ios/Launcher/Downloader.m b/ios/Launcher/Downloader.m
+index 120e5db..c92f84f 100644
+--- a/ios/Launcher/Downloader.m
++++ b/ios/Launcher/Downloader.m
+@@ -54,13 +54,14 @@ NSString *sha256ForFile(NSString *filePath) {
+ 		NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse*)response;
+ 		if (error)
+ 		{
+-			[Alert displayErrorAlertWithMessage:[NSString stringWithFormat:@"Request for manifest failed with error: %@", error.localizedDescription]];
++			// not worth an alert: the app has everything it needs to be used without internet
++			NSLog(@"Request for manifest failed with error: %@", error.localizedDescription);
+ 			goto loadfromdisk;
+ 		}
+ 		
+ 		if (httpResponse.statusCode < 200 || httpResponse.statusCode > 299 )
+ 		{
+-			[Alert displayErrorAlertWithMessage:[NSString stringWithFormat:@"Request for manifest returned with non-success code: %ld", httpResponse.statusCode]];
++			NSLog(@"Request for manifest returned with non-success code: %ld", (long)httpResponse.statusCode);
+ 			goto loadfromdisk;
+ 		}
+ 		manifest = [NSJSONSerialization JSONObjectWithData:data options:0 error:&serializationerror];
+diff --git a/ios/Launcher/Game.h b/ios/Launcher/Game.h
+index cc4d54c..d522399 100644
+--- a/ios/Launcher/Game.h
++++ b/ios/Launcher/Game.h
+@@ -53,6 +53,9 @@ typedef struct {
+ - (IBAction)startGame;
+ - (BOOL)signGame;
+ 
++// Launch arguments for Counter-Strike and Condition Zero, which use the CS16Client bundled with the app
++- (NSString *)prepareCS16Client:(NSString *)args;
++
+ @end
+ 
+ #define BACKGROUND_ROWS 3
+diff --git a/ios/Launcher/Game.m b/ios/Launcher/Game.m
+index 1b2c44b..5f49ef7 100644
+--- a/ios/Launcher/Game.m
++++ b/ios/Launcher/Game.m
+@@ -479,6 +479,27 @@ UIWindow *alertWindow;
+ 	return YES;
+ }
+ 
++// CS16Client is part of this app. Its bots (YaPB) load the real game library by themselves, so they have to
++// be told where it is: this is what CS16Client passes to the engine on Android (-dll @yapb, gamelibdir, extras)
++- (NSString *)prepareCS16Client:(NSString *)args {
++	NSString *client = [NSBundle.mainBundle pathForResource:@"cstrike" ofType:nil];
++	BOOL czero = [self.gameDir isEqualToString:@"czero"];
++	
++	if (!client || !(czero || [self.gameDir isEqualToString:@"cstrike"]))
++		return args;
++	
++	setenv("XASH3D_GAMELIBDIR", [client stringByAppendingPathComponent:@"dlls"].fileSystemRepresentation, 1);
++	
++	// the extras of Counter-Strike (touch buttons, menus) are for Condition Zero too
++	if (czero)
++		setenv("XASH3D_EXTRAS_PAK1", [client stringByAppendingPathComponent:@"extras.pk3"].fileSystemRepresentation, 1);
++	
++	if ([[args componentsSeparatedByString:@" "] containsObject:@"-dll"])
++		return args;
++	
++	return [args stringByAppendingString:@" -dll dlls/yapb_ios_arm64.dylib"];
++}
++
+ - (UIImageView*)getViewForThumbnail {
+ 	if (self.thumbnailView)
+ 		return self.thumbnailView;
+diff --git a/ios/Launcher/Info.plist b/ios/Launcher/Info.plist
+index c9d4d02..f076ee2 100644
+--- a/ios/Launcher/Info.plist
++++ b/ios/Launcher/Info.plist
+@@ -6,6 +6,10 @@
+ 	<true/>
+ 	<key>LSSupportsGameMode</key>
+ 	<true/>
++	<key>LSSupportsOpeningDocumentsInPlace</key>
++	<true/>
++	<key>UIFileSharingEnabled</key>
++	<true/>
+ 	<key>UIApplicationSceneManifest</key>
+ 	<dict>
+ 		<key>UIApplicationSupportsMultipleScenes</key>
+diff --git a/ios/Launcher/SceneDelegate.m b/ios/Launcher/SceneDelegate.m
+index 1b34d9d..83830d9 100644
+--- a/ios/Launcher/SceneDelegate.m
++++ b/ios/Launcher/SceneDelegate.m
+@@ -117,6 +117,8 @@ extern int (*Host_main)(int, char **, const char *, int, const char*);
+ 	if (![game.gameDir isEqualToString:@"valve"])
+ 		savedArgs = [savedArgs stringByAppendingFormat:@" -game %@", game.gameDir];
+ 	
++	savedArgs = [game prepareCS16Client:savedArgs];
++	
+ 	NSArray<NSString*> *args = [savedArgs componentsSeparatedByString:@" "];
+ 	
+ 	char **argv = calloc(args.count + 2, sizeof(char*));

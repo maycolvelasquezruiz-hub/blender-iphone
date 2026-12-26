@@ -1,0 +1,98 @@
+diff --git a/cmake/YapbFlags.cmake b/cmake/YapbFlags.cmake
+index 9db0312..9b558f0 100644
+--- a/cmake/YapbFlags.cmake
++++ b/cmake/YapbFlags.cmake
+@@ -45,6 +45,11 @@ if(CLANG_OR_GCC AND NOT ANDROID)
+     list(APPEND _strict_cflags -Wall -Wextra -Wpedantic -Werror)
+   endif()
+ 
++  # new xcode versions bring new warnings, they are not a reason to stop
++  if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++    list(APPEND _strict_cflags -Wno-error)
++  endif()
++
+   list(APPEND _cflags -Wno-date-time -D_FILE_OFFSET_BITS=64)
+ 
+   if(NOT YAPB_NATIVE AND NOT CPU_NON_X86 AND NOT IS_ZIG)
+@@ -184,6 +189,10 @@ if(CLANG_OR_GCC AND NOT ANDROID)
+       list(APPEND _ldflags -mmacosx-version-min=11.0 -Wl,-dead_strip)
+       list(APPEND _ldflags -Wl,--as-needed -Wl,--no-undefined)
+       list(APPEND _dist_ldflags -Wl,-soname,yapb${LIB_SUFFIX}.dylib)
++    elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
++      # the minimum version comes from CMAKE_OSX_DEPLOYMENT_TARGET;
++      # hide ystl's operator new/delete overrides, other modules must not bind to them
++      list(APPEND _ldflags "-Wl,-unexported_symbol,__Zn*" "-Wl,-unexported_symbol,__Zd*" -Wl,-unexported_symbol,___cxa_pure_virtual)
+     else()
+       list(APPEND _cflags -mmacosx-version-min=10.9)
+       list(APPEND _ldflags -lstdc++ -mmacosx-version-min=10.9)
+diff --git a/inc/config.h b/inc/config.h
+index 7bf778d..d2723e2 100644
+--- a/inc/config.h
++++ b/inc/config.h
+@@ -433,7 +433,8 @@ public:
+ 
+   // get's random logo index
+   int32_t GetRandomLogoDecalIndex () const {
+-    return static_cast<int32_t> (logos_indices_.random ());
++    // game data without decals.wad leaves this list empty, and random () on it closes the game
++    return logos_indices_.empty () ? 0 : static_cast<int32_t> (logos_indices_.random ());
+   }
+ 
+   // get custom value
+diff --git a/src/config.cpp b/src/config.cpp
+index 85e0d74..1dd98a0 100644
+--- a/src/config.cpp
++++ b/src/config.cpp
+@@ -158,7 +158,7 @@ void Config::LoadMainConfig (bool is_first_load) {
+   }
+ 
+   // android is a bit hard to play, lower the difficulty by default
+-  if (ystl::plat.android && cv_difficulty.As<int> () > 3) {
++  if ((ystl::plat.android || ystl::plat.ios) && cv_difficulty.As<int> () > 3) {
+     cv_difficulty.Set (3);
+   }
+ 
+diff --git a/src/engine.cpp b/src/engine.cpp
+index 53a6d73..06f5242 100644
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -885,6 +885,7 @@ void Game::ConstructCsBinaryName (ystl::SmallArray<ystl::String> &libs) {
+       { "_android_amd64",  [] { return ystl::plat.android && ystl::plat.x64 && !ystl::plat.arm; } },
+       { "_android_armv7l", [] { return ystl::plat.android && ystl::plat.arm; } },
+       { "_android_i386",   [] { return ystl::plat.android && !ystl::plat.arm && !ystl::plat.x64; } },
++      { "_ios_arm64",      [] { return ystl::plat.ios; } },
+       { "_psvita",         [] { return ystl::plat.psvita; } },
+       { "_arm64",          [] { return ystl::plat.x64 && ystl::plat.arm; } },
+       { "_ppc64le",        [] { return ystl::plat.x64 && ystl::plat.ppc; } },
+@@ -944,7 +945,8 @@ bool Game::LoadCsBinary () {
+   for (const auto &lib : libs) {
+     ystl::String path {};
+ 
+-    if (ystl::plat.android) {
++    // like on android, on iphone the game library lives inside the app, not in the game directory
++    if (ystl::plat.android || ystl::plat.ios) {
+       // this will be removed as soon as mod downloader will be implemented on engine side
+       auto gamelibdir = ystl::plat.env ("XASH3D_GAMELIBDIR");
+       path = ystl::strings.join_path (gamelibdir, lib) + kLibrarySuffix;
+@@ -1136,7 +1138,7 @@ bool Game::Postload () {
+     game_flags_ |= GameFlags::ReHLDS;
+   }
+ 
+-  if (ystl::plat.android || ystl::plat.emscripten) {
++  if (ystl::plat.android || ystl::plat.ios || ystl::plat.emscripten) {
+     game_flags_ |= (GameFlags::Xash3D | GameFlags::Mobility | GameFlags::HasBotVoice | GameFlags::ReGameDLL);
+ 
+     if (Is (GameFlags::Metamod)) {
+diff --git a/src/storage.cpp b/src/storage.cpp
+index ce051d2..f7446f3 100644
+--- a/src/storage.cpp
++++ b/src/storage.cpp
+@@ -527,7 +527,7 @@ ystl::StringRef Storage::GetRunningPathVfs () {
+ }
+ 
+ void Storage::CheckInstallLocation () {
+-  if (ystl::plat.android || ystl::plat.emscripten) {
++  if (ystl::plat.android || ystl::plat.ios || ystl::plat.emscripten) {
+     use_non_relative_paths_ = true;
+     return;
+   }
