@@ -1,4 +1,4 @@
-name: Probar CSMoE
+name: CSMoE en español
 on:
   push:
     branches: [csmoe]
@@ -7,31 +7,42 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  probar:
-    name: Probar en ${{ matrix.maquina }}
+  app:
+    name: Preparar y probar en ${{ matrix.maquina }}
     strategy:
       fail-fast: false
       matrix:
-        maquina: [macos-26, xcode-27]
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[27]') && '["macos-26","xcode-27"]' || contains(github.event.head_commit.message, '[solo 27]') && '["xcode-27"]' || '["macos-26"]') }}
     runs-on: ${{ matrix.maquina }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
-      - name: Preparar
+      - name: Descargar la app oficial
+        run: |
+          sw_vers -productVersion; xcodebuild -version
+          curl -sSfL -o /tmp/moe.ipa https://github.com/MoeMod/CSMoE/releases/download/v22-citrus/CSMoE-iOS-3034.ipa
+          echo "8167656ccaa884a473f924ed0b8d8d28eef11ebf623f080b5fef44723d7dc2e7  /tmp/moe.ipa" | shasum -a 256 -c -
+          mkdir -p /tmp/moe && unzip -q /tmp/moe.ipa -d /tmp/moe && rm /tmp/moe.ipa
+          mv /tmp/moe/Payload/CSMoE.app/CSMoE-Full /tmp/CSMoE-Full
+      - name: Preparar la app
+        run: guiones/armar.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipa-${{ matrix.maquina }}
+          path: sal/CSMoE.ipa
+          retention-days: 1
+      - name: Preparar las pruebas
         run: |
           curl -sSfL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
           echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  /tmp/xg.zip" | shasum -a 256 -c -; unzip -q /tmp/xg.zip -d /tmp
-      - name: Descargar la app oficial
-        run: |
-          sw_vers -productVersion; xcodebuild -version; df -h /
-          curl -sSfL -o /tmp/moe.ipa https://github.com/MoeMod/CSMoE/releases/download/v22-citrus/CSMoE-iOS-3034.ipa
-          echo "8167656ccaa884a473f924ed0b8d8d28eef11ebf623f080b5fef44723d7dc2e7  /tmp/moe.ipa" | shasum -a 256 -c -
-          mkdir -p /tmp/moe && unzip -q /tmp/moe.ipa -d /tmp/moe && rm /tmp/moe.ipa; df -h / | tail -1
       - name: iPhone simulado
         run: pruebas/moe.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: moe-${{ matrix.maquina }}
-          path: sal
+          path: |
+            sal/*.log
+            sal/*.ips
+            sal/fotos
           retention-days: 1
