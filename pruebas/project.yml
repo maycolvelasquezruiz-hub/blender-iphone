@@ -1,0 +1,36 @@
+name: Pruebas
+options:
+  deploymentTarget:
+    iOS: '15.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ''
+    GENERATE_INFOPLIST_FILE: true
+targets:
+  Anfitrion:   # una app vacía: las pruebas de Xcode la piden para poder correr
+    type: application
+    platform: iOS
+    sources: [Anfitrion]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pruebas.anfitrion
+  Pantalla:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Pantalla]
+    dependencies:
+    - target: Anfitrion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pruebas.pantalla
+        TEST_TARGET_NAME: Anfitrion
+schemes:
+  Pruebas:
+    build:
+      targets:
+        Anfitrion: all
+        Pantalla: [test]
+    test:
+      targets: [Pantalla]

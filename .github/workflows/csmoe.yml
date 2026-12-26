@@ -3,8 +3,7 @@ on:
   push:
     branches: [csmoe]
 concurrency:
-  group: csmoe
-  cancel-in-progress: true
+  group: csmoe-${{ github.sha }}
 permissions:
   contents: read
 jobs:
@@ -15,9 +14,13 @@ jobs:
       matrix:
         maquina: [macos-26, xcode-27]
     runs-on: ${{ matrix.maquina }}
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
+      - name: Preparar
+        run: |
+          curl -sSfL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+          echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  /tmp/xg.zip" | shasum -a 256 -c -; unzip -q /tmp/xg.zip -d /tmp
       - name: Descargar la app oficial
         run: |
           sw_vers -productVersion; xcodebuild -version; df -h /
