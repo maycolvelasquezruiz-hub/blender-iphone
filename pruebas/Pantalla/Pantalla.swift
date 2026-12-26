@@ -4,11 +4,9 @@ import XCTest
 /// Los datos del juego son los de datos_prueba.py: no llevan nada de Valve.
 final class Pantalla: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: "su.xash.engine")
-    // Los toques se mandan "al fondo" (la pantalla entera): el juego nunca se queda quieto
-    // y Xcode esperaría un minuto por cada toque si se los mandara a la app.
     let fondo = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let inicio = Date()
-    var alReves = false
+    var modo = 0   // de qué forma se le dicen a Xcode los puntos de la pantalla acostada: se queda con la primera que sirva
 
     override func setUp() { continueAfterFailure = true }
 
@@ -36,7 +34,12 @@ final class Pantalla: XCTestCase {
 
     /// Un punto de la pantalla acostada; x e y van de 0 a 1.
     func punto(_ x: Double, _ y: Double) -> XCUICoordinate {
-        fondo.coordinate(withNormalizedOffset: alReves ? CGVector(dx: y, dy: 1 - x) : CGVector(dx: 1 - y, dy: x))
+        switch modo {
+        case 0: return app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        case 1: return fondo.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        case 2: return fondo.coordinate(withNormalizedOffset: CGVector(dx: 1 - y, dy: x))
+        default: return fondo.coordinate(withNormalizedOffset: CGVector(dx: y, dy: 1 - x))
+        }
     }
 
     @discardableResult
@@ -69,11 +72,9 @@ final class Pantalla: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(4)
         foto("\(nombre)-01-menu")
-        if !toca(0.151, 0.697, "Play CS") {
-            alReves = true
-            di("probando con la pantalla al revés")
-            toca(0.151, 0.697, "Play CS")
-        }
+        di("medidas: app \(app.frame), fondo \(fondo.frame)")
+        modo = 0
+        while !toca(0.151, 0.697, "Play CS (modo \(modo))"), modo < 3 { modo += 1 }
         foto("\(nombre)-02-jugar")
         toca(0.148, 0.384, "Play On LAN")
         foto("\(nombre)-03-lan")

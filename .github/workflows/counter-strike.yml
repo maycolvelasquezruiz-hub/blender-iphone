@@ -55,7 +55,7 @@ jobs:
           curl -sSfL -o /tmp/xg.zip "$XCODEGEN"; echo "$XCODEGEN_SHA  /tmp/xg.zip" | shasum -a 256 -c -; unzip -q /tmp/xg.zip -d /tmp
       # si solo cambió la prueba, sirve la app que ya se armó
       - id: app
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             sal/Launcher.app
@@ -71,6 +71,13 @@ jobs:
         run: |
           guiones/traer.sh; guiones/armar.sh iphonesimulator
           python3 pruebas/datos_prueba.py obra/juego obra/motor obra/cs16
+      - uses: actions/cache/save@v5
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: |
+            sal/Launcher.app
+            obra/juego
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: iPhone simulado
         run: pruebas/simulador.sh
       - uses: actions/upload-artifact@v7
