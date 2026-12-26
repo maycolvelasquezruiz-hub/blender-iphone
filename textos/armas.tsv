@@ -1,0 +1,344 @@
+weapon_knife	Cuchillo Seal
+weapon_restrictionpistol	Pistola eléctrica
+weapon_voidpistol	Vengador del vacío
+weapon_voidpistolex	Vengador del vacío EX
+weapon_gunkata	Elites del abismo
+weapon_desperado	Python Desperado
+weapon_y21s1jetgunmd	PB-4 Embrujo helado
+weapon_vulcanus1	Vulcanus-1
+weapon_deagled	Desert Eagle doble
+weapon_huntbow	Arco del cazador
+weapon_gungnir	Gungnir
+weapon_sgdrill	Taladro Tiburón
+weapon_sgdrillex	Taladro Dragón
+weapon_gatlingex	Gatling Solar
+weapon_magicsg	Escopeta Estelar
+weapon_lasersg	Escopeta Bestia oscura
+weapon_m3dragon	M3 Dragón negro
+weapon_m3dragonm	M3 Megalodón
+weapon_m3dragonex	M3 Dragón celestial
+weapon_ksg12	KSG-12
+weapon_thanatos11	Thanatos-11
+weapon_blockas	Bloques M777
+weapon_bouncer	Bouncer
+weapon_buffsg552ex	SG552 Lobo de lava
+weapon_qbarrel	Escopeta de 4 cañones
+weapon_tbarrel	Escopeta de 3 cañones
+weapon_buffm249	M249 Fénix
+weapon_crossbow	Ballesta
+weapon_crossbowex21	Ballesta estelar
+weapon_blockar	Bloques V2
+weapon_stunrifle	Rifle Tormenta
+weapon_buffm4	M4A1 Caballero oscuro
+weapon_buffak	AK-47 Paladín
+weapon_halogun	Rey de cristal
+weapon_revivegun	Rueda estelar
+weapon_chainsr	Hecate II Sombra
+weapon_buffawp	AWP Soberano
+weapon_ak47l	AK-47 Torbellino
+weapon_mp7a1d	MP7A1 doble
+weapon_mp7a1p	MP7A1
+weapon_m32venom	M32 Veneno
+weapon_m95tiger	M95 Tigre
+weapon_y20s2scard	SCAR-D Bosque
+weapon_janus7	Janus-7
+weapon_y22s3janus7	Janus-7 Jungla
+weapon_janus7xmas	Janus-7 Navidad
+weapon_spsmg	Subfusil de vapor
+weapon_coilgun	Mil agujas
+weapon_molotov	Molotov
+weapon_pianogunex	Piano silencioso EX
+weapon_pianogun	Piano silencioso
+weapon_cannonex	Cañón Dragón rojo
+weapon_speargun	Arpón de Poseidón
+weapon_speargunm	Arpón cazador
+weapon_guillotine	Guillotina
+weapon_guillotineex	Guillotina EX
+weapon_sgmissile	Escopeta de misiles
+weapon_sgmissilem	Ballesta de misiles
+weapon_sgmissileex	Escopeta de misiles Zero
+weapon_winggun	Alas del alba
+weapon_wondercannon	Dragón de fuego
+weapon_wondercannonex	Dragón de hielo
+weapon_airburster	Cañón de viento
+weapon_watercannon	Cañón de agua helada
+weapon_flamethrower	Lanzallamas
+weapon_poisongun	Lanzallamas tóxico
+weapon_fglauncher	Lanza cohetes de fiesta
+weapon_drillgun	Taladro espiral
+weapon_lockongun	F2000 Crepúsculo
+weapon_balrog5	Balrog-5
+weapon_charger5	Charger-5
+weapon_janusmk5	Janus-5
+weapon_thanatos5	Thanatos-5
+weapon_oicw	OICW
+weapon_sprifle	Rifle de vapor
+weapon_bufffiveseven	Five-seveN Bestia
+weapon_leapstrikegun	Juicio dimensional
+weapon_thunderpistol	Thunder .50
+weapon_bloodhunter	Cazador de sangre
+weapon_kronos1	Kronos-1
+weapon_infinity	Infinity doble
+weapon_infinityex1	Infinity roja doble
+weapon_infinityex2	Infinity dorada doble
+weapon_monkeywpnset2	Arma de Wujing
+weapon_infinityss	Infinity plateada
+weapon_infinitysr	Infinity roja
+weapon_infinitysb	Infinity negra
+weapon_thanatos1	Thanatos-1
+weapon_anaconda	Anaconda
+weapon_tknife	Cuchillo arrojadizo
+weapon_tknifeex	Cuchillo arrojadizo x2
+weapon_tknifeex2	Cuchillo arrojadizo x3
+weapon_waterpistol	Pistola de agua
+weapon_balrog1	Balrog-1
+weapon_musket	Mosquete de fuego
+weapon_dfpistol	Pistola de fuego
+weapon_turbulent1	Turbulent-1
+weapon_m79	M79
+weapon_m79g	M79 dorado
+weapon_firecracker	Petardos
+weapon_janus1	Janus-1
+weapon_sapientia	Sapientia
+weapon_kingcobra	King Cobra
+weapon_m950	Calico M950
+weapon_m950se	Calico M950 SE
+weapon_skull1	Skull-1
+weapon_skull2	Skull-2
+weapon_sfpistol	Rayo mortal
+weapon_y22s2sfpistol	Rayo mortal EX
+weapon_thanatos3	Thanatos-3
+weapon_mk3a1	MK3A1
+weapon_mk3a1se	MK3A1 SE
+weapon_m1887	M1887
+weapon_m1887g	M1887 dorada
+weapon_m1887xmas	M1887 Navidad
+weapon_rainbowgun	Arcoíris
+weapon_vulcanus11	Vulcanus-11
+weapon_spas12	SPAS-12
+weapon_spas12ex	SPAS-12 EX
+weapon_spas12ex2	SPAS-12 DX
+weapon_skull3	Skull-3
+weapon_vulcanus3	Vulcanus-3
+weapon_kriss	KRISS Super V
+weapon_dualkriss	KRISS doble
+weapon_dualkrisshero	KRISS doble Héroe
+weapon_dualuzi	Uzi doble
+weapon_janus3	Janus-3
+weapon_thompson	Thompson
+weapon_m14ebr	M14 EBR
+weapon_blockmg	Bloques Leopard-2
+weapon_buffng7	NG7 Baluarte
+weapon_m2	M2
+weapon_mgsm	M2-HB Metal
+weapon_spsg	Escopeta de vapor
+weapon_m134	Minigun M134
+weapon_m134xmas	Minigun Navidad
+weapon_m134ex	Minigun EX
+weapon_laserminigun	Minigun láser
+weapon_kronos7	Kronos-7
+weapon_ozwpnset1	Ametralladora de hojalata
+weapon_ignitemg	Ignite-7
+weapon_mg36	MG36
+weapon_laserfist	Puño láser
+weapon_laserfistex	Puño láser MK2
+weapon_kronos3	Kronos-3
+weapon_crow1	Crow-1
+weapon_crow3	Crow-3
+weapon_crow7	Crow-7
+weapon_crow5	Crow-5
+weapon_crow11	Crow-11
+weapon_vulcanus5	Vulcanus-5
+weapon_tar21	TAR-21
+weapon_skull5	Skull-5
+weapon_broad	Cascada de hielo
+weapon_mg3	MG3
+weapon_mg3xmas	MG3 Navidad
+weapon_bow	Arco
+weapon_balrog7	Balrog-7
+weapon_starchaserar	Rifle Lucero
+weapon_starchasersr	Francotirador Lucero
+weapon_skull11	Skull-11
+weapon_janus11	Janus-11
+weapon_railcannon	Cañón de riel
+weapon_kronos12	Kronos-12
+weapon_balrog11	Balrog-11
+weapon_balrog11b	Balrog-11 azul
+weapon_balrog3	Balrog-3
+weapon_balrog11wc	Balrog-11 dorado
+weapon_sfsmg	Subfusil Tempestad
+weapon_y23s1sfsmg	Subfusil Tempestad EX
+weapon_tmpdragon	TMP Dragón
+weapon_y23s2buffaug	AUG Rey de corazones
+weapon_buffaug	AUG Guardián
+weapon_buffsg552	SG552 Lobo
+weapon_kronos5	Kronos-5
+weapon_sfgun	Cañón estelar
+weapon_ethereal	Ethereal
+weapon_railgun	Escopeta de riel
+weapon_sfsniper	Thor
+weapon_destroyer	Destructor
+weapon_m400	M200 Parca
+weapon_m82	Parker-Hale M82
+weapon_m24	M24
+weapon_trg42	TRG-42
+weapon_trg42g	TRG-42 platino
+weapon_mosin	Mosin-Nagant
+weapon_plasmagun	Rifle de plasma
+weapon_m95	Barrett M95
+weapon_m95xmas	Barrett M95 Navidad
+weapon_wa2000	WA2000
+weapon_as50	AS50
+weapon_as50g	AS50 dorado
+weapon_bendita	Bendita
+weapon_bpgm	PGM Hecate II gastado
+weapon_sl8	SL8
+weapon_sl8g	SL8 dorado
+weapon_sl8ex	SL8 EX
+weapon_zgun	AWP-Z
+weapon_stg44	StG44
+weapon_cartbluec	Rifle azul de Dao
+weapon_cartredl	Rifle rojo de Bazzi
+weapon_lightzg	Pistola de Barbie
+weapon_heavyzg	Pistola del Carnicero
+weapon_charger7	Charger-7
+weapon_m249ep	M249 Rey de la selva
+weapon_coilmg	Ametralladora de rayos
+weapon_thanatos7	Thanatos-7
+weapon_m249ex	Skull-7
+weapon_skull8	Skull-8
+weapon_skull6	Skull-6
+weapon_spmg	Ametralladora de vapor
+weapon_hk23	HK23
+weapon_hk121ex	HK121 Lobo
+weapon_m60	M60E4
+weapon_mk48	MK48
+weapon_k3	K3
+weapon_cameragun	Cámara de ídolo
+weapon_sfmg	Cometa rojo
+weapon_bison	PP-Bizon
+weapon_guitar	Guitarra
+weapon_violingun	Violín
+weapon_gilboaex	Gilboa EX
+weapon_m4a1dragon	M4A1 Dragón azul
+weapon_ak47dragon	AK-47 Dragón rojo
+weapon_ak47g	AK-47 dorado
+weapon_m1garand	M1 Garand
+weapon_skull4	Skull-4
+weapon_gatling	Gatling
+weapon_chainsaw	Motosierra
+weapon_chainsawm	Motosierra Parca
+weapon_chainsawex	Motosierra de luz
+weapon_cannon	Cañón Dragón negro
+weapon_at4	AT4
+weapon_at4ex	AT4 CS
+weapon_rpg7	RPG-7
+weapon_bazooka	Bazuca
+weapon_hegrenade	Granada explosiva
+weapon_claymore	Mina Claymore
+weapon_sbmine	Mina con sensor
+weapon_sfturret	Torreta automática
+weapon_bunkerbuster	Ataque desde el cielo
+weapon_patroldrone	Dron de patrulla
+weapon_divinetitan	Titán sagrado
+weapon_stickybomb	Granada pegajosa
+weapon_holybomb_ex	Granada sagrada EX
+weapon_holybomb	Granada sagrada
+weapon_chinaeventbomb	Granada de arroz
+weapon_waterbomb	Globo de agua
+weapon_y20s1grenade	Granada trueno
+weapon_pumpkin	Granada calabaza
+weapon_m24grenade	Granada M24
+weapon_fgrenade2	Granada de fragmentación
+weapon_fgrenade	Granada de fuego
+weapon_heartbomb	Granada corazón
+weapon_cake	Granada pastel
+weapon_mooncake	Granada pastel de luna
+weapon_cartfrag	Granada de Dao
+weapon_sfgrenade	Granada de plasma
+weapon_chaingren	Granada tiburón
+z4b_infinityx	Infinity X doble
+z4b_frequency1	Frequency F1
+z4b_deagleb	Deagle Shura
+z4b_malorian3516	Malorian Arms 3516
+z4b_m37se	M37 Villano
+z4b_cannonplasma	Cañón de plasma
+z4b_cannontiger	Cañón Tigre
+z4b_m134heroi	Minigun Vórtice i7
+z4b_xm2010pc	XM2010 Vacío
+z4b_awpnvidia	AWP Nvidia
+z4b_m4a1razer	M4A1 Razer
+z4b_dmp7a1x	MP7 doble N7
+z4b_m4a1x	M4A1 Sombra
+z4b_ak47x	AK-47 Samurái negro
+z4b_m4a1mw	M4A1 Pluma negra
+z4b_barrettd	Barrett Destrucción
+z4b_k1ases	K1A Escorpión
+z4b_m1887se	M1887 Llama sagrada
+knife_lance	Lanza Dragón
+knife_swordbombard	Espada alada
+knife_dualsword	Espadas gemelas
+knife_dgaxe	Hacha divina
+knife_stormgiant	Martillo Meteoro
+knife_skullt9	Skull-T9
+knife_runeblade	Espada rúnica
+knife_armtorch	Puño de fuego
+z4b_Frequency9	Frequency F9
+z4b_lc_sword	Espada del comandante
+z4b_facelessvoid	Bastón del vacío
+z4b_strongknifex	Hoja luna nueva
+z4b_nataknifedx	Hojas luna nueva dobles
+z4b_oppovivo	Sable de luz
+z4b_stormgiantx	Martillo Sombra
+knife_summonknife	Árbitro estelar
+knife_holysword	Espada sagrada
+knife_magicknife	Espada de prisma
+knife_thanatos9	Thanatos-9
+knife_nataknifed	Machete plateado doble
+knife_y22s1holyswordmb	Espadón de fantasía
+knife_whipsword	Espada látigo
+knife_sfsword	Espada láser
+knife_y22s2sfsword	Espada láser EX
+csgo_r8	Revólver R8
+csgo_negev	Negev
+csgo_mag7	MAG-7
+csgo_sawedoff	Recortada
+csgo_bizon	PP-Bizon CS:GO
+csgo_zeus	Taser Zeus
+z4b_deathray	Cazador mortal
+z4b_freedom	Libertad
+z4b_ragingbull	Toro furioso
+z4b_steyrtmpd	Ojo de la muerte
+z4b_aquariusplasmagun	Rifle de plasma Acuario
+knife_skullaxe	Hacha Torbellino
+knife_monkeywpnset3	Bastón de Wukong
+knife_ozwpnset3	Pico del espantapájaros
+knife_dragonsword	Alabarda Dragón verde
+knife_y22s3dragonsword	Alabarda Jungla
+knife_knifedragon	Cuchillo Dragón
+knife_nataknife	Machete plateado
+knife_vulcanus9	Vulcanus-9
+knife_crowbarcraft	Palanca de guerra
+knife_tomahawk	Tomahawk
+knife_jknife	Navaja mariposa
+knife_combat	Cuchillo militar
+knife_mastercombat	Cuchillo militar dentado
+knife_hdagger	Daga de bestia
+knife_hammer	Martillo de tormenta
+knife_dvhammer	Martillo cohete
+knife_axe	Guadaña
+knife_katana	Katana
+knife_katanad	Katana doble
+knife_ironfan	Abanico de hierro
+knife_dragontail	Garra de dragón
+knife_turbulent9	Turbulent-9
+knife_spknife	Cuchillo de vapor
+knife_balrog9	Balrog-9
+knife_crow9	Crow-9
+knife_janus9	Janus-9
+knife_tyrantmace	Mazo de hielo
+z4b_m60amethyst	M60 Amatista
+z4b_dbarrelamethyst	Escopeta doble Amatista
+z4b_deagleamethyst	Deagle Amatista
+z4b_acramethyst	SCAR Amatista
+z4b_ar57amethyst	AR-57 Amatista

@@ -58,19 +58,16 @@ final class Pantalla: XCTestCase {
         di("arrastré \(que): la pantalla cambió \(cambio(antes, huella()))")
     }
 
-    /// Abre la app y cierra el aviso en chino que sale primero.
     func abrir(_ n: String, _ s: UInt32) {
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
         sleep(s)
         foto("\(n)-00-abre")
-        toca(0.270, 0.254, "cerrar el aviso")
-        foto("\(n)-01-sin-aviso")
     }
 
     func test1Menu() {
-        abrir("menu", 25)
-        for (i, p) in [(0.10, 0.45), (0.10, 0.52), (0.10, 0.59), (0.10, 0.66), (0.10, 0.73), (0.10, 0.80), (0.10, 0.87)].enumerated() {
+        abrir("menu", 22)
+        for (i, p) in [(0.10, 0.52), (0.10, 0.60), (0.10, 0.68), (0.10, 0.76)].enumerated() {
             toca(p.0, p.1, "menú \(p)")
             foto("menu-\(i + 2)")
         }
@@ -78,13 +75,11 @@ final class Pantalla: XCTestCase {
     }
 
     func test2Partida() {
-        abrir("juego", 30)
-        for i in 0..<14 {
-            sleep(20)
-            foto(String(format: "juego-%02d", i + 2))
-            if i % 3 == 2 { toca(0.27, 0.254, "por si sigue el aviso") }
+        abrir("juego", 20)
+        for i in 0..<16 {
+            sleep(9)
+            foto(String(format: "juego-%02d", i + 1))
         }
-        toca(0.9, 0.7, "disparar", dura: 1)
         arrastra(0.6, 0.5, a: 0.75, 0.5, "la mirada")
         arrastra(0.15, 0.75, a: 0.15, 0.55, "los pasos")
         foto("juego-20")

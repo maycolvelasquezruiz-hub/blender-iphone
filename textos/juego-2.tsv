@@ -1,0 +1,455 @@
+cstrike_titlestxt_sg552	Rifle SG 552
+cstrike_titlestxt_m4a1	Rifle M4A1
+cstrike_titlestxt_arcticwarfaremagnum	Rifle de francotirador AWP
+cstrike_titlestxt_g3sg1	Francotirador semiautomático G3SG1
+cstrike_titlestxt_sg550	Francotirador SG 550
+cstrike_titlestxt_xm1014	Escopeta automática XM1014
+cstrike_titlestxt_mp5navy	Subfusil MP5
+cstrike_titlestxt_teams	Equipos
+cstrike_titlestxt_players	Jugadores
+cstrike_titlestxt_class	Clase
+cstrike_titlestxt_score	Puntos
+cstrike_titlestxt_deaths	Muertes
+cstrike_titlestxt_latency	Ping
+cstrike_titlestxt_voice	Voz
+cstrike_titlestxt_menu_ok	Aceptar
+cstrike_titlestxt_menu_cancel	Cancelar
+cstrike_titlestxt_menu_spectate	Mirar
+cstrike_titlestxt_team_autoassign	Automático
+cstrike_titlestxt_title_selectyourteam	Elige tu equipo
+cstrike_titlestxt_target_bombed	¡El objetivo fue destruido!
+cstrike_titlestxt_vip_escaped	¡El VIP escapó!
+cstrike_titlestxt_vip_assassinated	¡Mataron al VIP!
+cstrike_titlestxt_terrorists_escaped	¡Los terroristas escaparon!
+cstrike_titlestxt_cts_preventescape	¡Los antiterroristas impidieron que escaparan casi todos los terroristas!
+cstrike_titlestxt_escaping_terrorists_neutralized	¡Los terroristas que huían fueron neutralizados!
+cstrike_titlestxt_bomb_defused	¡Bomba desactivada!
+cstrike_titlestxt_cts_win	¡Ganan los antiterroristas!
+cstrike_titlestxt_terrorists_win	¡Ganan los terroristas!
+cstrike_titlestxt_round_draw	¡Empate!
+cstrike_titlestxt_all_hostages_rescued	¡Todos los rehenes a salvo!
+cstrike_titlestxt_target_saved	¡El objetivo está a salvo!
+cstrike_titlestxt_hostages_not_rescued	¡No rescataron a los rehenes!
+cstrike_titlestxt_terrorists_not_escaped	¡Los terroristas no escaparon!
+cstrike_titlestxt_vip_not_escaped	¡El VIP no escapó!
+cstrike_titlestxt_cannot_buy_this	¡No puedes comprar esto!
+cstrike_titlestxt_not_enough_money	¡No tienes suficiente dinero!
+cstrike_titlestxt_weapon_not_available	¡No puedes comprar esto!
+cstrike_titlestxt_already_have_kevlar	¡Ya tienes chaleco!
+cstrike_titlestxt_already_have_kevlar_helmet	¡Ya tienes chaleco y casco!
+cstrike_titlestxt_cannot_carry_anymore	No puedes llevar más.
+cstrike_titlestxt_already_have_one	¡Ya tienes uno!
+cstrike_titlestxt_cannot_switch_from_vip	¡Eres el VIP! No puedes cambiar de equipo ahora.
+cstrike_titlestxt_all_teams_full	¡Todos los equipos están llenos!
+cstrike_titlestxt_terrorists_full	¡El equipo terrorista está lleno!
+cstrike_titlestxt_cts_full	¡El equipo antiterrorista está lleno!
+cstrike_titlestxt_too_many_terrorists	¡Hay demasiados terroristas!
+cstrike_titlestxt_too_many_cts	¡Hay demasiados antiterroristas!
+cstrike_titlestxt_only_1_team_change	Solo puedes cambiar de equipo una vez.
+cstrike_titlestxt_ignore_broadcast_messages	Ahora ignoras los mensajes generales.
+cstrike_titlestxt_ignore_broadcast_team_messages	Ya no verás mensajes generales ni del equipo.
+cstrike_titlestxt_accept_all_messages	Ahora ves todos los mensajes.
+cstrike_titlestxt_ignore_radio	Ahora ignoras la radio.
+cstrike_titlestxt_accept_radio	Ahora escuchas la radio.
+cstrike_titlestxt_command_not_available	Eso no se puede hacer aquí.
+cstrike_titlestxt_defusing_bomb_with_defuse_kit	Desactivando la bomba con el kit.
+cstrike_titlestxt_defusing_bomb_without_defuse_kit	Desactivando la bomba sin kit.
+cstrike_titlestxt_killed_hostage	¡Mataste a un rehén!
+cstrike_titlestxt_injured_hostage	¡Heriste a un rehén!
+cstrike_titlestxt_auto_team_balance_next_round	*** Los equipos se equilibran en la próxima ronda ***
+cstrike_titlestxt_all_vip_slots_full	Los 5 puestos de VIP están llenos. Prueba más tarde.
+cstrike_titlestxt_killed_teammate	¡Mataste a un compañero!
+cstrike_titlestxt_weapon_cannot_be_dropped	Esta arma no se puede soltar
+cstrike_titlestxt_terrorist_escaped	¡Un terrorista escapó!
+cstrike_titlestxt_c4_plant_at_bomb_spot	La C4 se planta en una zona de bomba.
+cstrike_titlestxt_c4_plant_must_be_on_ground	Tienes que estar en el suelo para plantar la C4.
+cstrike_titlestxt_c4_arming_cancelled	Se canceló. La C4 se planta en una zona de bomba.
+cstrike_titlestxt_bomb_planted	¡Bomba plantada!
+cstrike_titlestxt_c4_activated_at_bomb_spot	La C4 se activa en una zona de bomba.
+cstrike_titlestxt_switch_to_burstfire	Modo ráfaga
+cstrike_titlestxt_switch_to_semiauto	Modo semiautomático
+cstrike_titlestxt_switch_to_fullauto	Modo automático
+cstrike_titlestxt_training1	Usa la tecla de comprar y compra:\n- un subfusil\n- munición principal
+cstrike_titlestxt_training2	Usa la tecla de comprar y compra:\n- un rifle de francotirador
+cstrike_titlestxt_training3	Usa la tecla de comprar y compra:\n- una granada de humo
+cstrike_titlestxt_training4	Recoge la C4 del estante.
+cstrike_titlestxt_training5	¡Planta la C4 y aléjate!
+cstrike_titlestxt_training6	Mantén la tecla Usar para desactivar la C4.
+cstrike_titlestxt_training7	Encuentra y rescata al rehén
+cstrike_titlestxt_gamesaved	Guardado
+cstrike_titlestxt_game_commencing	¡Empieza la partida!
+cstrike_titlestxt_game_connected	%s1 entró
+cstrike_titlestxt_game_disconnected	%s1 salió de la partida
+cstrike_titlestxt_game_join_terrorist	%s1 va con los terroristas
+cstrike_titlestxt_game_join_ct	%s1 va con los antiterroristas
+cstrike_titlestxt_game_join_terrorist_auto	%s1 va con los terroristas (automático)
+cstrike_titlestxt_game_join_ct_auto	%s1 va con los antiterroristas (automático)
+cstrike_titlestxt_game_scoring	Los puntos cuentan cuando hay jugadores en los dos equipos
+cstrike_titlestxt_game_idle_kick	%s1 fue expulsado por no moverse
+cstrike_titlestxt_game_bomb_drop	%s1 soltó la bomba
+cstrike_titlestxt_game_bomb_pickup	%s1 recogió la bomba
+cstrike_titlestxt_game_no_timelimit	* Sin límite de tiempo *
+cstrike_titlestxt_game_timelimit	Tiempo restante: %s1:%s2
+cstrike_titlestxt_game_unknown_command	Orden desconocida: %s1
+cstrike_titlestxt_game_in_position	Estás en el puesto %s1 de 5
+cstrike_titlestxt_game_added_position	Quedaste en el puesto %s1 de 5
+cstrike_titlestxt_game_teammate_kills	Compañeros muertos: %s1 de 3
+cstrike_titlestxt_game_required_votes	Votos para cambiar de mapa: %s1
+cstrike_titlestxt_game_kicked	Expulsado: %s1
+cstrike_titlestxt_game_vote_cast	Voto contra el jugador n.º %s1
+cstrike_titlestxt_map_vote_extend	El mapa dura 30 minutos más.
+cstrike_titlestxt_game_will_restart_in	La partida empieza de nuevo en %s1 %s2
+cstrike_titlestxt_cover_me	¡Cúbranme!
+cstrike_titlestxt_you_take_the_point	Ve tú delante.
+cstrike_titlestxt_hold_this_position	Mantengan esta posición.
+cstrike_titlestxt_regroup_team	Reagrúpense.
+cstrike_titlestxt_follow_me	¡Síganme!
+cstrike_titlestxt_taking_fire	¡Me disparan, necesito ayuda!
+cstrike_titlestxt_go_go_go	¡Vamos, vamos, vamos!
+cstrike_titlestxt_team_fall_back	¡Equipo, retirada!
+cstrike_titlestxt_stick_together_team	¡Manténganse juntos!
+cstrike_titlestxt_get_in_position_and_wait	A sus puestos y esperen mi orden.
+cstrike_titlestxt_storm_the_front	¡Ataquen de frente!
+cstrike_titlestxt_report_in_team	Equipo, informen.
+cstrike_titlestxt_affirmative	Afirmativo.
+cstrike_titlestxt_roger_that	Entendido.
+cstrike_titlestxt_enemy_spotted	Enemigo a la vista.
+cstrike_titlestxt_need_backup	Necesito refuerzos.
+cstrike_titlestxt_sector_clear	Zona despejada.
+cstrike_titlestxt_in_position	Estoy en posición.
+cstrike_titlestxt_reporting_in	Aquí estoy.
+cstrike_titlestxt_get_out_of_there	¡Salgan de ahí, va a explotar!
+cstrike_titlestxt_negative	Negativo.
+cstrike_titlestxt_enemy_down	Enemigo abatido.
+cstrike_titlestxt_hostage_down	Cayó un rehén.
+cstrike_titlestxt_fire_in_the_hole	¡Granada!\n
+cstrike_titlestxt_cant_buy	Pasaron %s1 segundos.\nYa no puedes comprar.
+cstrike_titlestxt_vip_cant_buy	Eres el VIP: no puedes comprar.
+cstrike_titlestxt_ct_cant_buy	¡Los antiterroristas no compran en este mapa!
+cstrike_titlestxt_terrorist_cant_buy	¡Los terroristas no compran en este mapa!
+cstrike_titlestxt_hint_press_buy_to_purchase	Toca Comprar para elegir armas.
+cso_hint_press_buy_to_purchase_without_autobuy	Toca Comprar (B) para elegir armas; F2 repite la última compra
+cstrike_titlestxt_hint_use_nightvision	Usa la visión nocturna con la tecla N.
+cstrike_titlestxt_hint_lost_money	Perdiste dinero por matar a un rehén.
+cstrike_titlestxt_hint_removed_for_next_hostage_killed	Si matas a otro rehén, te sacan de la partida.
+cstrike_titlestxt_hint_careful_around_hostages	Cuidado con los rehenes: si matas a uno, pierdes dinero.
+cstrike_titlestxt_hint_careful_around_teammates	¡Cuidado!\n¡No les dispares a tus compañeros!
+cstrike_titlestxt_hint_reward_for_killing_vip	Ganaste $2500 por matar al VIP.
+cstrike_titlestxt_hint_win_round_by_killing_enemy	¡Mataste a un enemigo!\nAcaba con todos para ganar la ronda.
+cstrike_titlestxt_hint_try_not_to_injure_teammates	No lastimes a tus compañeros.
+cstrike_titlestxt_hint_you_are_in_targetzone	Estás en la zona de bomba. Elige la bomba y mantén Disparar.
+cstrike_titlestxt_hint_hostage_rescue_zone	Estás en la zona de rescate. Trae aquí a los rehenes.
+cstrike_titlestxt_hint_terrorist_escape_zone	Zona de escape de los terroristas. No los dejes huir.
+cstrike_titlestxt_hint_ct_vip_zone	Zona de rescate del VIP.\nTrae al VIP aquí.
+cstrike_titlestxt_hint_terrorist_vip_zone	Zona de rescate del VIP. No lo dejes llegar.
+cstrike_titlestxt_hint_cannot_play_because_tk	No juegas esta ronda porque mataste a un compañero en la anterior.
+cstrike_titlestxt_hint_use_hostage_to_stop_him	Toca Usar para que el rehén deje de seguirte.
+cstrike_titlestxt_hint_lead_hostage_to_rescue_point	Lleva al rehén a la zona de rescate. Toca Usar otra vez para que se quede.
+cstrike_titlestxt_hint_you_have_the_bomb	¡Tienes la bomba!\nLlévala a la zona de bomba o suéltala para otro.
+cstrike_titlestxt_hint_you_are_the_vip	Eres el VIP. Ve a la zona de rescate.
+cstrike_titlestxt_hint_out_of_ammo	Sin balas. Vuelve a comprar munición.
+cstrike_titlestxt_hint_spotted_a_friend	Viste a un compañero.
+cstrike_titlestxt_hint_spotted_an_enemy	Viste a un enemigo.
+cstrike_titlestxt_hint_prevent_hostage_rescue	No dejes que rescaten a los rehenes
+cstrike_titlestxt_hint_rescue_the_hostages	¡Rescata a los rehenes y gana dinero!
+cstrike_titlestxt_hint_press_use_so_hostage_will_follow	Toca Usar para que el rehén te siga.
+cstrike_titlestxt_map_descr_not_avail	Este mapa no tiene descripción.
+cstrike_titlestxt_class_descr_not_avail	Este personaje no tiene descripción.
+cstrike_titlestxt_title_terrorist_model_selection	Personaje terrorista
+cstrike_titlestxt_phoenix_connexion	Conexión Fénix
+cstrike_titlestxt_l337_krew	Banda 1337
+cstrike_titlestxt_arctic_avengers	Vengadores del Ártico
+cstrike_titlestxt_guerilla_warfare	Guerrilla
+cstrike_titlestxt_auto_select	Automático
+cstrike_titlestxt_title_ct_model_selection	Personaje antiterrorista
+cstrike_titlestxt_title_gsg9	GSG-9 de Alemania
+cstrike_titlestxt_title_sas	SAS del Reino Unido
+cstrike_titlestxt_title_gign	GIGN de Francia
+cstrike_titlestxt_title_select_category_of_purchase	¿Qué quieres comprar?
+cstrike_titlestxt_title_equipment_selection	Elegir equipo
+cstrike_titlestxt_kevlar	Chaleco
+cstrike_titlestxt_kevlar_vest	Chaleco antibalas
+cstrike_titlestxt_kevlar_helmet	Chaleco y casco
+cstrike_titlestxt_kevlar_vest_ballistic_helmet	Chaleco antibalas y casco
+cstrike_titlestxt_flashbang	Granada cegadora
+cstrike_titlestxt_he_grenade	Granada explosiva
+cstrike_titlestxt_high_explosive_grenade	Granada explosiva
+cstrike_titlestxt_smoke_grenade	Granada de humo
+cstrike_titlestxt_defusal_kit	Kit de desactivación
+cstrike_titlestxt_bomb_defusal_kit	Kit para desactivar bombas
+cstrike_titlestxt_nightvision	Visión nocturna
+cstrike_titlestxt_nightvision_goggles	Gafas de visión nocturna
+cstrike_titlestxt_tactshield	Escudo
+cstrike_titlestxt_tactshield_desc	Escudo táctico
+cstrike_titlestxt_title_pistol_selection	Elegir pistola
+cstrike_titlestxt_pistols	Pistolas
+cstrike_titlestxt_buy_pistols	Comprar pistola
+cstrike_titlestxt_title_shotgun_selection	Elegir escopeta
+cstrike_titlestxt_shotguns	Escopetas
+cstrike_titlestxt_buy_shotguns	Comprar escopeta
+cstrike_titlestxt_title_smg_selection	Elegir subfusil
+cstrike_titlestxt_smgs	Subfusiles
+cstrike_titlestxt_buy_smgs	Comprar subfusil
+cstrike_titlestxt_title_rifle_selection	Elegir rifle
+cstrike_titlestxt_rifles	Rifles
+cstrike_titlestxt_buy_rifles	Comprar rifle
+cstrike_titlestxt_title_machinegun_selection	Elegir ametralladora
+cstrike_titlestxt_machineguns	Ametralladoras
+cstrike_titlestxt_buy_machineguns	Comprar ametralladora
+cstrike_titlestxt_prim_ammo	Munición principal
+cstrike_titlestxt_buy_prim_ammo	Comprar munición principal
+cstrike_titlestxt_sec_ammo	Munición secundaria
+cstrike_titlestxt_buy_sec_ammo	Comprar munición secundaria
+cstrike_titlestxt_equipment	Equipo
+cstrike_titlestxt_buy_equipment	Comprar equipo
+cstrike_titlestxt_terrorist_forces	Terroristas
+cstrike_titlestxt_ct_forces	Antiterroristas
+cstrike_titlestxt_wins	Victorias
+cstrike_titlestxt_bomb	BOMBA
+cstrike_titlestxt_dead	MUERTO
+cstrike_titlestxt_scores	PUNTOS
+cstrike_titlestxt_player	jugador
+cstrike_titlestxt_player_plural	jugadores
+cstrike_titlestxt_got_defuser	¡Recogiste un kit de desactivación!
+cstrike_titlestxt_got_bomb	Recogiste la bomba.
+cstrike_titlestxt_mic_volume	Volumen del micrófono
+cstrike_titlestxt_speaker_volume	Volumen de los demás
+cstrike_titlestxt_voice_properties	Ajustes de voz
+cstrike_titlestxt_cannot_be_spectator	No puedes ser espectador.
+cstrike_titlestxt_map_description_not_available	Este mapa no tiene descripción
+cstrike_titlestxt_muted	Silenciaste a %s1.
+cstrike_titlestxt_unmuted	Ya vuelves a oír a %s1.
+cstrike_titlestxt_no_longer_hear_that_player	Ya no oirás a ese jugador.
+cstrike_titlestxt_obs_none	Opciones de vista
+cstrike_titlestxt_obs_chase_locked	Seguir de cerca
+cstrike_titlestxt_obs_chase_free	Seguir libre
+cstrike_titlestxt_obs_roaming	Vista libre
+cstrike_titlestxt_obs_in_eye	Primera persona
+cstrike_titlestxt_obs_map_free	Mapa libre
+cstrike_titlestxt_obs_map_chase	Mapa siguiendo
+cstrike_titlestxt_spect_options	Opciones
+cstrike_titlestxt_cam_options	Cámara
+cstrike_titlestxt_c4_defuse_must_be_on_ground	Tienes que estar en el suelo para desactivar la C4.
+cstrike_titlestxt_spec_mode1	Seguir de cerca
+cstrike_titlestxt_spec_mode2	Seguir libre
+cstrike_titlestxt_spec_mode3	Vista libre
+cstrike_titlestxt_spec_mode4	Primera persona
+cstrike_titlestxt_spec_mode5	Mapa libre
+cstrike_titlestxt_spec_mode6	Mapa siguiendo
+cstrike_titlestxt_spec_notarget	No hay a quién seguir con esta vista.
+cstrike_titlestxt_spec_help_title	Espectador
+cstrike_titlestxt_spec_help_text	Usa estas teclas para cambiar la vista:\n\n\nDisparo 1 - Siguiente jugador\n\nDisparo 2 - Jugador anterior\nSaltar - Cambia la vista\nUsar - Cambia la ventana pequeña\nAgacharse - Menú de espectador
+cstrike_titlestxt_spec_slow_motion	Cámara lenta
+cstrike_titlestxt_spec_replay	Repetición
+cstrike_titlestxt_spec_auto	Automático
+cstrike_titlestxt_spec_time	Tiempo
+cstrike_titlestxt_spec_map	Mapa
+cstrike_titlestxt_spectators	Espectadores
+cstrike_titlestxt_unassigned	Sin equipo
+cstrike_titlestxt_only_ct_can_move_hostages	¡Solo los antiterroristas mueven a los rehenes!
+cstrike_titlestxt_spec_duck	Toca Agacharse para el menú de espectador.
+cstrike_titlestxt_spec_not_valid_choice	**No puedes mirar a ese jugador.
+cstrike_titlestxt_spec_not_in_spectator_mode	**No eres espectador.
+cstrike_titlestxt_spec_noplayers	No hay jugadores para mirar
+cstrike_titlestxt_spec_listplayers	Lista de jugadores
+cstrike_titlestxt_selection_not_available	No disponible
+cstrike_titlestxt_alias_not_avail	Tu equipo no puede comprar \"%s1\".
+cstrike_titlestxt_spec_no_pip	En primera persona no hay ventana pequeña.
+cstrike_titlestxt_cstrike_already_own_weapon	Ya tienes esa arma.
+cso_titlestxt_rex1	Bienvenido al campo de Counter-Strike Online: es hora de entrenar.\nCumple la misión de cada sala para abrir la puerta de la siguiente.
+cso_titlestxt_rex2	Ponte el equipo de la mesa de la izquierda.\nAcércate al chaleco para ponértelo.
+cso_titlestxt_rex3	Esto es lo que verás en pantalla.\nArriba a la izquierda, el radar; abajo a la izquierda, tu vida y armadura;\nabajo a la derecha, tu dinero.\nGanas dinero por cada baja y por cada misión.
+cso_titlestxt_rex4	En la sala de enfrente se practica el rescate de rehenes.\nLos rehenes no llevan armas y hay que protegerlos.\nPasa a la siguiente sala.
+cso_titlestxt_rex5	Para rescatar a un rehén, entra a la sala.\nLa puerta se abre sola cuando te acercas.\nAcércate al rehén, toca Usar (E) y te seguirá. Sácalo de aquí.
+cso_titlestxt_rex6	Cuando el rehén llega a la zona de rescate, desaparece.\nEn el juego hay que entrar a la base terrorista para rescatarlo.\nLlévalo a la sala de al lado.
+cso_titlestxt_rex7	¡Rehén rescatado!\nGanas 150 la primera vez que te sigue y 1000 al rescatarlo.\nVe siempre con compañeros que te cubran.\nPasa a la siguiente sala.
+cso_titlestxt_rex8	Esta sala imita un combate: necesitas un arma.\nCuando veas el carrito a la izquierda, toca Comprar (B) y elige un subfusil en el 3;\nvuelve a tocar Comprar y elige munición en el 6. Luego dispárale a los blancos del pasillo.
+cso_titlestxt_rex9	Ahora, el rifle de francotirador.\nToca Comprar (B), entra al 4 y compra el AWP con munición.\nSube por la escalera de la izquierda.
+cso_titlestxt_rex10	Toca el segundo disparo para usar la mira.\nSi te mueves, saltas o no usas la mira, casi no aciertas.\nApunta a los blancos que salen del edificio.\nSi te quedas sin balas, vuelve a comprar.
+cso_titlestxt_rex11	¡Terminaste con el francotirador!\nBaja por la escalera a la siguiente sala.
+cso_titlestxt_rex12	Ahora, las granadas.\nHay explosivas, cegadoras y de humo.\nToca Comprar (B), entra al 8, compra una de humo y pasa a la siguiente sala.
+cso_titlestxt_rex13	Así funciona cada granada:\nLa explosiva hace daño alrededor, aunque haya obstáculos.\nLa cegadora deja sin ver por un momento a los que están cerca.\nLa de humo tapa tu posición.\nLanza la de humo a la zona amarilla y pasa rápido.
+cso_titlestxt_rex14	Ahora vas a plantar y desactivar la C4.\nRecoge la C4 de la mesa y ve a la puerta. Si la sueltas no podrás practicar.
+cso_titlestxt_rex15	En la sala de enfrente se planta la C4 con Usar (E).\nLa explosión es muy grande, así que aléjate.\nPlanta la C4 en su sitio.
+cso_titlestxt_rex16	Cuando la plantes, sal y ponte a salvo.
+cso_titlestxt_rex17	Ahora, cómo desactivar la C4.\nVolvimos a poner una C4 en la sala.\nRegresa, acércate y mantén Usar (E).\nSi sueltas o te mueves, se corta. Mantén hasta terminar.
+cso_titlestxt_rex18	Mientras plantas o desactivas no puedes defenderte: ten cuidado.\nCuando termines, pasa a la siguiente sala.
+cso_titlestxt_rex19	Terminaron las prácticas. Falta la prueba final.\nToma las armas y la munición de la mesa.\nTienes que derrotar enemigos, rescatar rehenes y desactivar la bomba.\nSon 7 rehenes.
+cso_titlestxt_rex20	Entra a las salas en el orden de los números de la pared, dale a todos los blancos y rescata al rehén o desactiva la C4.\nLa zona de rescate está en el centro, frente a la primera puerta.\nSolo la última sala tiene C4.
+cso_titlestxt_rex21	Desactiva la C4 de la última sala.
+cso_titlestxt_rex22	¡C4 desactivada! Felicidades, terminaste el entrenamiento.
+cso_titlestxt_tuto01	Bienvenido a Counter-Strike Online\nEste tutorial te enseña lo básico\nSigue las flechas del suelo\nPrimero, cómo moverte
+cso_titlestxt_tuto02	Es un juego de disparos en primera persona: te mueves según hacia dónde miras\nW/A/S/D: adelante, izquierda, atrás y derecha\nPulsa dos a la vez para ir en diagonal
+cso_titlestxt_tuto03	Cruza la sala con obstáculos
+cso_titlestxt_tuto04	Este obstáculo bajo no se puede cruzar caminando\nPulsa <Space>+<W> para saltar hacia adelante
+cso_titlestxt_tuto05	Este obstáculo no se puede saltar\nPasa por el hueco de abajo\nPulsa <Ctrl> para agacharte
+cso_titlestxt_tuto06	Agachado aciertas más. Úsalo cuando te cueste darle a un enemigo
+cso_titlestxt_tuto07	Esta caja es más alta que las anteriores\nPara subir hay que hacer un <salto agachado>
+cso_titlestxt_tuto08	El <salto agachado> es agacharse mientras saltas para llegar más alto\nPulsa <Space> y enseguida <Ctrl>\nSi sueltas <Ctrl> en el aire, se cancela
+cso_titlestxt_tuto09	Sube la caja con un <salto agachado>\nEs una de las cosas más importantes del juego
+cso_titlestxt_tuto10	Ahora, las escaleras\nSirven para subir sin peligro. Aprovechar la altura es muy importante
+cso_titlestxt_tuto11	Acércate a la escalera y mantén Adelante (W) para subir\nInténtalo
+cso_titlestxt_tuto12	Para bajar es igual\nSi quieres soltarte antes, pulsa Saltar (Space)\n¡Si caes de muy alto puedes morir!
+cso_titlestxt_tuto13	Ahora, las armas\nSon lo más importante del juego\nPractica con ellas para ganar los combates\nRecoge el M4A1 de la mesa
+cso_titlestxt_tuto14	Usa el segundo disparo para poner el silenciador\nCon él haces menos ruido\nSirve para atacar por sorpresa
+cso_titlestxt_tuto15	Dispárale al blanco de enfrente\nCuando rompes uno, sale otro\nRompe 3 blancos
+cso_titlestxt_tuto16	Si el arma se te levanta, dispara de 2 o 3 balas y haz una pausa
+cso_titlestxt_tuto17	Rompiste todos los blancos.\nVe a la salida y toma el ascensor.
+cso_zombiselected	Te infectaste: eres un zombi madre.\nUsa tus habilidades con los botones.
+cso_zombievolution1	Evolucionaste a zombi madre. Usa tus habilidades con los botones.
+cso_zombievolution2	¡Evolucionaste a zombi jefe! Tienes mucha más vida
+cso_zbs_userevivalitem	Usa el objeto para revivir ya (tecla R)
+cso_zbs_notcooled	Todavía no puedes revivir
+cso_zbs_useretryitem	Pulsa 'R' para repetir esta ronda.
+cso_lostcity	Ciudad perdida [supervivencia]
+cso_2gate	Puerta oscura [supervivencia]
+cso_trap	Cerco infernal [supervivencia]
+cso_lastclue	Última pista [persecución]
+cso_run2	Carrera 2
+cso_run1	Carrera 1
+cso_jump1	Salto 1
+cso_jump2	Salto 2
+cso_cage	Jaula de escorpiones
+cso_soccer01	Cancha de fútbol
+cso_chaos	Caos [persecución]
+cso_desertstorm	Asalto: ruinas del desierto
+cso_hellfire	Asalto: fuego infernal
+cso_mosque_kr	Francotiradores: castillo
+cso_blaze_kr	Persecución: incendio
+cso_metalgate_kr	Fábrica de armas
+cso_quasar_kr	Otra dimensión
+cso_deadend	Callejón sin salida [persecución]
+cso_nightmare_kr	Fin de la pesadilla [aniquilación]
+cso_trace	Herida tóxica [persecución]
+cso_checkmate_kr	Ajedrez gigante
+cso_sidewinder	Asalto: estación del desierto
+cso_harlem	Ciudad asesina
+cso_bloodcastle	Castillo de sangre
+cso_blackout	Operación negra
+cso_culvert	Alcantarilla [supervivencia]
+cso_decoy	Trampa mortal [persecución]
+cso_angra	El nido [persecución]
+cso_skyline	Escape
+cso_nightmare2_kr	Trampa venenosa [aniquilación]
+cso_contact	Origen del mal [persecución]
+cso_venice	Venecia
+cso_behind	Evento: entre dos fuegos [persecución]
+cso_urban	Ciudad en ruinas
+cso_defense	Al borde [aniquilación]
+cso_panic	Miedo profundo [persecución]
+cso_hitchhiking	A toda velocidad
+cso_encounter	Encuentro inesperado [persecución]
+cso_conspiracy	Conspiración [persecución]
+cso_nightmare3_kr	Ilusión [aniquilación]
+cso_deadcity_pvp	Ciudad muerta [por equipos]
+cso_deadcity_pve	Ciudad muerta [cooperativo]
+cso_envymask	Evento: laberinto de nieve [persecución]
+cso_dustcity_pve	Desierto muerto [cooperativo]
+cso_paranoia	Eco final [persecución]
+cso_forsaken	Batalla final
+cso_evacuate1	Presagio 1 [persecución]
+cso_evacuate2	Presagio 2 [persecución]
+cso_evacuate3	Presagio 3 [persecución]
+cso_hellride_pve	Estación muerta [cooperativo]
+cso_splash	Presa sangrienta
+cso_nightmare4_kr	Locura [aniquilación]
+cso_standalone1	Fuga del virus Z
+cso_standalone2	Escape de la ciudad perdida
+cso_rising	Huida desesperada
+cso_memories1	Recuerdos 1 [persecución]
+cso_memories2	Recuerdos 2 [persecución]
+cso_memories3	Recuerdos 3 [persecución]
+cso_standalone3	Lucha desesperada
+cso_suddendeath	Palacio del caos
+cso_anothertruth1	Otra verdad 1 [persecución]
+cso_anothertruth2	Otra verdad 2 [persecución]
+cso_anothertruth3	Otra verdad 3 [persecución]
+cso_outcity	Afueras
+cso_greesia	Noche en el museo
+cso_bosschase	Vuelve la pesadilla [aniquilación]
+cso_lastride1	Último viaje 1 [persecución]
+cso_lastride2	Último viaje 2 [persecución]
+cso_lastride3	Último viaje 3 [persecución]
+cso_rhyzome	Ruinas del bosque
+cso_memories1_modeevent	Recuerdos 1 [evento]
+cso_memories2_modeevent	Recuerdos 2 [evento]
+cso_memories3_modeevent	Recuerdos 3 [evento]
+cso_mschoi1	Atardecer 1 [persecución]
+cso_mschoi2	Atardecer 2 [persecución]
+cso_mschoi3	Atardecer 3 [persecución]
+cso_deadcity_event_pve	Noche: ciudad muerta [cooperativo]
+cso_victor1	Masacre 1 [persecución]
+cso_victor2	Masacre 2 [persecución]
+cso_victor3	Masacre 3 [persecución]
+cso_lusia1	Costa rota 1 [persecución]
+cso_lusia2	Costa rota 2 [persecución]
+cso_lusia3	Costa rota 3 [persecución]
+cso_paranoia_frozenevent	Eco final [evento]
+cso_playroom	Práctica del modo zombi
+cso_carlito1	Traición 1 [persecución]
+cso_carlito2	Traición 2 [persecución]
+cso_carlito3	Traición 3 [persecución]
+cso_nightmare5_1	Campo olvidado 1 [aniquilación]
+cso_nightmare5_2	Campo olvidado 2 [aniquilación]
+cso_nightmare5_3	Campo olvidado 3 [aniquilación]
+cso_nightmare5_4	Campo olvidado 4 [aniquilación]
+cso_allout1	Contraataque 1 [persecución]
+cso_allout2	Contraataque 2 [persecución]
+cso_allout3	Contraataque 3 [persecución]
+cso_playroom2	Práctica de supervivencia
+cso_rendezvous1	Alianza 1 [persecución]
+cso_rendezvous2	Alianza 2 [persecución]
+cso_rendezvous3	Alianza 3 [persecución]
+cso_sandbox	Creador
+cso_heorgen	Granja de la noche eterna
+cso_multiboss	Prueba sin fin [aniquilación]
+cso_biolabs1	Amanecer 1 [persecución]
+cso_biolabs2	Amanecer 2 [persecución]
+cso_playroom3	Práctica del modo zombi
+cso_deadmall1	Centro comercial 1 [persecución]
+cso_deadmall2	Centro comercial 2 [persecución]
+cso_electron1	Reglas de combate 1 [aniquilación]
+cso_electron2	Reglas de combate 2 [aniquilación]
+cstrike_corpse_stay	Tiempo que duran los cuerpos
+valve_multiplayer_decal_limit	Límite de dibujos en paredes
+cstrike_max_shells	Máximo de casquillos
+cstrike_max_smoke_puffs	Máximo de humo
+cstrike_smoke_quality	Calidad del humo
+cstrike_smoke_best	Mejor imagen, más lento
+cstrike_smoke_medium	Media
+cstrike_smoke_worst	Peor imagen, más rápido
+cstrike_weapon_alignment	Mano del arma
+cstrike_left_handed	Zurdo
+cstrike_right_handed	Diestro
+cstrike_buy_menu_type	Tipo de menú de compra
+cstrike_old_style_menus	Menús antiguos
+cstrike_vgui_menus	Menús con ventanas
+cstrike_automatic_weapon_switch	Cambiar solo al arma recogida si es mejor
+valve_center_player_names	Nombres en el centro
+cstrike_autohelp	Ayuda automática
+valve_automatic_screenshots	Foto automática al terminar la partida
+valve_observer_crosshair	Mira al ser espectador
+cstrike_radartype	Tipo de radar
+cstrike_transparent	Transparente
+cstrike_solid	Sólido
+valve_hostname	Nombre de la partida
+valve_max_players	Máximo de jugadores
+valve_server_password	Contraseña de la partida
+cstrike_timelimit	Tiempo por mapa (minutos)
+cstrike_winlimit	Victorias para ganar (rondas)
+cstrike_roundlimit	Límite de rondas
+cstrike_roundtime	Tiempo por ronda (minutos)
+cstrike_freezetime	Espera al empezar (segundos)
+cstrike_buytime	Tiempo para comprar (minutos)
+cstrike_startmoney	Dinero inicial
+valve_footsteps	Pasos
+cstrike_death_camera_type	Vista al morir
+cstrike_spectate_anyone	Ver a todos
+cstrike_spectate_team_only	Ver solo a mi equipo
+cstrike_only_first_person	Solo primera persona
+cstrike_fade_to_black	Pantalla negra al morir
+valve_friendly_fire	Fuego amigo
+cstrike_tk_punish	Castigar al que mata compañeros
+cstrike_autokick	Expulsar inactivos y mata-compañeros
+cstrike_hostage_penalty	Expulsar por matar (x) rehenes
+cstrike_allow_flashlight	Permitir linterna

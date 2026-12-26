@@ -1,0 +1,476 @@
+cso_zombietype_lightzb	Barbie de las sombras
+cso_zombietype_heavyzb	Carnicero
+cso_zombietype_pczb	Fantasma de niebla
+cso_zombietype_doctorzb	Hechicero
+cso_zombietype_deimoszb	Hijo del demonio
+cso_zombietype_deimos2zb	Cazador demonio
+cso_zombietype_teleportzb	Pesadilla
+cso_zombietype_boosterzb	Marioneta cazadora
+cso_zombietype_chinazb	Rey cadáver
+cso_zombietype_passzb	Bombardero
+cso_zombietype_flyingzb	Espectro alado
+cso_zombietype_revivalzb	Hueso de acero
+cso_zombietype_undertakerzb	Enterrador
+cso_zombietype_residentzb	Reina del dolor
+cso_zombietype_witchzb	Banshee
+cso_zombietype_akshazb	Demonio de fuego
+cso_zombietype_boomerzb	Guardián podrido
+cso_zombietype_spiderzb	Reina araña
+cso_zombietype_deathknightzb	Caballero fantasma
+spec_help_text	\nUsa estas teclas para cambiar la vista:\n\n Disparo 1 - Siguiente jugador.\n Disparo 2 - Jugador anterior.\n Saltar - Cambia el modo de vista\n Usar - Cambia la ventana pequeña.\n \n Agacharse  - Menú de espectador\n  \nEn el mapa general:\n\n Izquierda - Mover a la izquierda\n Derecha - Mover a la derecha\n Adelante - Acercar\n Atrás - Alejar\n Ratón - Girar alrededor del mapa o del jugador.\n
+cso_zbs_wallinfo	Resistencia del muro:
+cstrike_buy_menu	Menú de compra
+cstrike_pricelabel	Precio
+cstrike_calibrelabel	Calibre
+cstrike_clipcapacitylabel	Balas por cargador
+cstrike_rateoffirelabel	Alcance
+cstrike_weightloadedlabel	Peso (cargada)
+cso_weaponselectmenu	Elegir arma
+cso_buyshowct	Ver armas y equipo de los CT (J)
+cso_buyshowter	Ver armas y equipo de los T (J)
+cstrike_buymenurebuy	Volver a comprar (&R)
+cstrike_buymenuautobuy	Compra automática (&A)
+cso_basketclear	Vaciar
+cso_basketbuy	Comprar esto (&B)
+cstrike_cancel	&0 Cancelar
+cso_favsave	Guardar
+cso_favdirectbuy	Comprar favoritos ahora
+cso_buysubmenu_editdesc	Equipos de armas propios\nSe arman en [Almacén]-[Armas].\nPuedes guardar hasta 6 equipos.
+cso_prevwpnbuy	Atrás
+cstrike_current_money	Dinero
+cso_buytime	Tiempo de compra
+cso_endwpnbuy	Terminar de elegir
+cso_mode_lock_h	No puedes usar este equipo o arma
+cso_mode_lock_b	No se puede usar en este modo.\nToca Aceptar para cerrar.
+cstrike_kevlar	&1 Chaleco
+cstrike_kevlar_helmet	&2 Chaleco y casco
+cstrike_flashbang	&3 Granada cegadora
+cstrike_he_grenade	&4 Granada explosiva
+cstrike_smoke_grenade	&5 Granada de humo
+cstrike_defuser	&6 Kit de desactivación
+cstrike_nightvision_button_ct	&7 Visión nocturna
+cso_zombietype_defaultzb	Zombi normal
+cso_zombi_z_label	[Zombi normal]\nZombi básico, con velocidad\ny defensa equilibradas.\n\n* Furia:\nMás velocidad y menos empuje por un rato\n* Regeneración:\nRecupera parte de su vida
+cso_lightzombi_z_label	[Barbie de las sombras]\nMuy rápida y ágil.\nSalta muy alto, pero tiene poca defensa.\n\n* Sigilo:\nSe vuelve invisible, con menos defensa\n* Ligereza:\nSalta mucho más por un rato
+cso_heavyzombi_z_label	[Carnicero]\nSe mueve lento,\npero tiene muchísima defensa.\n\n* Trampa:\nLanza una trampa que inmoviliza al enemigo\n* Protección:\nRecupera parte de la armadura al instante
+cso_pczombi_z_label	[Fantasma de niebla]\nHabilidades básicas.\nAyuda a su equipo cubriéndolo.\n\n* Niebla:\nEcha humo que reduce el daño a su equipo\n* Regeneración:\nRecupera parte de su vida
+cso_doctorzombi_z_label	[Hechicero]\nCura a los demás y apoya en el combate.\nCon los ojos sellados ve la vida de los zombis.\n\n* Curación:\nCura poco a poco a los zombis cercanos\n* Regeneración:\nRecupera parte de su vida
+cso_deimoszombi_z_label	[Hijo del demonio]\nHabilidades equilibradas.\nDebilita mucho al enemigo.\n\n* Sacudida:\nOnda que tira el arma del enemigo y no lo deja atacar\n* Regeneración:\nRecupera parte de su vida
+cso_deimos2zombi_z_label	[Cazador demonio]\nExcelente en todo.\nIdeal para romper la defensa enemiga.\n\n* Embestida:\nMás lento, pero casi no lo empujan\n* Protección:\nRecupera parte de la armadura al instante
+cso_randomzombi_z_label	Conviértete en un zombi héroe\n\n
+cso_boosterzombi_z_label	[Marioneta cazadora]\nSalta muy bien, para jugadores con práctica.\nJunta energía al correr para usar su habilidad.\n\n* Gran salto:\nSuelta la energía y salta con fuerza hacia adelante\n* Ligereza:\nSalta mucho más por un rato
+cso_china_z_label	[Rey cadáver]\nMuy equilibrado.\nTiene un poder maligno que da miedo.\n\n* Endurecerse:\nPor un rato no recibe ningún daño\n* Regeneración:\nRecupera parte de su vida
+cso_passzombi_z_label	[Bombardero]\nEquilibrado, bueno para empezar.\nCrea muchos cráneos bomba para apoyar.\n\n* Dividir cráneo:\nGasta vida para crear un cráneo bomba que otros pueden usar\n* Furia:\nMás velocidad y menos empuje por un rato
+cso_flyingzombi_z_label	[Espectro alado]\nPlanea en el aire y ataca en picada.\nEs muy rápido.\n\n* Alas:\nSalta y planea; úsala otra vez para caer en picada\n* Furia:\nMás velocidad y menos empuje por un rato
+cso_undertaker_z_label	[Enterrador]\nCasi no lo empujan. Su dama de hierro\nfrena enemigos y cura zombis.\n\n* Impacto:\nLa dama de hierro lo cubre; úsala otra vez para explotarla\n* Protección:\nRecupera parte de la armadura al instante
+cso_residentzombi_z_label	[Reina del dolor]\nRápida y con buen salto.\nAtaca atravesando con sus garras.\n\n* Garra fantasma:\nEstira una garra que atraviesa (2 veces por ronda)\n* Ligereza:\nSalta mucho más por un rato
+cso_witch_z_label	[Banshee]\nHabilidades normales,\npero atrapa enemigos a distancia.\n\n* Captura:\nLanza murciélagos a los enemigos lejanos\n* Ligereza:\nSalta mucho más por un rato
+cso_akshazombi_z_label	[Demonio de fuego]\nCuerpo muy duro, con gran defensa.\nBloquea y contraataca con bolas de fuego.\n\n* Bloqueo:\nRecibe solo el 10% del daño y luego pasa a [Contraataque]\n\n* Regeneración:\nRecupera parte de su vida
+cso_boomerzombi_z_label	[Guardián podrido]\nExplota y daña todo alrededor.\nTambién explota al morir.\n\n* Autodestrucción:\nExplota si toca a un enemigo en 5 segundos\n* Protección:\nRecupera parte de la armadura al instante
+cso_zombietype_deathknight	Caballero fantasma
+cso_clsct	Equipo CT
+cso_clster	Equipo T
+cso_prevbuy	<- Anterior (-)
+cso_nextbuy	Siguiente (+) ->
+cso_zombi3_keepzombitypedesc	* El zombi elegido se usará la próxima vez que te infecten. Para quitarlo toca '0'\n* Para cerrar la ventana toca 'M'
+cso_zombieskill_zombicrazy	Furia
+cso_zi_skill_desc_zombicrazy	* Más velocidad por un rato, pero recibes más daño
+cso_zombiselect	Elige tu zombi
+cso_closepopup	Cerrar (B)
+cso_previous_page	Página anterior
+cso_next_page	Página siguiente
+cso_quest_not_available	No se puede hacer
+cso_zsht_housingdialog	Construir
+cso_zsht_build_menu_37	Base nivel 4 (pública)
+cstrike_select_team	Elige tu equipo
+cso_bulletin_notice	Aviso
+login_title	Entrar con cuenta CSMoE
+gameui_csmoesettings	Ajustes de CSMoE
+gameui_console	Consola
+gameui_quitconfirmationtitle	Salir del juego
+gameui_quitconfirmationtext	¿Seguro que quieres salir del juego?
+gameui_quit	Salir del juego
+gameui_action	Acción
+gameui_close	Cerrar
+cstrike_random	Al azar
+cstrike_scoreboard_ct	Antiterroristas
+cstrike_scoreboard_ter	Terroristas
+cstrike_bot_chatter_normal	Normal
+cstrike_bot_chatter_minimal	Poco
+cstrike_bot_chatter_radio	Solo radio
+cstrike_bot_chatter_off	Apagado
+gameui_createserver	Crear partida
+gameui_start	Empezar
+gameui_server	Servidor
+gameui_game	Juego
+gameui_cpuplayeroptions	Bots
+cstrike_tutor_enabled	Mostrar consejos
+gameui_randommap	<Mapa al azar>
+gameui_submit	Enviar
+gameui_disconnectedfrom	Se cortó la conexión con el servidor.
+gameui_parsebaseline	Analizando los recursos...
+gameui_checkcrcs	Comprobando los recursos...
+gameui_precacheresources	Cargando los recursos...
+gameui_establishingconnection	Conectando con el servidor...
+gameui_startingserver	Iniciando la partida...
+gameui_parseserverinfo	Leyendo los datos del servidor...
+gameui_loading	Cargando...
+gameui_cancel	Cancelar
+gameui_disconnected	Desconectado
+csmoe_bulletin_getserverdata_title	Cargando
+csmoe_bulletin_getserverdata	Espera un momento...\nBuscando los avisos...
+cso_bulletin_title	Avisos
+cso_bulletin_next	Siguiente
+cso_bulletin_close	Cerrar
+csmoe_bulletin_serverupdate	Novedades de la versión
+csmoe_bulletin_announce_title	Otras noticias
+gameui_touchsettings	Botones de la pantalla
+gameui_touch	Pantalla táctil
+gameui_multiplayeradvanced	Opciones avanzadas de multijugador
+gameui_options	Opciones
+gameui_multiplayer	Multijugador
+gameui_keyboard	Teclado
+gameui_mouse	Ratón
+gameui_audio	Sonido
+gameui_enableeax	Usar sonido EAX
+gameui_enablea3d	Usar sonido A3D
+gameui_soundeffectvolume	Volumen de los efectos
+gameui_hevsuitvolume	Volumen del traje HEV
+gameui_mp3volume	Volumen de la música*
+gameui_high	Alta
+gameui_low	Baja
+button_hide	Ocultar botón
+button_sp	Solo en un jugador
+button_mp	Solo en multijugador
+button_additive	Botón transparente
+button_lock	Bloquear botón
+button_precision	Precisión
+button_save	Guardar botón
+button_delete	Borrar
+button_editor	Mover botones
+button_reset	Restablecer botones
+profile_activate	Usar esta distribución
+profile_delete	Borrar esta distribución
+cso_okl_btn	Aceptar
+cso_cancel_btn	Cancelar
+gameui_keyboardsettings	Teclado
+gameui_keyboardsettingstext	¿Volver a las teclas de fábrica?
+gameui_keybutton	Tecla/botón
+gameui_alternate	Alternativa
+gameui_brightness	Brillo
+csmoe_qzsoundon	Voces de broma: sí
+csmoe_qzsoundoff	Voces de broma: no
+csmoe_autoaimon	Ayuda para apuntar: sí
+csmoe_autoaimoff	Ayuda para apuntar: no
+cso_damageskinname_0	Letra del sistema
+cso_damageskinname_1	Artística
+cso_damageskinname_2	A mano
+cso_damageskinname_3	Halloween
+cso_damageskinname_4	12.º aniversario
+cso_damageskinname_5	Navidad
+cso_damageskinname_6	Año nuevo 2021
+cso_damageskinname_7	Primavera
+cso_damageskinname_8	Neón
+cso_hudclassicstyle	Clásico
+cso_hudcsgostyle	Estilo CS:GO
+cso_hudnewstyle	Nuevo de CSO
+csmoe_alarmstyle_new	Iconos de baja nuevos
+csmoe_alarmstyle_old	Iconos de baja antiguos
+texture_unlimited	Sin límite
+gameui_reversemouse	Invertir ratón
+gameui_mouselook	Mirar con el ratón
+gameui_mousefilter	Suavizar ratón
+gameui_joystick	Mando
+gameui_joysticklook	Mirar con el mando
+gameui_mousesensitivity	Sensibilidad
+gameui_autoaim	Apuntado automático
+gameui_ok	Aceptar
+gameui_apply	Aplicar
+gameui_advancedellipsis	Avanzado...
+gameui_highmodels	Modelos de alta calidad
+gameui_translucent	Transparente
+gameui_auto	Automático
+gameui_small	Pequeña
+gameui_medium	Mediana
+gameui_large	Grande
+cso_crosshairtype_0	Cruz
+cso_crosshairtype_1	Tiro a tiro
+cso_crosshairtype_2	Diana
+cso_crosshairtype_3	Combinada
+cso_crosshairtype_4	Punto
+valve_orange	Naranja
+valve_yellow	Amarillo
+valve_blue	Azul
+valve_ltblue	Celeste
+valve_green	Verde
+valve_red	Rojo
+valve_brown	Marrón
+valve_ltgray	Gris claro
+valve_dkgray	Gris oscuro
+gameui_lookx	Horizontal
+gameui_looky	Vertical
+gameui_enabletouchbutton	Usar botones táctiles
+gameui_ignoremouse	Ignorar el ratón
+czero_learningmap	Cargando el mapa...
+czero_analyzinghidingspots	Analizando escondites...
+czero_analyzingapproachpoints	Analizando accesos...
+cstrike_chat_ct_dead	 *MUERTO*(CT)  %s1  :  %s2
+cstrike_chat_ct_loc	 (CT)  %s1  @  %s3  :  %s2
+cstrike_chat_ct	(CT)%s1 :  %s2
+cstrike_chat_t_dead	 *MUERTO*(T) %s1  :  %s2
+cstrike_chat_t_loc	 (T) %s1 @%s3 :  %s2
+cstrike_chat_t	(T)%s1 :  %s2
+cstrike_chat_spec	(Espectador) %s1 :  %s2
+cstrike_chat_allspec	 *ESPECTADOR*  %s1  :  %s2
+cstrike_chat_alldead	*MUERTO* %s1 :  %s2
+cstrike_chat_all	[Todos] %s1 : %s2
+cstrike_already_own_weapon	Ya tienes esa arma.
+cstrike_name_change	 *  %s1 ahora se llama %s2
+cso_zombiselectcount	[Infección] El virus busca a quién infectar: %s1 segundos
+cso_congallroundclear	¡Felicidades! ¡Pasaste todas las rondas!
+cso_zbs_startcount	Empieza en %s1 segundos
+cso_zbs_autorespawnwait	Revives en %s1 segundos
+cso_zsht_error_not_enough_space	No hay espacio para construir.
+cso_zsht_build_message	[%s] empezó a construir [%s]
+cso_waitskillcooltime	La habilidad se está recargando. [Faltan %s1 segundos]
+cso_zombiwaitscapegoat	¡La trampa atrapó a alguien!
+cso_zsht_destroy_build_message	[%s] fue destruido
+cso_zsht_build_menu_30	Generador pequeño
+cso_zsht_build_menu_16	Alambrada
+cso_zsht_build_menu_8	Almacén
+cso_zsht_build_menu_33	Puesto médico de emergencia
+cso_zsht_build_menu_24	Torreta ametralladora
+cso_zsht_build_menu_36	Torreta de obús
+spec_notarget	No hay a quién seguir con esta vista
+game_radio_location	%s1@ %s2 (RADIO): %s3
+game_radio	 %s1 (RADIO): %s2
+spec_duck	Pulsa Agacharse para el menú de espectador.
+cso_zb3_cannotrespawnbyheadshot	Baja precisa: no puedes revivir
+czero_tutor_turned_on	Consejos activados.
+czero_tutor_turned_off	Consejos desactivados.
+cstrike_tutorstate_looking_for_hostage	Buscar a los rehenes
+cstrike_tutorstate_escorting_hostage	Llevar al rehén al punto de rescate
+cstrike_tutorstate_following_hostage_escort	Seguir y proteger al rehén
+cstrike_tutorstate_moving_to_bombsite	Defender la zona de bomba
+cstrike_tutorstate_looking_for_bomb_carrier	Encontrar al que lleva la bomba
+cstrike_tutorstate_guarding_loose_bomb	Vigilar la bomba tirada
+cstrike_tutorstate_defusing_bomb	Desactivar la bomba
+cstrike_tutorstate_guarding_hostage	Vigilar a los rehenes
+cstrike_tutorstate_moving_to_intercept_enemy	Interceptar al enemigo
+cstrike_tutorstate_looking_for_hostage_escort	Encontrar al que lleva los rehenes
+cstrike_tutorstate_attacking_hostage_escort	Atacar al que lleva los rehenes
+cstrike_tutorstate_escorting_bomb_carrier	Proteger al que lleva la bomba
+cstrike_tutorstate_moving_to_bomb_site	Asegurar la zona de bomba
+cstrike_tutorstate_planting_bomb	Plantar la bomba
+cstrike_tutorstate_guarding_bomb	Vigilar la bomba
+cstrike_tutorstate_looking_for_loose_bomb	Buscar la bomba tirada
+cstrike_tutorstate_running_away_from_ticking_bomb	Alejarse de la bomba
+cstrike_tutorstate_buy_time	Comprar armas y equipo
+cstrike_tutorstate_waiting_for_start	Esperando que empiece la ronda...
+cso_skull11_switch_to_buckshot	Modo perdigones
+cso_skull11_switch_to_slug	Modo especial
+cso_spas12ex2_switch_to_mode1	Modo manual
+cso_spas12ex2_switch_to_mode2	Modo semiautomático
+vgui_timeleftminutesseconds	%s1 min %s2 s
+vgui_timeleftminutesecond	%s1 min %s2 s
+vgui_timeleftminuteseconds	%s1 min %s2 s
+vgui_timeleftminutessecond	%s1 min %s2 s
+vgui_timeleftseconds	%s1 segundos
+vgui_timeleftsecond	%s1 segundo
+frame_untitled	Sin título
+sysmenu_minimize	 Minimizar 
+sysmenu_maximize	 Maximizar 
+sysmenu_close	Cerrar 
+messagebox_ok	Aceptar 
+propertydialog_ok	Aceptar
+propertydialog_cancel	Cancelar
+propertydialog_apply	Aplicar
+querybox_cancel	Cancelar 
+textentry_cut	Cortar
+textentry_copy	Copiar 
+textentry_paste	Pegar 
+textentry_language	Idioma
+textentry_conversionmode	Modo de conversión
+textentry_sentencemode	Modo de frase
+wizardpanel_next	Siguiente >
+wizardpanel_back	< Atrás
+wizardpanel_finish	Terminar
+wizardpanel_cancel	Cancelar
+cstrike_pistols	&1 Pistolas
+cstrike_shotguns	&2 Escopetas
+cstrike_submachineguns	&3 Subfusiles
+cstrike_rifles	&4 Rifles
+cstrike_machineguns	&5 Ametralladoras
+cstrike_prim_ammo	&6 Munición principal
+cstrike_sec_ammo	&7 Munición secundaria
+cstrike_equipment	&8 Equipo
+qq	Grupo oficial de QQ
+gameui_playername	Tu apodo en el juego
+gameui_crosshairdescription	Mira
+gameui_colorsliders	Colores
+gameui_playermodel	Personaje
+gameui_spraypaintimage	Dibujo del aerosol
+gameui_spraypaintservernote	El dibujo del aerosol cambia al entrar a otra partida.
+gameui_dark	Oscuro
+gameui_light	Claro
+gameui_windowed	En ventana
+gameui_hwaccel	Aceleración gráfica
+gameui_gamma	Gamma
+gameui_resolution	Resolución
+gameui_renderer	Motor gráfico
+gameui_colorquality	Calidad de color
+gameui_displaymode	Pantalla
+gameui_videorestart	Aviso: al cambiar el vídeo, el juego se cierra y se vuelve a abrir.
+gameui_detailtextures	Texturas con más detalle
+gameui_usedefaults	Valores de fábrica (&U)
+gameui_setnewkey	Cambiar tecla
+gameui_clearkey	Quitar tecla
+cso_openzbskdlg	Botones de habilidad zombi
+cso_zsht_skilltreetitlelabel	Árbol de habilidades
+cso_zsht_skilltotalpointlabel_1	Puntos disponibles:
+cso_zsht_skilltree_category_1	Combate
+cso_zsht_skilltree_category_2	Supervivencia
+cso_zsht_skilltree_category_3	Técnica
+cso_zsht_tierlabel	Nivel
+cso_zsht_skill_init	Reiniciar habilidades
+cso_zsht_housingtitlelabel	Construcción
+cso_zsht_build_category_1	Defensas
+cso_zsht_build_category_2	Torretas y trampas
+cso_zsht_build_category_3	Especiales
+cso_zsht_build_category_4	Base
+cso_zsht_build_menu_1	Torre de vigilancia (pública)
+cso_zsht_woodlabel	Consigues [madera %d]
+cso_zsht_ironlabel	Consigues [hierro %d]
+cso_zsht_build_menu_2	Barricada
+cso_zsht_build_menu_3	Puerta
+cso_zsht_build_menu_4	Alarma
+cso_zsht_build_menu_5	Trampa
+cso_zsht_build_menu_6	Torreta automática
+cso_zsht_build_menu_7	Edificio especial (público)
+cso_zsht_build_menu_9	Generador
+cso_zsht_build_menu_10	Puesto médico
+cso_zsht_build_menu_11	Base nivel 2 (pública)
+button_colorr	Rojo
+button_colorg	Verde
+button_colorb	Azul
+button_colora	Transparencia
+button_commend	Orden del botón
+button_texture	Imagen del botón
+texture_select	Elegir imagen
+button_name	Nombre del botón
+button_select	Elegir botón
+gameui_touchprofiles	Distribuciones de botones
+cstrike_bot_includebots	Jugar con bots (jugadores de la máquina).
+cstrike_bot_difficulty3	Experto
+cstrike_bot_difficulty2	Difícil
+cstrike_bot_difficulty1	Normal
+cstrike_bot_difficulty0	Fácil
+cstrike_bot_difficulty	Dificultad
+cstrike_listen_mapname	Mapa
+cstrike_listen_modename	Modo
+cstrike_bot_numberofbots	Cantidad de bots
+cso_videocaptureoption_preset	Resolución
+cso_videocaptureoption_frame	Cuadros por segundo
+cso_videocaptureoption_uselogo	Poner marca de agua
+cso_videocaptureoption_auoadjustvolum	Sonido automático
+cso_videocaptureoption_hotkey	Grabar y parar: %s
+gameui_soundquality	Calidad del sonido
+gameui_miles_audio	* La música MP3 usa el sistema Miles Sound System de RAD Game Tools, Inc.\nTecnología MPEG Layer-3 de Fraunhofer IIS y THOMSON multimedia.
+gameui_gamemenu_resumegame	Volver al juego
+gameui_gamemenu_disconnect	Salir de la partida
+career_endround	&Abandonar la ronda
+career_surrender	Rendirse
+gameui_gamemenu_playerlist	Lista de jugadores
+cstrike_newmultiplayergame	&Nueva partida
+gameui_gamemenu_findservers	Buscar servidores
+gameui_gamemenu_options	Opciones
+gameui_gamemenu_quit	Salir
+cso_login_title	Entrar
+qbutton_close	Cerrar
+gameui_loadingdialog_contenthosting	Contenido ofrecido por:
+cso_zsht_rescuetitlelabel	Pedir rescate
+cso_zsht_rescuedetaillabel1	- Todos tienen que pedir el rescate para que empiece.
+cso_zsht_rescuedetaillabel2	- Tienen 60 segundos desde el primer pedido.
+cso_zsht_rescuedetaillabel3	- Si pasan 60 segundos y falla, hay que pedirlo otra vez.
+cso_zsht_rescuedetaillabel4	- Sobrevivan hasta que llegue el helicóptero.
+cso_zsht_rescuelabel	Rescate pedido
+cso_zsht_rescueremaintime	Tiempo para pedirlo: %d segundos
+cso_zsht_requestrescue	Pedir rescate
+gameui_microphonevolume	Volumen del micrófono
+gameui_enablevoice	Usar la voz en el juego
+gameui_boostmicrophone	Subir el micrófono
+gameui_voicetransmitvolume	Volumen de tu voz*
+gameui_voicereceivevolume	Volumen de los demás*
+gameui_testmicrophone	Probar micrófono
+gameui_miles_voice	* Usa Miles Sound System.\n© 1991-2001 RAD Game Tools, Inc.
+cstrike_bot_gorogue	Los bots pueden ir por su cuenta
+cstrike_bot_usepistols	Pistolas
+cstrike_bot_useshotguns	Escopetas
+cstrike_bot_usesub	Subfusiles
+cstrike_bot_userifles	Rifles
+cstrike_bot_usemachineguns	Ametralladoras
+cstrike_bot_usesniper	Rifles de francotirador
+cstrike_bot_usegrenades	Granadas
+cstrike_bot_useshield	Escudos
+cstrike_bot_joinafterplayer	Los bots entran después de los jugadores
+cstrike_bot_defer	Los bots te dejan hacer la misión
+cstrike_bot_nameprefix	Texto delante del nombre
+cstrike_bot_jointeam	Equipo de los bots
+cstrike_bot_allowweapon	Los bots pueden usar
+cstrike_bot_chatter	Radio de los bots
+cso_plz_select_zombi	Elige tu zombi
+gameui_verifyinganddownloading	Comprobando los recursos...
+gameui_contentlock	Bloqueo de contenido
+gameui_contentlocklabel	Pon una clave para ocultar\nlo que no es para menores.
+cso_zsht_upgradedlglabel	Mesa de trabajo
+cso_zsht_upgrade_category_1	Fabricar: combate
+cso_zsht_upgrade_category_2	Fabricar: supervivencia
+cso_zsht_upgrade_category_3	Fabricar: técnica
+cso_upgrade_close	Cerrar
+gameui_reversemouselabel	Invierte arriba y abajo
+gameui_mousefilterlabel	Hace más suave el movimiento
+gameui_joysticklabel	Usar mando
+gameui_joysticklooklabel	Mirar alrededor con el mando
+gameui_autoaimlabel	Apunta solo a los enemigos
+cso_zsht_warehouselabel	Almacén (de todos)
+cso_zsht_individuallabel	Recursos propios
+csmoe_texlru	Texturas de modelos en memoria
+csmoe_texlrudesc	Si el juego se cierra, bájalo. Si ves modelos negros, súbelo o ponlo sin límite
+csmoe_hudstyle	Estilo de la pantalla
+csmoe_sifiammotype	Contador de balas en el arma
+cso_damageskindesc	Muestra el daño que haces.\n* No funciona en algunos modos
+csmoe_hudscale	Tamaño de la interfaz
+csmoe_gammadesc	De 1.0 a 10.0; lo normal es 2.5
+csmoe_alarmstyle	Iconos de baja
+csmoe_hudscaledesc	Agranda o achica las letras y dibujos del juego
+cso_damageskinlabel	Números de daño
+cstrike_select_category	Qué quieres comprar
+cstrike_join_team	Elige tu equipo
+cstrike_terrorist_forces	&1 Terroristas
+cstrike_ct_forces	&2 Antiterroristas
+cstrike_team_autoassign	&5 Automático
+cstrike_menu_spectate	&6 Espectador
+cso_autobuy2	Armas recomendadas (&A,F1)
+cso_buyquit	Cancelar compra
+cso_buyeditdesc	Guarda tus armas favoritas en [Almacén]-[Armas].\nToca el botón de favorito en el arma que usas.
+cso_pvpve_buytitle	Elegir armas
+cso_primaryweapon_holder	Arma principal
+cso_secondaryweapon_holder	Arma secundaria
+cso_knife_holder	Cuerpo a cuerpo
+cso_hegrenade_holder	Granada
+cso_pvpve_tiplabel	Usa la rueda para cambiar de página.
+cso_pvpve_buy	Aceptar (&B)
+cso_pvpve_checkbuyable	Mostrar solo las que puedo usar
+cso_upgrade	Mejorar
+cso_healthlevel	Nivel de vida
+cso_zbs_upgradehp	Mejorar (&S)
+cso_attackpowerlevel	Nivel de ataque
+cso_zbs_upgradedmg	Mejorar (&D)
+cso_walllevel	Nivel del muro
+cso_zbs_upgradewall	Mejorar (&F)
+cso_weaponselect_label	Elegir arma o equipo
+cso_botgamemsg	En duelo por equipos con bots solo puedes ir al equipo que eligió el anfitrión.\nEl otro equipo es todo de bots.
+cso_zbs_oppzombiupgrade	Subir el nivel de los zombis rivales
+cso_igbuytitle	Menú de compra
+cso_bulletin_detail	Ver más
+cso_bulletin_event	Eventos

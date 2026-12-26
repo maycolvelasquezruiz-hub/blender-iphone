@@ -1,0 +1,159 @@
+自动调整	Automático
+小	Pequeña
+中等	Mediana
+大	Grande
+游戏设置	Ajustes del juego
+多人运动	Multijugador
+玩家名称	Tu apodo
+准星外观	Mira
+十字型\0点射型\0圆形\0组合型\0单点\0	Cruz\0Tiro a tiro\0Círculo\0Combinada\0Punto\0
+控制台指令	Consola
+仿CSGO UI	Estilo CS:GO
+伤害显示风格	Estilo del daño
+中间显示人名	Nombre en el centro
+枪支显示弹药	Balas en el arma
+准星透明	Mira transparente
+键盘	Teclado
+恢复默认键位	Teclas de fábrica
+鼠标	Ratón
+鼠标灵敏度	Sensibilidad
+音频	Sonido
+声音效果音量	Volumen de efectos
+MP3音量	Volumen de la música
+画质	Imagen
+警告：建议修改画质设置后手动重启游戏避免BUG	Aviso: al cambiar la imagen, cierra y abre el juego
+亮度（推荐设置在3.0以内，地图太暗建议拉大到10以上）	Brillo (lo normal es hasta 3.0; en mapas oscuros, más de 10)
+灰度（需要重启游戏）	Gris (hay que reiniciar el juego)
+HUD大小	Tamaño de la interfaz
+性能	Rendimiento
+如果频繁闪退，请调小下面的数值	Si el juego se cierra solo, baja este número
+模型贴图渲染数	Texturas en memoria
+无限制	Sin límite
+柑橘 CSMoE 按键绑定	CSMoE: cambiar tecla
+正在绑定 	Cambiando 
+ 的按键	 
+你选择的是：	Elegiste: 
+键	Tecla
+你还未选择按键	Aún no eliges una tecla
+绑定键盘请直接按键，取消请按ESC键	Pulsa la tecla que quieras; ESC para cancelar
+绑定鼠标请点我	Usar un botón del ratón
+绑定鼠标滚轮上请点我	Usar la rueda hacia arriba
+绑定鼠标滚轮下请点我	Usar la rueda hacia abajo
+安娜	Anna
+渡鸦	Cuervo
+恩佐	Enzo
+米娜	Mina
+红帽子	Caperucita Roja
+熏	Kaoru
+伊琳娜	Irina
+丛林猛虎	Tigre de la selva
+崔志云	Choi Ji-yoon
+费尔南多	Fernando
+雷霆小组	Equipo Trueno
+炎龙战术小队	Equipo Dragón de fuego
+娜塔莎	Natasha
+冠名：白白,QQ群：706711420	Personaje
+冠名：橘子,QQ群：706711420	Personaje
+冠名：維吉爾,QQ群：706711420	Personaje
+冠名：樓哥,QQ群：706711420	Personaje
+冠名：馬桶GIEGIE,QQ群：706711420	Personaje
+冠名：掉下來的鴿子,QQ群：706711420	Personaje
+冠名：南桐姥爷,QQ群：706711420	Personaje
+冠名：慕名病嬌：706711420	Personaje
+冠名：泡泡茶壶,QQ群：706711420	Personaje
+冠名：华强哥：QQ群：706711420	Personaje
+冠名：生化哥，直播间DI:PLAHF666,QQ群：706711420	Personaje
+冠名：空位,QQ群：706711420	Personaje
+自动选择	Automático
+随机选择角色的外观	Personaje al azar
+<-上一页(-)	<- Atrás (-)
+下一页(+)->	Más (+) ->
+选择人物	Elige tu personaje
+恐怖分子	Terroristas
+反恐精英	Antiterroristas
+观察者	Espectador
+确认选择	Confirmar
+新建游戏	Nueva partida
+竞技模式	Clásico
+团队死亡竞赛模式	Duelo por equipos
+死亡竞赛模式	Todos contra todos
+生化1(感染)	Zombi 1 (infección)
+生化3(三禁)	Zombi 3 (héroes)
+生化4(暗夜)	Zombi 4 (noche)
+大灾变	Supervivencia zombi
+选择模式	Modo
+选择地图	Mapa
+最大人数	Jugadores
+%.0f人	%.0f
+BOT数量	Bots
+%.0f只	%.0f
+简单	Fácil
+困难	Difícil
+精英	Experto
+BOT难度	Dificultad
+开始游戏	Empezar
+无线电命令语	Radio
+团队无线电命令语	Radio del equipo
+无线电回答/报告	Responder por radio
+掩护我！	¡Cúbranme!
+你去攻占据点！	¡Ve tú delante!
+你占据这个位置！	¡Mantén esta posición!
+重新编队进攻！	¡Reagrúpense!
+跟我来！	¡Síganme!
+正与敌军交火… 请求支援！	¡Me disparan, necesito ayuda!
+来了，他们来了	Ya vienen
+不要迷恋我！	¡No te enamores de mí!
+冲啊！	¡Vamos, vamos!
+全军撤退！	¡Retirada!
+保持队形！	¡Manténganse juntos!
+坚守阵地等待我的命令！	¡Esperen mi orden!
+正面突进！	¡Ataquen de frente!
+报告你们的状况！	¡Informen!
+明白！	Entendido
+发现敌人！	¡Enemigo a la vista!
+需要支援！	¡Necesito refuerzos!
+区域安全！	Zona despejada
+到达指定位置！	Estoy en posición
+报告！	Aquí estoy
+快闪开！要爆炸了！	¡Salgan, va a explotar!
+拒绝执行！	Negativo
+击杀敌军！	Enemigo abatido
+准哦	Buen tiro
+需要我的支援吗	¿Necesitas ayuda?
+谢谢你	Gracias
+爆炸点A	Zona A
+爆炸点B	Zona B
+表情体现	Gestos
+表情	Gestos
+打招呼	Saludar
+高兴	Alegría
+挑衅	Provocar
+生气	Enojo
+肌肉炫耀	Mostrar músculos
+跳舞	Bailar
+飞吻	Beso
+寻衅	Retar
+影子拳	Boxear
+投降	Rendirse
+胜利	Victoria
+玩笑	Broma
+欢呼	Celebrar
+撒娇	Mimos
+变身	Transformarse
+表白	Declararse
+抱歉	Perdón
+心动	Enamorarse
+敬礼	Saludo militar
+热身	Calentar
+呆萌	Cara tierna
+尬舞	Baile raro
+训话	Sermón
+失望	Decepción
+取消	Cancelar
+登陆	Entrar
+请输入您的账号	Escribe tu cuenta
+请验证后再输入密码	Primero verifica y luego la contraseña
+账号	Cuenta
+验证码	Código
+开启15天内免输入	Recordar 15 días
+获取	Pedir

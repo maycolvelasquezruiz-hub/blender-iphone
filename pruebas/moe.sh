@@ -20,9 +20,10 @@ X="-project pruebas/Pruebas.xcodeproj -scheme Pruebas -derivedDataPath /tmp/dd C
 xcodebuild $X -destination "platform=iOS Simulator,id=$U" build-for-testing > sal/compilar.log 2>&1 || { grep -E "error:" sal/compilar.log | head; exit 1; }
 xcrun simctl install "$U" $A || exit 1
 D=$(xcrun simctl get_app_container "$U" $ID data); mkdir -p "$D/Documents"
-# primero sin datos: tiene que avisar qué falta
-xcrun simctl launch "$U" $ID; sleep 12; xcrun simctl io "$U" screenshot sal/fotos/sin-datos.png; ls "$D/Documents"; xcrun simctl terminate "$U" $ID
-cp -cR /tmp/CSMoE-Full "$D/Documents/"
+# Los datos se bajan con el mismo programa que se entrega, en un disco que distingue mayúsculas como el del iPhone
+hdiutil create -quiet -size 9g -fs "Case-sensitive APFS" -type SPARSE -volname datos /tmp/datos && mkdir -p "$D/Documents/CSMoE-Full"
+hdiutil attach -quiet /tmp/datos.sparseimage -mountpoint "$D/Documents/CSMoE-Full" -nobrowse
+(cd "$D/Documents" && python3 "$OLDPWD/entrega/bajar_csmoe.py" | tr '\r' '\n' | tail -4); du -sh "$D/Documents/CSMoE-Full"
 C="$D/Documents/csmoe/userconfig.d"; mkdir -p "$C"
 prueba() { # nombre, prueba
   rm -f "$D/Documents/engine.log"
@@ -44,6 +45,11 @@ w100
 jointeam 5
 w100
 joinclass 6
+w100
+w100
+w100
+w100
+buy
 FIN
 }
 prueba menu test1Menu

@@ -38,6 +38,8 @@ textos = os.path.join(AQUI, 'textos', 'app.json')
 if os.path.exists(textos):
     import textos_app
     textos_app.poner(b, json.load(open(textos, encoding='utf-8')))
+import parches
+parches.poner(b)
 open(exe, 'wb').write(b)
 os.chmod(exe, 0o755)
 os.makedirs(os.path.join(app, 'Frameworks'), exist_ok=True)
