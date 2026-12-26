@@ -54,6 +54,8 @@ FIN
 }
 prueba menu test1Menu
 partida zb3 de_dust2
+# el iPhone simulado dibuja sin placa de video: la partida se prueba con menos puntos para que avance
+printf 'setr vid_highdpi "0"\nsetr hud_scale "1.0"\n' > "$D/Documents/csmoe/video.cfg"; sed 's/gl_msaa "4"/gl_msaa "0"/' "$D/Documents/CSMoE-Full/csmoe/opengl.cfg" > "$D/Documents/csmoe/opengl.cfg"
 prueba juego test2Partida
 cp ~/Library/Logs/DiagnosticReports/CSMoE*.ips sal/ 2>/dev/null
 ls -R sal | head -60; xcrun simctl shutdown "$U"

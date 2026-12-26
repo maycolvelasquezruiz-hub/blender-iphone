@@ -42,7 +42,7 @@ final class Pantalla: XCTestCase {
     }
 
     @discardableResult
-    func toca(_ x: Double, _ y: Double, _ que: String, dura: Double = 0.15, espera: UInt32 = 3) -> Bool {
+    func toca(_ x: Double, _ y: Double, _ que: String, dura: Double = 0.8, espera: UInt32 = 3) -> Bool {
         let antes = huella()
         punto(x, y).press(forDuration: dura)
         sleep(espera)
