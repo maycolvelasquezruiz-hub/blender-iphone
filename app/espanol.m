@@ -84,6 +84,11 @@ __attribute__((constructor)) static void preparar(void) {
             }
         }
         if ([Datos completos:destino()]) alistar();
-        else pedirDatos();
+        else {
+            // el iPhone solo muestra la carpeta de una app cuando tiene algo adentro
+            [@"Guarda aquí las partes de los datos de CSMoE (los archivos .zip, sin descomprimir) y abre la app.\n"
+                writeToFile:[documentos() stringByAppendingPathComponent:@"LEEME.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            pedirDatos();
+        }
     }
 }

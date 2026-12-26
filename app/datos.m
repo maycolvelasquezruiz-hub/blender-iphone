@@ -2,12 +2,16 @@
 #import <stdatomic.h>
 #import "sacar.h"
 
+@interface Datos () <UIDocumentPickerDelegate>
+@end
+
 @implementation Datos {
     NSString *_docs, *_destino;
     void (^_final)(void);
     UILabel *_titulo, *_detalle, *_cifra;
     UIProgressView *_barra;
     UIButton *_boton;
+    NSMutableDictionary<NSNumber *, NSURL *> *_elegidas;   // partes escogidas con el botón, se leen desde donde están
     BOOL _ocupado;
     int _total;      // en cuántas partes vienen los datos: lo dice el nombre de cada archivo
     _Atomic uint64_t _hecho;
@@ -50,8 +54,9 @@
     _barra.progressTintColor = naranja; _barra.trackTintColor = [UIColor colorWithWhite:.25 alpha:1];
     _boton = [UIButton buttonWithType:UIButtonTypeSystem]; _boton.tintColor = naranja;
     _boton.titleLabel.font = [UIFont systemFontOfSize:19 weight:UIFontWeightSemibold];
-    [_boton setTitle:@"Ya las guardé" forState:UIControlStateNormal];
-    [_boton addTarget:self action:@selector(revisar) forControlEvents:UIControlEventTouchUpInside];
+    [_boton setTitle:@"Elegir las partes" forState:UIControlStateNormal];
+    [_boton addTarget:self action:@selector(elegir) forControlEvents:UIControlEventTouchUpInside];
+    _elegidas = [NSMutableDictionary new];
     UIStackView *s = [[UIStackView alloc] initWithArrangedSubviews:@[_titulo, _detalle, _barra, _cifra, _boton]];
     s.axis = UILayoutConstraintAxisVertical; s.spacing = 18; s.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:s];
@@ -61,16 +66,43 @@
     [self revisar];
 }
 
-/// Busca las partes guardadas: {número: ruta}. Acepta nombres como «CSMoE-parte-1-de-5 2.zip».
+/// Deja escoger los archivos en cualquier carpeta (Descargas, por ejemplo).
+- (void)elegir {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    UIDocumentPickerViewController *e = [[UIDocumentPickerViewController alloc] initWithDocumentTypes:@[@"public.zip-archive", @"public.data"] inMode:UIDocumentPickerModeOpen];
+#pragma clang diagnostic pop
+    e.allowsMultipleSelection = YES; e.delegate = self;
+    [self presentViewController:e animated:YES completion:nil];
+}
+
+- (void)documentPicker:(UIDocumentPickerViewController *)e didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    for (NSURL *u in urls) {
+        int n = [self numero:u.lastPathComponent];
+        if (!n || _elegidas[@(n)]) continue;
+        if ([u startAccessingSecurityScopedResource] || [NSFileManager.defaultManager isReadableFileAtPath:u.path]) _elegidas[@(n)] = u;
+    }
+    [self revisar];
+}
+
+/// Qué parte es, según su nombre; 0 si no es una. Acepta nombres como «CSMoE-parte-1-de-5 2.zip».
+- (int)numero:(NSString *)n {
+    NSRegularExpression *e = [NSRegularExpression regularExpressionWithPattern:@"parte[-_ ]?([0-9]+)[-_ ]?de[-_ ]?([0-9]+).*\\.zip$" options:NSRegularExpressionCaseInsensitive error:nil];
+    NSTextCheckingResult *t = [e firstMatchInString:n options:0 range:NSMakeRange(0, n.length)];
+    if (!t) return 0;
+    _total = [n substringWithRange:[t rangeAtIndex:2]].intValue;
+    return [n substringWithRange:[t rangeAtIndex:1]].intValue;
+}
+
+/// Busca las partes: {número: ruta}, las escogidas con el botón y las guardadas en la carpeta de la app.
 - (NSDictionary<NSNumber *, NSString *> *)partes {
     NSMutableDictionary *r = [NSMutableDictionary new];
-    NSRegularExpression *e = [NSRegularExpression regularExpressionWithPattern:@"parte[-_ ]?([0-9]+)[-_ ]?de[-_ ]?([0-9]+).*\\.zip$" options:NSRegularExpressionCaseInsensitive error:nil];
     for (NSString *x in [NSFileManager.defaultManager enumeratorAtPath:_docs]) {
         if ([x hasPrefix:@"CSMoE-Full/"] || [x hasPrefix:@"csmoe/"] || [x hasPrefix:@"cstrike/"] || [x hasPrefix:@"valve/"]) continue;
-        NSString *n = x.lastPathComponent; NSTextCheckingResult *t = [e firstMatchInString:n options:0 range:NSMakeRange(0, n.length)];
-        if (!t) continue;
-        r[@([n substringWithRange:[t rangeAtIndex:1]].intValue)] = [_docs stringByAppendingPathComponent:x]; _total = [n substringWithRange:[t rangeAtIndex:2]].intValue;
+        int n = [self numero:x.lastPathComponent];
+        if (n) r[@(n)] = [_docs stringByAppendingPathComponent:x];
     }
+    for (NSNumber *n in _elegidas) { [self numero:_elegidas[n].lastPathComponent]; r[n] = _elegidas[n].path; }
     return r;
 }
 
@@ -85,7 +117,7 @@
     }
     if (faltan.count) {
         _titulo.text = @"Faltan los datos del juego"; _barra.hidden = YES; _boton.hidden = NO;
-        _detalle.text = [NSString stringWithFormat:@"Guarda las %d partes (de CSMoE-parte-1-de-%d.zip a CSMoE-parte-%d-de-%d.zip) en Archivos › En mi iPhone › CSMoE. No hace falta descomprimirlas.", total_, total_, total_, total_];
+        _detalle.text = [NSString stringWithFormat:@"Toca «Elegir las partes» y marca los %d archivos que descargaste (de CSMoE-parte-1-de-%d.zip a CSMoE-parte-%d-de-%d.zip). No hace falta descomprimirlos.\n\nTambién puedes guardarlos en Archivos › En mi iPhone › CSMoE.", total_, total_, total_, total_];
         _cifra.text = (int)faltan.count == total_ ? @"Todavía no encuentro ninguna" : [@"Falta: parte " stringByAppendingString:[faltan componentsJoinedByString:@", "]];
         return;
     }
@@ -103,14 +135,14 @@
             NSString *m = [Datos marca:i en:self->_destino], *z = hay[@(i)];
             if ([f fileExistsAtPath:m]) continue;
             int e = zip_sacar(z.fileSystemRepresentation, self->_destino.fileSystemRepresentation, &self->_hecho);
-            if (e) { fallo = e == 2 ? @"No hay espacio suficiente. Libera unos 3 GB y toca el botón." : [NSString stringWithFormat:@"La parte %d está dañada. Vuelve a descargarla.", i]; break; }
+            if (e) { fallo = e == 2 ? @"No hay espacio suficiente. Libera unos 4 GB, cierra la app y vuelve a abrirla." : [NSString stringWithFormat:@"La parte %d está dañada. Vuelve a descargarla.", i]; break; }
             [@"3034" writeToFile:m atomically:YES encoding:NSUTF8StringEncoding error:nil];
-            [f removeItemAtPath:z error:nil];     // ya no hace falta: así no ocupa doble
+            if ([z hasPrefix:self->_docs]) [f removeItemAtPath:z error:nil];     // ya no hace falta: así no ocupa doble
         }
         dispatch_async(dispatch_get_main_queue(), ^{
             [reloj invalidate]; UIApplication.sharedApplication.idleTimerDisabled = NO; self->_ocupado = NO;
-            if (fallo) { self->_titulo.text = @"No se pudo terminar"; self->_detalle.text = fallo; self->_cifra.text = @""; self->_boton.hidden = NO; [self->_boton setTitle:@"Probar otra vez" forState:UIControlStateNormal]; return; }
-            self->_barra.progress = 1; self->_cifra.text = @"Abriendo el juego…"; [NSNotificationCenter.defaultCenter removeObserver:self]; self->_final();
+            if (fallo) { self->_titulo.text = @"No se pudo terminar"; self->_detalle.text = fallo; self->_cifra.text = @""; self->_boton.hidden = NO; [self->_elegidas removeAllObjects]; return; }
+            self->_barra.progress = 1; self->_cifra.text = @"Abriendo el juego…"; [NSNotificationCenter.defaultCenter removeObserver:self]; for (NSURL *u in self->_elegidas.allValues) [u stopAccessingSecurityScopedResource]; self->_final();
         });
     });
 }
