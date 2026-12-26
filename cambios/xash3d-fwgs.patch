@@ -104,7 +104,7 @@ index cc4d54c..d522399 100644
  
  #define BACKGROUND_ROWS 3
 diff --git a/ios/Launcher/Game.m b/ios/Launcher/Game.m
-index 1b2c44b..5f49ef7 100644
+index 1b2c44b..02726d4 100644
 --- a/ios/Launcher/Game.m
 +++ b/ios/Launcher/Game.m
 @@ -479,6 +479,27 @@ UIWindow *alertWindow;
@@ -124,7 +124,7 @@ index 1b2c44b..5f49ef7 100644
 +	
 +	// the extras of Counter-Strike (touch buttons, menus) are for Condition Zero too
 +	if (czero)
-+		setenv("XASH3D_EXTRAS_PAK1", [client stringByAppendingPathComponent:@"extras.pk3"].fileSystemRepresentation, 1);
++		setenv("XASH3D_EXTRAS_PAK2", [client stringByAppendingPathComponent:@"extras.pk3"].fileSystemRepresentation, 1);
 +	
 +	if ([[args componentsSeparatedByString:@" "] containsObject:@"-dll"])
 +		return args;
