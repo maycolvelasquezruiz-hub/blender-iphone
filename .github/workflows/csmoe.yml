@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[27]') && '["macos-26","xcode-27"]' || contains(github.event.head_commit.message, '[solo 27]') && '["xcode-27"]' || '["macos-26"]') }}
+        maquina: ${{ fromJSON(contains(github.event.head_commit.message, '[27]') && '["macos-26","xcode-27"]' || contains(github.event.head_commit.message, '[solo 27]') && '["xcode-27"]' || contains(github.event.head_commit.message, '[cualquiera]') && '["macos-15","macos-14"]' || '["macos-26"]') }}
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 75
     steps:
