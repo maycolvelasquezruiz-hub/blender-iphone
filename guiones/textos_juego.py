@@ -59,6 +59,7 @@ for f in sorted(os.listdir(os.path.join(DE, 'resource'))):
 # 2. Nombres de las armas en el menú de compra
 t = open(buscar('addons/luash/moe_buy.lua'), encoding='utf-8').read()
 t = re.sub(r'(\{\s*\w+\s*,\s*"([^"]+)"\s*,\s*")([^"]*)(")', lambda m: m[1] + armas.get(m[2], m[3]) + m[4], t)
+t = re.sub(r'("csgo_mag7"[^}]*BUY_SHOTGUN)\s*\}', r'\1 ,1}', t)      # a esta le faltaba el último dato
 guardar('addons/luash/moe_buy.lua', t.encode())
 
 # 3. Menús hechos en Lua, radio y gestos, y formularios

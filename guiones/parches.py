@@ -4,6 +4,7 @@ CAMBIOS = [
     (0x1960290, b'\x01', b'\x00', 'no abrir el aviso en chino al iniciar'),
     (0x871004, LLAMAR, NADA, 'quitar del menú los avisos que solo llegan en chino'),
     (0x871030, LLAMAR, NADA, 'quitar del menú el inicio de sesión que pide una cuenta'),
+    (0xfdeaf0, bytes.fromhex('39310094'), NADA, 'no buscar actualizaciones: su servidor corta la conexión y salía un aviso de error'),
 ]
 
 

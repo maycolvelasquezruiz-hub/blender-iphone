@@ -59,8 +59,11 @@ FIN
 }
 prueba menu test1Menu
 partida zb3 de_dust2
-# el iPhone simulado dibuja sin placa de video: la partida se prueba con menos puntos para que avance
-printf 'setr vid_highdpi "0"\nsetr hud_scale "1.0"\n' > "$D/Documents/csmoe/video.cfg"; sed 's/gl_msaa "4"/gl_msaa "0"/' "$D/Documents/CSMoE-Full/csmoe/opengl.cfg" > "$D/Documents/csmoe/opengl.cfg"
+# el iPhone simulado dibuja sin placa de video: la partida se prueba en uno de pantalla chica, con los mismos datos
+cp "$C/auto.cfg" /tmp/auto.cfg; hdiutil detach -quiet "$D/Documents/CSMoE-Full" -force; xcrun simctl shutdown "$U"
+U=$(xcrun simctl create chico "iPhone SE (3rd generation)" "$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print(sorted([x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS'], key=lambda x: [int(n) for n in x['version'].split('.')])[-1]['identifier'])")")
+xcrun simctl bootstatus "$U" -b | tail -1; xcrun simctl install "$U" $A; D=$(xcrun simctl get_app_container "$U" $ID data); mkdir -p "$D/Documents/CSMoE-Full" "$D/Documents/csmoe/userconfig.d"
+hdiutil attach -quiet /tmp/datos.sparseimage -mountpoint "$D/Documents/CSMoE-Full" -nobrowse; cp /tmp/auto.cfg "$D/Documents/csmoe/userconfig.d/"
 prueba juego test2Partida
 cp ~/Library/Logs/DiagnosticReports/CSMoE*.ips sal/ 2>/dev/null
 ls -R sal | head -60; xcrun simctl shutdown "$U"
