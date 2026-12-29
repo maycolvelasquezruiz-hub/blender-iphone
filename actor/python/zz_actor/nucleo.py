@@ -323,14 +323,15 @@ class Lectura:
 
 class Actor:
     """Sigue a la persona cuadro a cuadro y le pasa la pose a un esqueleto."""
-    MANO_MAX, MUNECA_MAX = 88, 70
+    MANO_MAX = 80        # cuánto dobla una muñeca, en grados
+    TORSION_MAX = 1.85   # cuánto gira un antebrazo desde el pulgar adelante, en radianes
 
     def __init__(self, esq=None, filtrar=True):
         self.esq = esq
         self.filtrar = filtrar
         self.espejo = True
         self.usar_cuerpo = self.usar_manos = self.usar_cara = True
-        self.caminar = False
+        self.caminar = True
         self.fuerza_gestos = 1.0
         self.reiniciar()
 
@@ -343,10 +344,12 @@ class Actor:
         for f in (self.s_cuerpo, self.s_manos["l"], self.s_manos["r"], self.s_cara, self.s_cabeza, self.s_lugar):
             f.apagado = not self.filtrar
         self.eje_codo, self.eje_rodilla, self.vieja_mano, self.t_mano = {}, {}, {}, {}
+        self.duda = {}
         self.apoyo = {"l": True, "r": True}
         self.neutro_cara = None
         self.inclina = {"torso": 0.0, "piernas": 0.0, "cabeza": 0.0}
-        self.lugar0 = None
+        self.lugar0 = self.ancla = None
+        self.t_ancla, self.yendo = 0.0, False
         self.D = {}
         self.cara = np.zeros(len(GESTOS), np.float32)
         self.muestras = None
@@ -354,9 +357,9 @@ class Actor:
 
     def reiniciar_suavizado(self):
         """Empieza de nuevo sin perder la calibración (al cambiar de personaje o de cámara)."""
-        i, n = self.inclina, self.neutro_cara
+        i, n, l0 = self.inclina, self.neutro_cara, self.lugar0
         self.reiniciar()
-        self.inclina, self.neutro_cara = i, n
+        self.inclina, self.neutro_cara, self.lugar0 = i, n, l0
 
     def copiar_de(self, otro):
         """Los mismos ajustes y la misma calibración que otro actor."""
@@ -365,6 +368,7 @@ class Actor:
         self.inclina = dict(otro.inclina)
         self.neutro_cara = None if otro.neutro_cara is None else otro.neutro_cara.copy()
         self.lugar0 = None if otro.lugar0 is None else otro.lugar0.copy()
+        self.ancla = None if otro.ancla is None else otro.ancla.copy()
 
     # .................................................. calibrar
     def calibrar(self, segundos=1.5):
@@ -380,7 +384,7 @@ class Actor:
         if m["cara"]:
             self.neutro_cara = np.clip(np.median(np.array(m["cara"]), 0), 0, .6)
         if m["lugar"]:
-            self.lugar0 = np.median(np.array(m["lugar"]), 0)
+            self.lugar0, self.ancla = np.median(np.array(m["lugar"]), 0), None
 
     # .................................................. paso principal
     def leer(self, l):
@@ -554,9 +558,12 @@ class Actor:
             else:
                 mano = base.copy()
         rel = limitar_giro(base.transposed() @ mano, 150)
+        if dedos is not None:
+            rel, dedos = self._mano_creible(s, rel, dedos, l.t)
+            mano = base @ rel
         eje = fr
         tw = torsion(rel, eje)
-        tw = max(-2.4, min(2.4, tw))
+        tw = max(-self.TORSION_MAX, min(self.TORSION_MAX, tw))
         # La muñeca no gira sola: giran los huesos del antebrazo. Se reparte.
         D["ante_" + s] = base @ Quaternion(eje, tw * .6).to_matrix()
         sin_giro = Quaternion(eje, -tw).to_matrix() @ rel
@@ -564,7 +571,6 @@ class Actor:
         mano = base @ Quaternion(eje, tw).to_matrix() @ doblez
         D["mano_" + s] = mano
         if dedos is not None:
-            self.vieja_mano[s] = (base.transposed() @ mano,)
             self._dedos(D, s, mano, dedos)
         elif l.t - self.t_mano.get(s, -9) > .5 or f"indice1_{s}" not in D:
             self._dedos_quietos(D, s, mano)
@@ -580,6 +586,29 @@ class Actor:
         if not hasattr(self, "_mano_ant"):
             self._mano_ant = {}
         self._mano_ant[s] = mano.copy()
+
+    def _mano_creible(self, s, rel, dedos, t):
+        """De lejos, a veces la mano se lee al revés por un instante. Un salto grande tiene que repetirse
+        en varias lecturas para que se crea; mientras tanto se queda como estaba."""
+        ant = self.vieja_mano.get(s)
+        if ant is None or not self.filtrar or t - ant[1] > .7:
+            self.duda.pop(s, None)
+            self.vieja_mano[s] = (rel, t)
+            return rel, dedos
+        dif = lambda a, b: (a.transposed() @ b).to_quaternion().angle
+        dif = (lambda f: lambda a, b: min(f(a, b), 2 * math.pi - f(a, b)))(dif)
+        if dif(ant[0], rel) < math.radians(50):
+            self.duda.pop(s, None)
+            self.vieja_mano[s] = (rel, t)
+            return rel, dedos
+        d = self.duda.get(s)
+        n, t0 = (d[1] + 1, d[2]) if d is not None and dif(d[0], rel) < math.radians(45) and t - d[3] < .3 else (1, t)
+        if n >= 3 and t - t0 > .09:
+            self.duda.pop(s, None)
+            self.vieja_mano[s] = (rel, t)
+            return rel, dedos
+        self.duda[s] = (rel, n, t0, t)
+        return ant[0], None
 
     def _dedos(self, D, s, mano, L):
         r = self.esq.r
@@ -719,6 +748,21 @@ class Actor:
         if self.lugar0 is None:
             self.lugar0 = T.copy()
         self.lugar = T - self.lugar0
+        self._anclar(self.lugar, l.t)
+
+    def _anclar(self, L, t):
+        """Parado en tu sitio los pies no patinan: el personaje se corre solo si de verdad caminas."""
+        dt, self.t_ancla = min(.2, max(0.0, t - self.t_ancla)), t
+        if self.ancla is None:
+            self.ancla, self.yendo = L.copy(), False
+            return
+        d = L - self.ancla
+        if abs(d[0]) > .05 or abs(d[1]) > .18:  # de lado se mide muy bien; hacia la cámara, menos
+            self.yendo = True
+        elif abs(d[0]) < .015 and abs(d[1]) < .05:
+            self.yendo = False
+        if self.yendo:
+            self.ancla = self.ancla + d * np.array([1 - math.exp(-dt / .07), 1 - math.exp(-dt / .16), 0])
 
     # .................................................. al esqueleto
     def poner(self, esq, escribir=True):
@@ -737,9 +781,9 @@ class Actor:
         D.pop("pecho", None)
         base = esq.cab("pelvis").copy()
         k_m = esq.alto / 1.70
-        if self.caminar and getattr(self, "lugar", None) is not None:
-            base.x += float(self.lugar[0]) * k_m
-            base.y += float(self.lugar[1]) * k_m
+        if self.caminar and self.ancla is not None:
+            base.x += float(self.ancla[0]) * k_m
+            base.y += float(self.ancla[1]) * k_m
         m0 = dict(esq.m)
         try:
             for n, g in extra.items():
@@ -857,6 +901,27 @@ def _pesos(ts, t, ancho):
     return np.linalg.solve(M, np.eye(3)[0]) @ (A.T * k)
 
 
+def _manos_buenas(tv, X):
+    """Cuáles lecturas de una mano se parecen a las de su alrededor (las demás son errores de un instante)."""
+    if len(tv) < 5:
+        return np.ones(len(tv), bool)
+    a = X[:, 9] - X[:, 0]
+    b = X[:, 5] - X[:, 17]
+    a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-9
+    n = np.cross(a, b)
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+    R = np.stack((a, n, np.cross(a, n)), 2)
+    cos = (np.einsum("aij,bij->ab", R, R) - 1) / 2
+    ang = np.degrees(np.arccos(np.clip(cos, -1, 1)))
+    bien = np.ones(len(tv), bool)
+    for i in range(len(tv)):
+        v = np.where(np.abs(tv - tv[i]) < .4)[0]
+        if len(v) >= 4:
+            m = v[np.median(ang[np.ix_(v, v)], 1).argmin()]  # la más parecida a todas
+            bien[i] = ang[i, m] < 55
+    return bien
+
+
 def suavizar_toma(lecturas, fps, t0=None, t1=None):
     """Las lecturas de una toma, repartidas a «fps» y suavizadas mirando también hacia adelante."""
     lecturas = [l for l in lecturas if l.t is not None]
@@ -864,7 +929,7 @@ def suavizar_toma(lecturas, fps, t0=None, t1=None):
     t0, t1 = ts[0] if t0 is None else t0, ts[-1] if t1 is None else t1
     n = max(1, int(round((t1 - t0) * fps)) + 1)
     out = []
-    campos = {"cuerpo": .075, "cuerpo2d": .075, "gravedad": .3, "cara": .045, "cabeza": .07}
+    campos = {"cuerpo": .11, "cuerpo2d": .11, "gravedad": .3, "cara": .05, "cabeza": .1}
     datos = {}
     for c in campos:
         ok = np.array([getattr(l, c) is not None for l in lecturas])
@@ -872,7 +937,11 @@ def suavizar_toma(lecturas, fps, t0=None, t1=None):
     manos = {}
     for s in "lr":
         ok = np.array([s in l.manos for l in lecturas])
-        manos[s] = (ts[ok], np.array([np.asarray(l.manos[s], float) for l, si in zip(lecturas, ok) if si]))
+        tv, X = ts[ok], np.array([np.asarray(l.manos[s], float) for l, si in zip(lecturas, ok) if si])
+        if len(tv):
+            b = _manos_buenas(tv, X)
+            tv, X = tv[b], X[b]
+        manos[s] = (tv, X)
 
     def sacar(tv, X, t, ancho, hueco=.22):
         if len(tv) == 0 or np.abs(tv - t).min() > hueco:
@@ -890,7 +959,7 @@ def suavizar_toma(lecturas, fps, t0=None, t1=None):
             v["cabeza"] = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ w))]) @ w
         if v["cara"] is not None:
             v["cara"] = np.clip(v["cara"], 0, 1)
-        h = {s: sacar(*manos[s], t, .06) for s in "lr"}
+        h = {s: sacar(*manos[s], t, .13) for s in "lr"}
         out.append(Lectura(t, b.ancho, b.alto, b.foco, v["cuerpo"], v["cuerpo2d"], {s: m for s, m in h.items() if m is not None},
                            v["cara"], v["cabeza"], v["gravedad"]))
     return out

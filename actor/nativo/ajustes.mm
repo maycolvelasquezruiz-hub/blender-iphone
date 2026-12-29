@@ -13,7 +13,7 @@ static NSDictionary *predeterminados(void)
     @"espejo" : @YES,
     @"manos" : @YES,
     @"cara" : @YES,
-    @"caminar" : @NO,       /* moverse por el lugar */
+    @"caminar" : @YES,      /* moverse por el lugar */
     @"gestos" : @1.0,       /* fuerza de los gestos: 0.8, 1, 1.3 */
     @"espera" : @5,         /* cuenta regresiva en segundos */
     @"duracion" : @0,       /* grabar tantos segundos (0 = hasta parar) */
@@ -81,8 +81,9 @@ static NSMutableDictionary *busca(NSString *nombre)
   } mutableCopy];
 }
 
-/* Si el llavero no se deja usar (pasa con algunas firmas), las claves viven solo mientras la app esté abierta. */
-static NSMutableDictionary *g_de_paso;
+/* Si el llavero no se deja usar (pasa con algunas firmas), quedan en un archivo de la app cifrado por iOS: no se
+ * ve en Archivos y solo se puede leer con el iPhone desbloqueado. */
+static NSString *archivo_claves(void) { return [AMCarpeta() stringByAppendingPathComponent:@"claves.plist"]; }
 
 NSString *AMClave(NSString *nombre)
 {
@@ -93,24 +94,26 @@ NSString *AMClave(NSString *nombre)
     NSData *d = (__bridge_transfer NSData *)r;
     return [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] ?: @"";
   }
-  @synchronized(NSProcessInfo.processInfo) {
-    return g_de_paso[nombre] ?: @"";
-  }
+  id v = [NSDictionary dictionaryWithContentsOfFile:archivo_claves()][nombre];
+  return [v isKindOfClass:NSString.class] ? v : @"";
 }
 
 void AMGuardarClave(NSString *nombre, NSString *valor)
 {
   valor = [valor stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
   SecItemDelete((__bridge CFDictionaryRef)busca(nombre));
-  @synchronized(NSProcessInfo.processInfo) {
-    g_de_paso = g_de_paso ?: [NSMutableDictionary dictionary];
-    g_de_paso[nombre] = valor.length ? valor : nil;
-  }
+  OSStatus st = errSecSuccess;
   if (valor.length) {
     NSMutableDictionary *q = busca(nombre);
     q[(__bridge id)kSecValueData] = [valor dataUsingEncoding:NSUTF8StringEncoding];
     q[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
-    SecItemAdd((__bridge CFDictionaryRef)q, NULL);
+    st = SecItemAdd((__bridge CFDictionaryRef)q, NULL);
+  }
+  NSMutableDictionary *d = [NSMutableDictionary dictionaryWithContentsOfFile:archivo_claves()] ?: [NSMutableDictionary dictionary];
+  if (st != errSecSuccess || d[nombre]) {
+    d[nombre] = st != errSecSuccess ? valor : nil;
+    NSData *x = [NSPropertyListSerialization dataWithPropertyList:d format:NSPropertyListBinaryFormat_v1_0 options:0 error:nil];
+    [x writeToFile:archivo_claves() options:NSDataWritingAtomic | NSDataWritingFileProtectionComplete error:nil];
   }
   AMOrden(@{ @"que" : @"clave", @"nombre" : nombre, @"hay" : @(valor.length > 0) });
 }

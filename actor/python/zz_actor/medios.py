@@ -101,6 +101,17 @@ def _venice(clave):
     return {"Authorization": "Bearer " + clave}
 
 
+def venice_saldo(clave):
+    """Prueba la clave y dice cuántos dólares de API quedan (None si Venice no lo dice)."""
+    st, b = pedir("GET", VENICE + "/api_keys/rate_limits", _venice(clave), espera=30)
+    if st == 404:
+        return None
+    revisar("Venice", st, b)
+    s = (_json(b).get("data") or {}).get("balances") or {}
+    v = [float(s[k]) for k in ("USD", "DIEM", "BUNDLED_CREDITS") if isinstance(s.get(k), (int, float, str)) and str(s.get(k)).replace(".", "", 1).replace("-", "", 1).isdigit()]
+    return sum(v) if v else None
+
+
 def venice_modelos(clave):
     """Los modelos de texto que saben usar herramientas, del más indicado al menos."""
     st, b = pedir("GET", VENICE + "/models?type=text", _venice(clave), espera=30)

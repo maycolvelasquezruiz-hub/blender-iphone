@@ -112,7 +112,7 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
   };
   _sec = @[
     @[
-      @"La IA que te ayuda", @"Venice entiende lo que le pides y maneja Blender. Usa los créditos de API de tu cuenta de Venice. La clave se guarda en el llavero de este iPhone.",
+      @"La IA que te ayuda", @"Venice entiende lo que le pides y maneja Blender. Usa los créditos de API de tu cuenta de Venice. La clave se queda en este iPhone.",
       @[
         [self secreta:@"Clave de Venice" ia:@"venice"], [self elegir:@"Modelo" clave:@"modelo" nombres:nom valores:ids],
         fila(0, @"Puede programar en Blender", @"programar"), [self enlace:@"Sacar mi clave de Venice" url:@"https://venice.ai/settings/api"]
@@ -236,7 +236,7 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
 {
   const BOOL hay = AMClave(f.ia).length > 0;
   UIAlertController *a = [UIAlertController alertControllerWithTitle:f.titulo
-                                                             message:@"Cópiala de la página y pégala aquí. Queda en el llavero de este iPhone; no se la pases a nadie, tampoco en un chat."
+                                                             message:@"Cópiala de la página y pégala aquí. Se queda guardada solo en este iPhone; no se la pases a nadie, tampoco en un chat."
                                                       preferredStyle:UIAlertControllerStyleAlert];
   [a addTextFieldWithConfigurationHandler:^(UITextField *c) {
     c.secureTextEntry = YES;

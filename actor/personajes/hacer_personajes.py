@@ -71,8 +71,8 @@ def tela_damian(ob):
     return guardar("Damian_ropa", a)
 
 
-def pieza_mayor(ob, lado):
-    """Máscara (en la textura) de la pieza de tela más grande: en el traje de Sondra, la falda."""
+def pieza_baja(ob, lado):
+    """Máscara (en la textura) de la pieza de tela que queda más abajo: en el traje de Sondra, la falda."""
     m = ob.data
     padre = list(range(len(m.vertices)))
 
@@ -87,12 +87,14 @@ def pieza_mayor(ob, lado):
     m.uv_layers.active.data.foreach_get("uv", uv)
     uv = uv.reshape(-1, 2) * lado
     m.calc_loop_triangles()
-    tri = {}
+    tri, z = {}, {}
     for t in m.loop_triangles:
-        tri.setdefault(raiz(t.vertices[0]), []).append(uv[list(t.loops)])
-    area = lambda ts: sum(abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) for a, b, c in ts)
+        r = raiz(t.vertices[0])
+        tri.setdefault(r, []).append(uv[list(t.loops)])
+        z.setdefault(r, []).append(m.vertices[t.vertices[0]].co.z)
     out = np.zeros((lado, lado), np.float32)
-    for a, b, c in max(tri.values(), key=area):
+    grandes = [r for r in tri if len(tri[r]) > 60]
+    for a, b, c in tri[min(grandes, key=lambda r: np.mean(z[r]))]:
         x0, y0 = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1, 0)
         x1, y1 = np.minimum(np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 2, lado)
         gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
@@ -108,7 +110,7 @@ def pieza_mayor(ob, lado):
 def tela_sondra(ob):
     """Blusa crema lisa y falda negra, sin rayas ni logos."""
     ao = pixeles(DATOS + "clothes/female_elegantsuit01/female_elegantsuit01_ao.png", 1024)
-    falda = pieza_mayor(ob, 1024)[..., None]
+    falda = pieza_baja(ob, 1024)[..., None]
     sombra = .60 + .40 * ao[..., :1]
     a = np.ones((1024, 1024, 4), np.float32)
     a[..., :3] = (np.array([.035, .035, .042]) * falda + np.array([.80, .74, .65]) * (1 - falda)) * sombra
@@ -143,6 +145,29 @@ def borrar_vertices(ob, quitar):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if quitar[v.index]], context="VERTS")
     bm.to_mesh(ob.data)
     bm.free()
+
+
+def bajo_la_tela(b, tela, margen=.035):
+    """Piel que queda por dentro de la ropa y lejos de sus bordes: nunca se ve, y al moverse podría asomarse."""
+    from mathutils import kdtree
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new()
+    bm.from_mesh(tela.data)
+    bm.transform(b.matrix_world.inverted() @ tela.matrix_world)
+    bm.normal_update()
+    arbol = BVHTree.FromBMesh(bm)
+    bordes = [(e.verts[0].co + e.verts[1].co) / 2 for e in bm.edges if len(e.link_faces) == 1] + [v.co for v in bm.verts if v.is_boundary]
+    kd = kdtree.KDTree(max(1, len(bordes)))
+    for i, c in enumerate(bordes):
+        kd.insert(c, i)
+    kd.balance()
+    out = np.zeros(len(b.data.vertices), bool)
+    for v in b.data.vertices:
+        lug, nor, _, d = arbol.find_nearest(v.co)
+        if lug is not None and d < .035 and (v.co - lug).dot(nor) < .003 and (not bordes or kd.find(v.co)[2] > margen):
+            out[v.index] = True
+    bm.free()
+    return out
 
 
 def en_grupos(ob, nombres):
@@ -187,7 +212,9 @@ def crear(nombre, macros, alto, piel, ropa, tela, zapatos, pelo, cejas, ojos="br
         for md in list(o.modifiers):
             if md.type != "ARMATURE":
                 o.modifiers.remove(md)
-    borrar_vertices(b, quitar)
+    dentro = bajo_la_tela(b, partes["ropa"])
+    print("  piel escondida:", int((dentro & ~quitar).sum()), "puntos más")
+    borrar_vertices(b, quitar | dentro)
 
     # Materiales sencillos y livianos.
     t = lambda r, l=1024: pixeles(DATOS + r, l)
@@ -204,6 +231,10 @@ def crear(nombre, macros, alto, piel, ropa, tela, zapatos, pelo, cejas, ojos="br
         a = t(r, lado)
         if clave == "dientes":
             a[..., :3] *= .9
+        if clave == "ojos":  # el café de fábrica tira a rojo: se lleva a un café natural
+            luz = a[..., :3] @ np.array([.35, .5, .15], np.float32)
+            iris = np.clip((a[..., :3].max(-1) - a[..., :3].min(-1)) * 6 - .35, 0, 1)[..., None]
+            a[..., :3] = a[..., :3] * (1 - iris) + (luz[..., None] * np.array([1.38, .92, .56], np.float32)) * iris
         if not alfa:
             a[..., 3] = 1
         mats[partes[clave]] = material(f"{nombre}_{clave}", guardar(f"{nombre}_{clave}", a, alfa), rugo=rugo, alfa=alfa)
@@ -268,7 +299,7 @@ blanco = {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
 crear("Damian", dict(gender=1.0, age=.5, muscle=.42, weight=.32, proportions=.6, height=.36, race=blanco), 1.65,
       "young_caucasian_male2", "male_casualsuit06", tela_damian, "shoes04", "short02", "eyebrow001")
 crear("Sondra", dict(gender=0.0, age=.592, muscle=.45, weight=.56, proportions=.72, height=.55, cupsize=.62, firmness=.55, race=blanco), 1.70,
-      "middleage_caucasian_female", "female_elegantsuit01", tela_sondra, "shoes03", "long01", "eyebrow005", "brownlight")
+      "middleage_caucasian_female", "female_elegantsuit01", tela_sondra, "shoes03", "long01", "eyebrow005")
 for bl in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.texts, bpy.data.node_groups):
     for x in [x for x in bl if x.users == 0]:
         bl.remove(x)

@@ -30,6 +30,7 @@ FOUNDATION_EXTERN void AMAvisar(NSString *titulo, NSString *mensaje);
            t:(double)t
        salida:(ActorLectura *)l
         quieto:(BOOL)foto;
+- (void)soltar; /* libera la memoria de los lectores */
 @property(nonatomic) BOOL manos, cara;
 @property(nonatomic, readonly) NSString *problema;
 /** La última imagen derecha, chica, para la vista previa. */

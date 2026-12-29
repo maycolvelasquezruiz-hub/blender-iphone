@@ -198,19 +198,20 @@ class Agente:
 
     def _probar(self, ia):
         k = lib.clave(ia)
+        mas = ""
         try:
             if ia == "venice":
-                self.modelos = medios.venice_modelos(k)
-                if not self.modelos:
-                    raise medios.Problema("No hay modelos para usar.")
-                # La lista se ve aunque la clave esté mal: se prueba con un pedido mínimo.
-                medios.revisar("Venice", *medios.pedir("GET", medios.VENICE + "/api_keys/rate_limits", {"Authorization": "Bearer " + k}, espera=30))
+                saldo = medios.venice_saldo(k)
                 self._modelos_a_la_hoja()
+                if saldo is not None:
+                    mas = " · quedan US$ %.2f" % saldo
+                    if saldo <= 0:
+                        lib.decir(que="aviso", texto="La clave de Venice sirve, pero no te quedan créditos de API. Se cargan en venice.ai, en Ajustes › API.")
             elif ia == "gemini":
                 medios.gemini_probar(k)
             elif ia == "fal":
                 medios.fal_probar(k)
-            lib.decir(que="probado", ia=ia, bien=True, texto="Funciona ✓")
+            lib.decir(que="probado", ia=ia, bien=True, texto="Funciona ✓" + mas)
         except medios.Problema as e:
             lib.decir(que="probado", ia=ia, bien=False, texto="No funciona")
             lib.decir(que="aviso", texto=str(e))
@@ -393,6 +394,8 @@ class Agente:
                 for o in [rig] + list(rig.children_recursive):
                     o.hide_set(accion == "esconder")
                     o.hide_render = accion == "esconder"
+            else:
+                raise ValueError("No sé hacer «%s» con un personaje." % accion)
             vivo.redibujar()
             return {"nombre": rig.name}
         return self._cambio("personaje", f)

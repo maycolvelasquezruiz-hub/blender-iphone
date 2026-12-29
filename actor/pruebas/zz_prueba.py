@@ -106,9 +106,9 @@ class Falso(http.server.BaseHTTPRequestHandler):
             self._r({"token": "x"})
 
 
-def usar(nombre, **a):
+def usar(que_, **a):
     usar.n = getattr(usar, "n", 0) + 1
-    return {"id": "u%d" % usar.n, "type": "function", "function": {"name": nombre, "arguments": json.dumps(a)}}
+    return {"id": "u%d" % usar.n, "type": "function", "function": {"name": que_, "arguments": json.dumps(a)}}
 
 
 def responde(texto="", *usos):

@@ -253,6 +253,12 @@ struct Vista {
     });
   }
   [_mov stopDeviceMotionUpdates];
+  const int turno = _turno;
+  dispatch_async(_trabajo, ^{
+    if (turno == self->_turno) {
+      [self.lector soltar]; /* de verdad se cerró, no es un cambio de cámara */
+    }
+  });
   std::lock_guard<std::mutex> g(_llave);
   _ultima.cuadro = 0;
 }

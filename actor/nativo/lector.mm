@@ -14,8 +14,7 @@ static NSBundle *paquete(void) { return [NSBundle bundleForClass:AMLector.class]
   CIContext *_ctx;
   CVPixelBufferPoolRef _pool;
   size_t _poolW, _poolH;
-  MPPHolisticLandmarker *_leedor;
-  BOOL _leedorFino;
+  MPPHolisticLandmarker *_leedores[2], *_leedor; /* rápido y fino: se quedan cargados para cambiar al instante */
   NSInteger _ultimoMs;
   NSDictionary<NSString *, NSNumber *> *_gesto; /* nombre -> lugar */
   double _ultimaVista;
@@ -44,7 +43,9 @@ static NSBundle *paquete(void) { return [NSBundle bundleForClass:AMLector.class]
 
 - (BOOL)preparar:(BOOL)fino
 {
-  if (_leedor && _leedorFino == fino) {
+  const int k = fino ? 1 : 0;
+  if (_leedores[k]) {
+    _leedor = _leedores[k];
     return YES;
   }
   NSString *ruta = [paquete() pathForResource:fino ? @"cuerpo_fino" : @"cuerpo" ofType:@"task"];
@@ -65,10 +66,14 @@ static NSBundle *paquete(void) { return [NSBundle bundleForClass:AMLector.class]
     NSLog(@"[Modo Actor] lector: %@", e);
     return _leedor != nil;
   }
-  _leedor = n;
-  _leedorFino = fino;
+  _leedor = _leedores[k] = n;
   _problema = nil;
   return YES;
+}
+
+- (void)soltar
+{
+  _leedor = _leedores[0] = _leedores[1] = nil;
 }
 
 /* La imagen derecha, en BGRA y a un tamaño cómodo. */
