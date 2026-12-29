@@ -23,7 +23,6 @@ static NSBundle *paquete(void) { return [NSBundle bundleForClass:AMLector.class]
 - (instancetype)init
 {
   if ((self = [super init])) {
-    _ctx = [CIContext contextWithOptions:@{kCIContextCacheIntermediates : @NO, kCIContextWorkingColorSpace : NSNull.null}];
     _manos = _cara = YES;
     NSMutableDictionary *d = [NSMutableDictionary dictionary];
     for (int i = 0; i < 52; i++) {
@@ -79,6 +78,9 @@ static NSBundle *paquete(void) { return [NSBundle bundleForClass:AMLector.class]
 /* La imagen derecha, en BGRA y a un tamaño cómodo. */
 - (CVPixelBufferRef)derecha:(CVPixelBufferRef)img giro:(int)k lado:(size_t)lado CF_RETURNS_RETAINED
 {
+  if (!_ctx) { /* aquí y no al abrir: prepararlo puede tardar, y esto corre en el hilo de la cámara */
+    _ctx = [CIContext contextWithOptions:@{kCIContextCacheIntermediates : @NO, kCIContextWorkingColorSpace : NSNull.null}];
+  }
   CIImage *c = [CIImage imageWithCVPixelBuffer:img];
   if (k) {
     c = [c imageByApplyingCGOrientation:k == 90 ? kCGImagePropertyOrientationRight : k == 180 ? kCGImagePropertyOrientationDown : kCGImagePropertyOrientationLeft];
