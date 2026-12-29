@@ -192,7 +192,7 @@ class Agente:
         try:
             self.modelos = medios.venice_modelos(lib.clave("venice"))
             lib.decir(que="modelos", elegido=self.modelos[0]["id"] if self.modelos else "", lista=[
-                {"id": m["id"], "nombre": m["nombre"] + (" · ve" if m["ve"] else "")} for m in self.modelos[:40]])
+                {"id": m["id"], "nombre": m["nombre"] + (" 👁" if m["ve"] else "")} for m in self.modelos[:40]])
         except medios.Problema:
             pass
 

@@ -36,6 +36,7 @@ class Vivo:
         self.pendiente = None         # trabajo largo para la próxima vuelta (después de mostrar el aviso)
         self.suya = {}                # la animación que ya tenía el personaje, para devolvérsela
         self.fallas = 0
+        self.cara_reves = False
 
 
 V = Vivo()
@@ -404,6 +405,7 @@ def poner_ajustes(a=None):
     x = V.actor
     x.espejo, x.usar_manos, x.usar_cara, x.caminar = bool(a["espejo"]), bool(a["manos"]), bool(a["cara"]), bool(a["caminar"])
     x.fuerza_gestos = float(a["gestos"])
+    V.cara_reves = bool(a["cara_reves"])
     if a.get("atras") and "atras" in a:
         x.espejo = False  # con la cámara de atrás no hay espejo: se ve como lo filma otra persona
 
@@ -551,6 +553,11 @@ def seguir():
 
 # ---------------------------------------------------------------- cada vuelta
 def _lectura(d):
+    if V.cara_reves and d["fuente"] == 0:  # solo lo que da Face ID
+        if d["cara"] is not None:
+            d["cara"] = d["cara"][nucleo.ESPEJO_GESTOS]
+        if d["cabeza"] is not None:
+            d["cabeza"] = d["cabeza"] * np.array([[1, -1, -1], [-1, 1, 1], [-1, 1, 1]])
     return nucleo.Lectura(d["t"], d["ancho"], d["alto"], d["foco"], d["cuerpo"], d["cuerpo2d"], d["manos"], d["cara"], d["cabeza"],
                           d["gravedad"])
 
@@ -621,7 +628,7 @@ def atender(o):
     elif que == "cerrar":
         cerrar()
     elif que == "ajuste":
-        if o.get("clave") in ("espejo", "manos", "cara", "caminar", "gestos", "atras"):
+        if o.get("clave") in ("espejo", "manos", "cara", "caminar", "gestos", "atras", "cara_reves"):
             poner_ajustes()
             if o["clave"] in ("espejo", "atras"):
                 V.actor.reiniciar_suavizado()

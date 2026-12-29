@@ -134,6 +134,7 @@ def prueba():
     medios.VENICE, medios.GEMINI, medios.FAL_COLA, medios.FAL_REST = base + "/v", base + "/g", base + "/q", base + "/r"
     claves = {"venice": "k", "gemini": "k", "fal": "k"}
     lib.clave = lambda n: claves.get(n, "")
+    escena.VER_LUCES = False  # Metal simulado no acepta EEVEE
     anotar("módulo", lib._l is not None, "| versión", bpy.app.version_string, "| despertar", lib._despierta["f"] is not None)
 
     def esperar(que, cond, tope):
@@ -310,6 +311,7 @@ def register():
             os.remove(os.path.join(DOC, f))
         except OSError:
             pass
+    bpy.context.preferences.view.show_splash = False  # en el teléfono se cierra al tocar cualquier botón
     bpy.app.timers.register(_paso, first_interval=3.0, persistent=True)
 
 

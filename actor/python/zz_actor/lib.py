@@ -182,7 +182,7 @@ def a_fotos(ruta, es_video=False):
         _l.actor_a_fotos(ruta.encode("utf-8"), int(es_video))
 
 
-PREDETERMINADOS = {"espejo": True, "manos": True, "cara": True, "caminar": True, "gestos": 1.0, "modelo": "",
+PREDETERMINADOS = {"espejo": True, "manos": True, "cara": True, "caminar": True, "cara_reves": False, "gestos": 1.0, "modelo": "",
                    "programar": True, "tamano": "2K"}
 
 

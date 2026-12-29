@@ -13,6 +13,7 @@ static NSDictionary *predeterminados(void)
     @"espejo" : @YES,
     @"manos" : @YES,
     @"cara" : @YES,
+    @"cara_reves" : @NO,    /* por si la cara va al lado contrario que el cuerpo */
     @"caminar" : @YES,      /* moverse por el lugar */
     @"gestos" : @1.0,       /* fuerza de los gestos: 0.8, 1, 1.3 */
     @"espera" : @5,         /* cuenta regresiva en segundos */
@@ -131,12 +132,12 @@ UIWindow *AMVentana(void)
     }
     for (UIWindow *w in ((UIWindowScene *)e).windows) {
       NSString *c = NSStringFromClass(w.class);
-      if (w.hidden || !w.rootViewController || [c hasPrefix:@"UI"] || [c hasPrefix:@"_UI"]) {
-        if (![c isEqualToString:@"UIWindow"] || w.hidden || !w.rootViewController) {
-          continue;
-        }
+      const BOOL deBotones = [c isEqualToString:@"SHOverlayWindow"]; /* se esconde un momento con cada menú */
+      const BOOL delSistema = ([c hasPrefix:@"UI"] || [c hasPrefix:@"_UI"]) && ![c isEqualToString:@"UIWindow"];
+      if (!w.rootViewController || delSistema || (w.hidden && !deBotones)) {
+        continue;
       }
-      int p = 1 + ([c isEqualToString:@"SHOverlayWindow"] ? 40 : [c isEqualToString:@"GHOSTNativeOverlayWindow"] ? 20 : [c hasPrefix:@"GHOST"] ? 10 : 0);
+      int p = 1 + (deBotones ? 40 : [c isEqualToString:@"GHOSTNativeOverlayWindow"] ? 20 : [c hasPrefix:@"GHOST"] ? 10 : 0);
       p += (e.activationState == UISceneActivationStateForegroundActive ? 100 : 0) + (w.isKeyWindow ? 2 : 0);
       if (p > puntos) {
         puntos = p;

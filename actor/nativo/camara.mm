@@ -435,10 +435,12 @@ static simd_float3 girar_z(simd_float3 v, int k)
       l.hay_cara = 1;
     }
     if (v.hay_cabeza) {
-      /* Los ejes de la cámara giran junto con la imagen (aquí y es hacia arriba). */
+      /* Los ejes de la cámara giran junto con la imagen (aquí y es hacia arriba); si la imagen venía al
+       * revés, la cabeza se voltea igual que la gravedad. */
+      const float s = _volteado && _fuente != AMFuenteArchivo ? -1 : 1;
       for (int c = 0; c < 3; c++) {
         const simd_float3 a = v.cabeza.columns[c];
-        const simd_float3 b = girar_z(simd_make_float3(a.x, -a.y, a.z), _giro);
+        const simd_float3 b = girar_z(simd_make_float3(s * a.x, -s * a.y, a.z), _giro);
         l.cabeza[c] = b.x;
         l.cabeza[3 + c] = -b.y;
         l.cabeza[6 + c] = b.z;

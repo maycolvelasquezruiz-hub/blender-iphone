@@ -96,6 +96,35 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'prueba-${{ matrix.maquina }}', path: sal, retention-days: 3 }
+  entregar:
+    name: Armar la app con el Modo Actor y publicarla
+    needs: modulo
+    if: contains(github.event.head_commit.message, '[entregar]')
+    permissions: { contents: write }
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with: { name: modulo, path: modulo }
+      - name: Armar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download ultima --pattern Blender-iPhone.ipa --dir /tmp && shasum -a 256 /tmp/Blender-iPhone.ipa
+          mkdir x && (cd x && unzip -q /tmp/Blender-iPhone.ipa) && (cd modulo && unzip -q ModoActor-iphone.zip); APP=x/Payload/Blender.app
+          cp -R "$APP" /tmp/antes.app
+          python3 actor/herramientas/armar_app.py "$APP" modulo/ModoActor.framework && python3 herramientas/revisar_app.py "$APP" --ordenada
+          # Lo único distinto frente a la app que ya funciona: el módulo, los scripts y los permisos.
+          diff -rq /tmp/antes.app "$APP" | tee cambios.txt; [ "$(grep -v -E 'ModoActor.framework|zz_actor|Info.plist' cambios.txt | wc -l)" -eq 0 ]
+          file "$APP/Frameworks/ModoActor.framework/ModoActor"; xcrun vtool -show-build "$APP/Frameworks/ModoActor.framework/ModoActor" | grep -E 'platform|minos|sdk'
+          find "$APP" -type d -name _CodeSignature -prune -exec rm -rf {} + ; codesign --remove-signature "$APP/Frameworks/ModoActor.framework/ModoActor" 2>/dev/null || true
+          (cd x && zip -qry -X ../Blender-iPhone-Modo-Actor.ipa Payload) && unzip -tq Blender-iPhone-Modo-Actor.ipa && ls -la *.ipa && shasum -a 256 *.ipa
+      - name: Publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          printf 'Blender para el iPhone con el Modo Actor: actúas frente a la cámara y tu personaje te copia; una IA (Venice) maneja la escena y hace fotos (Nano Banana) y videos (Kling) realistas.\n\nSe instala encima de la versión anterior y conserva los archivos. La versión anterior sigue en «ultima».\n\nCódigo: rama modo-actor, carpeta actor. SHA-256: %s\n' "$(shasum -a 256 Blender-iPhone-Modo-Actor.ipa | cut -d' ' -f1)" > notas.md
+          gh release view modo-actor >/dev/null 2>&1 || gh release create modo-actor --target "$GITHUB_SHA" --prerelease --latest=false --title 'Blender iPhone + Modo Actor' --notes-file notas.md
+          gh release edit modo-actor --notes-file notas.md --prerelease; gh release upload modo-actor Blender-iPhone-Modo-Actor.ipa --clobber
   simulador:
     name: Abrir Blender en un iPhone simulado
     if: contains(github.event.head_commit.message, '[simulador]')

@@ -112,7 +112,7 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
   };
   _sec = @[
     @[
-      @"La IA que te ayuda", @"Venice entiende lo que le pides y maneja Blender. Usa los créditos de API de tu cuenta de Venice. La clave se queda en este iPhone.",
+      @"La IA que te ayuda", @"Venice entiende lo que le pides y maneja Blender. Usa los créditos de API de tu cuenta de Venice. Los modelos con 👁 también ven la escena. La clave se queda en este iPhone.",
       @[
         [self secreta:@"Clave de Venice" ia:@"venice"], [self elegir:@"Modelo" clave:@"modelo" nombres:nom valores:ids],
         fila(0, @"Puede programar en Blender", @"programar"), [self enlace:@"Sacar mi clave de Venice" url:@"https://venice.ai/settings/api"]
@@ -131,6 +131,7 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
       @"Cómo te copia", @"Espejo: si levantas la mano derecha, tu personaje levanta la que queda del mismo lado en la pantalla.",
       @[
         fila(0, @"Espejo", @"espejo"), fila(0, @"Manos y dedos", @"manos"), fila(0, @"Cara", @"cara"), fila(0, @"Caminar por el lugar", @"caminar"),
+        fila(0, @"La cara va al revés que el cuerpo", @"cara_reves"),
         [self elegir:@"Fuerza de los gestos" clave:@"gestos" nombres:@[ @"Suave", @"Normal", @"Exagerada" ] valores:@[ @0.75, @1.0, @1.35 ]]
       ]
     ],

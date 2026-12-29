@@ -8,6 +8,8 @@ from mathutils import Matrix, Quaternion, Vector
 
 from . import nucleo, vivo
 
+VER_LUCES = True  # al cambiar la luz, la vista pasa a mostrarla (el iPhone simulado de las pruebas no puede)
+
 PARTES = {
     "cabeza": "cabeza", "cuello": "cuello", "torso": "columna", "cadera": "pelvis",
     "hombro_izq": "clav_l", "hombro_der": "clav_r", "brazo_izq": "brazo_l", "brazo_der": "brazo_r",
@@ -198,7 +200,7 @@ def luz(ambiente="estudio", fuerza=1.0, personaje=""):
     if n is not None:
         n.inputs[0].default_value, n.inputs[1].default_value = (*color, 1), amb * fuerza
     k = vivo.contexto_3d()
-    if k:
+    if k and VER_LUCES:
         k["space_data"].shading.type = "RENDERED"
     return {"ambiente": ambiente, "luces": len(lista)}
 
