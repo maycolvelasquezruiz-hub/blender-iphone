@@ -695,15 +695,81 @@ class Agente:
         while True:
             ruta, datos, ext = self._hacer_foto(primera, descripcion, formato, paso)
             lib.decir(que="chat", tipo="foto", ruta=ruta, texto="Así empezaría el video")
-            if self.permiso("¿Hago el video con esta imagen?", "Cuesta cerca de %s (US$ %.2f) de tu cuenta de fal y tarda varios minutos. No cierres Blender mientras tanto."
+            if self.permiso("¿Hago el video con esta imagen?", "Cuesta cerca de %s (US$ %.2f) de tu cuenta de fal y tarda varios minutos. Deja Blender abierto; si se cierra, lo busco cuando lo vuelvas a abrir."
                             % (medios.soles(u2), u2), "Hacer el video"):
                 break
             return {"cancelado": "La imagen se hizo, pero la persona no quiso seguir con el video. Pregúntale qué cambiaría."}
         with open(mp4, "rb") as f:
             v = f.read()
         texto = descripcion.strip().rstrip(".") + ". Video real, movimiento natural, la misma persona y el mismo lugar de principio a fin."
-        b = medios.video_realista(lib.clave("fal"), datos, "image/jpeg" if ext == ".jpg" else "image/png", v, texto,
-                                  avisar=lambda x: self._paso(x, paso or "video"), parar=self.parar.is_set)
+        self._recibir_video(lambda: medios.video_realista(
+            lib.clave("fal"), datos, "image/jpeg" if ext == ".jpg" else "image/png", v, texto,
+            avisar=lambda x: self._paso(x, paso or "video"), parar=self.parar.is_set, pedido=self._anotar_pendiente))
+        return {"bien": True, "nota": "El video ya se le mostró a la persona."}
+
+    # .................................................. un video ya pagado no se pierde si la app se cierra
+    @staticmethod
+    def _pendiente():
+        return os.path.join(lib.CARPETA, "video_pendiente.json")
+
+    def _anotar_pendiente(self, j):
+        try:
+            with open(self._pendiente(), "w", encoding="utf-8") as f:
+                json.dump({"pedido": j, "t": time.time()}, f)
+        except OSError:
+            pass
+
+    def _olvidar_pendiente(self):
+        try:
+            os.remove(self._pendiente())
+        except OSError:
+            pass
+
+    def recuperar(self):
+        """Al abrir Blender: si quedó un video haciéndose, se espera y se baja."""
+        try:
+            with open(self._pendiente(), encoding="utf-8") as f:
+                d = json.load(f)
+            j, t = dict(d["pedido"]), float(d["t"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+        if time.time() - t > 3 * 86400:
+            self._olvidar_pendiente()
+            return False
+        clave = lib.clave("fal")
+        if not clave or (self.hilo is not None and self.hilo.is_alive()):
+            return False
+
+        def f():
+            try:
+                lib.decir(que="chat", tipo="texto", texto="La vez pasada quedó un video haciéndose. Lo estoy buscando.")
+                paso = self._paso("Buscando el video…")
+                self._recibir_video(lambda: medios.esperar_video(clave, j, avisar=lambda x: self._paso(x, paso), parar=self.parar.is_set))
+                self._paso("Listo", paso)
+            except Cancelado:
+                lib.decir(que="chat", tipo="paso", texto="Parado.")
+            except medios.Problema as e:
+                lib.decir(que="chat", tipo="error", texto=str(e))
+            except Exception as e:
+                traceback.print_exc()
+                lib.decir(que="chat", tipo="error", texto="Algo falló: %s" % e)
+            finally:
+                lib.decir(que="chat", tipo="fin", trabajando=False)
+        self.parar.clear()
+        lib.decir(que="chat", tipo="fin", trabajando=True)
+        self.hilo = threading.Thread(target=f, daemon=True)
+        self.hilo.start()
+        return True
+
+    def _recibir_video(self, pide):
+        try:
+            b = pide()
+        except medios.SinConexion:
+            raise  # el pedido queda anotado: se busca otra vez al abrir Blender
+        except Exception:
+            self._olvidar_pendiente()
+            raise
+        self._olvidar_pendiente()
         if b is None:
             raise Cancelado()
         p = fotos.nombre_libre("Videos", "Video realista", ".mp4")
@@ -712,7 +778,6 @@ class Agente:
         lib.a_fotos(p, True)
         lib.decir(que="chat", tipo="video", ruta=p, texto="Guardado en Fotos y en Archivos › Blender › Modo Actor")
         lib.decir(que="aviso", texto="Tu video realista está listo", voz="Tu video está listo")
-        return {"bien": True, "nota": "El video ya se le mostró a la persona."}
 
 
 A = Agente()

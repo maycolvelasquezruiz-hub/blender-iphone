@@ -139,6 +139,7 @@
   BOOL _contando;
   double _grabandoDesde;
   double _ultimaBuena;
+  BOOL _despierto, _dormiaAntes;
 }
 
 + (instancetype)uno
@@ -198,9 +199,31 @@
                                               }];
 }
 
+/* Mientras actúas nadie toca la pantalla: que no se apague sola. Lo mismo mientras la IA hace una foto o un video. */
+- (void)cuidarPantalla
+{
+  UIApplication *a = UIApplication.sharedApplication;
+  if (_abierto || _chat.trabajando) {
+    if (!_despierto) {
+      _despierto = YES;
+      _dormiaAntes = !a.idleTimerDisabled;
+    }
+    if (!a.idleTimerDisabled) {
+      a.idleTimerDisabled = YES;
+    }
+  }
+  else if (_despierto) {
+    _despierto = NO;
+    if (_dormiaAntes) {
+      a.idleTimerDisabled = NO;
+    }
+  }
+}
+
 /* La capa vive en la ventana de Blender; si Blender cambia de ventana, se muda con él. */
 - (void)cuidar
 {
+  [self cuidarPantalla];
   UIWindow *w = AMVentana();
   if (!w) {
     return;
@@ -332,6 +355,7 @@
                                lugar.count == 2 ? [lugar[1] doubleValue] : 44);
   [_previa addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(moverPrevia:)]];
   [_capa addSubview:_previa];
+  _barra.hidden = _previa.hidden = YES; /* hasta que se abra: un aviso puede llegar antes */
 
   _cuenta = AMTexto(190, UIFontWeightBold, UIColor.whiteColor);
   _cuenta.textAlignment = NSTextAlignmentCenter;
@@ -541,14 +565,14 @@
       [self cancelarCuenta];
     }
     else if ([self grabando]) {
-      AMOrden(@{@"que" : @"parar"});
+      AMOrden(@{@"que" : @"parar", @"por" : @"voz"});
     }
   }
   else if ([o isEqualToString:@"sigue"]) {
     AMOrden(@{@"que" : @"seguir"});
   }
   else if ([o isEqualToString:@"calibra"]) {
-    [self calibrar];
+    [self calibrar:3];
   }
 }
 
@@ -556,7 +580,9 @@
 - (BOOL)grabando { return [_estado[@"modo"] isEqual:@"grabando"]; }
 - (BOOL)quieto { return [_estado[@"modo"] isEqual:@"quieto"]; }
 
-- (void)calibrar
+- (void)calibrar { [self calibrar:MAX(3, [AMAjuste(@"espera") intValue])]; }
+
+- (void)calibrar:(int)segundos
 {
   if (_contando) {
     [self cancelarCuenta];
@@ -566,7 +592,7 @@
   [[AMVoz una] decir:@"Párate derecho, mirando al iPhone, con la cara tranquila"];
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t((AMSi(@"hablar") ? 2.6 : 0.4) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
     if (self->_abierto) {
-      [self contar:3 fino:YES al:@{@"que" : @"calibrar"}];
+      [self contar:segundos fino:YES al:@{@"que" : @"calibrar"}];
     }
   });
 }
@@ -590,7 +616,7 @@
     [self cancelarCuenta];
   }
   else if ([self grabando]) {
-    AMOrden(@{@"que" : @"parar"});
+    AMOrden(@{@"que" : @"parar", @"por" : @"boton"});
   }
   else {
     [self contar:[AMAjuste(@"espera") intValue] fino:NO al:@{@"que" : @"grabar"}];

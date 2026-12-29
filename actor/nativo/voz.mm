@@ -167,7 +167,25 @@
   }
 }
 
+/* El micrófono puede quejarse con una excepción (por ejemplo, si cambian los audífonos): que no cierre Blender. */
 - (void)abrir
+{
+  @try {
+    [self abrirMicrofono];
+  }
+  @catch (NSException *e) {
+    NSLog(@"[Modo Actor] micrófono: %@", e.reason);
+    @try {
+      [self parar];
+    }
+    @catch (NSException *) {
+      _motor = nil;
+    }
+    AMAvisar(@"No te puedo escuchar", @"El micrófono está ocupado por otra app.");
+  }
+}
+
+- (void)abrirMicrofono
 {
   SFSpeechRecognizer *r = [self reconocedor];
   if (!r.isAvailable) {

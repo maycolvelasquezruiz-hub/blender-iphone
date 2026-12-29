@@ -66,7 +66,6 @@
 
 /* --- la conversación --- */
 @interface AMChat () <UITextViewDelegate, PHPickerViewControllerDelegate>
-@property(nonatomic) BOOL trabajando;
 @end
 
 @implementation AMChat {

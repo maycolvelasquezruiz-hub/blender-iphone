@@ -26,6 +26,10 @@ def register():
     bpy.app.timers.register(vuelta, first_interval=1.0, persistent=True)
     bpy.app.timers.register(lib.todo_bien, first_interval=5.0, persistent=True)
 
+    def recuperar():
+        agente.A.recuperar()
+    bpy.app.timers.register(recuperar, first_interval=8.0, persistent=True)
+
 
 def unregister():
     if _vuelta is not None and bpy.app.timers.is_registered(_vuelta):

@@ -30,6 +30,7 @@ class Vivo:
         self.cuadro = 0
         self.historia = collections.deque(maxlen=48)
         self.toma = []
+        self.por = ""                 # cómo se terminó la toma
         self.meta = self.q = self.loc = self.cara = None
         self.t = 0.0
         self.calibrando = False
@@ -530,9 +531,11 @@ def empezar_toma():
     mandar_estado()
 
 
-def terminar_toma(ya=False):
+def terminar_toma(ya=False, por=""):
+    """por: «boton», «voz» o nada (se acabó el tiempo): según eso sobra o no el final."""
     if V.modo != "grabando":
         return
+    V.por = por
     reproducir(False)
     V.modo, V.meta = "quieto", None
     if len(V.toma) < 6 or V.toma[-1].t - V.toma[0].t < .5:
@@ -551,9 +554,11 @@ def terminar_toma(ya=False):
 
 def procesar_toma():
     """Vuelve a calcular la toma entera, más fina que en vivo, y la guarda como animación."""
-    toma, V.toma = V.toma, []
-    if not toma or not asegurar():
+    entera, V.toma = V.toma, []
+    if not entera or not asegurar():
         return
+    toma = nucleo.sin_el_final(entera, V.por)
+    quito = entera[-1].t - toma[-1].t
     s = escena()
     fps = s.render.fps / s.render.fps_base
     r = nucleo.resolver_toma(V.actor, V.esq, toma, fps)
@@ -569,8 +574,8 @@ def procesar_toma():
     deshacer_hasta_aqui("Modo Actor: " + a.name)
     reproducir(True, desde=1)
     mandar_estado()
-    lib.decir(que="aviso", texto="%s guardada: %.1f segundos. Toca Seguir para volver a actuar." % (a.name.split(" · ")[0], len(Q) / fps),
-              voz="Toma guardada")
+    lib.decir(que="aviso", texto="%s guardada: %.1f segundos%s. Toca Seguir para volver a actuar." % (
+        a.name.split(" · ")[0], len(Q) / fps, " (sin el final, cuando viniste a parar)" if quito > .9 else ""), voz="Toma guardada")
 
 
 def seguir():
@@ -676,7 +681,7 @@ def atender(o):
     elif que == "grabar":
         empezar_toma()
     elif que == "parar":
-        terminar_toma()
+        terminar_toma(por=o.get("por", ""))
     elif que == "seguir":
         seguir()
     elif que == "personaje":

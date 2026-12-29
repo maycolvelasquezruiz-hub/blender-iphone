@@ -101,7 +101,7 @@ class Falso(http.server.BaseHTTPRequestHandler):
         elif "/storage/upload/initiate" in p:
             self._r({"upload_url": base + "/subir/" + j["file_name"], "file_url": base + "/archivo/" + j["file_name"]})
         elif "motion-control" in p:
-            self._r({"request_id": "1", "status_url": base + "/status", "response_url": base + "/resultado", "cancel_url": base + "/cancelar"})
+            self._r({"request_id": "1", "status_url": base + "/q/status", "response_url": base + "/q/resultado", "cancel_url": base + "/q/cancelar"})
         else:
             self._r({"token": "x"})
 

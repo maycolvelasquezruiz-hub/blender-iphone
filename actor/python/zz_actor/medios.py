@@ -31,6 +31,10 @@ class Problema(Exception):
     """Un error que se le puede contar al usuario tal cual."""
 
 
+class SinConexion(Problema):
+    """Se cortó internet (o iOS durmió la app): lo pedido puede seguir en marcha allá."""
+
+
 def _contexto():
     global _ssl
     if _ssl is None:
@@ -56,7 +60,7 @@ def pedir(metodo, url, cab=None, cuerpo=None, espera=120):
     except urllib.error.HTTPError as e:
         return e.code, e.read()
     except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-        raise Problema("No hay conexión con el servicio. Revisa tu internet y prueba otra vez.") from e
+        raise SinConexion("No hay conexión con el servicio. Revisa tu internet y prueba otra vez.") from e
 
 
 def _json(b):
@@ -139,7 +143,13 @@ def venice_pensar(clave, modelo, mensajes, herramientas, parar=lambda: False):
     cuerpo = {"model": modelo, "messages": mensajes, "tools": herramientas, "tool_choice": "auto", "max_completion_tokens": 4096,
               "temperature": .4, "venice_parameters": {"include_venice_system_prompt": False}}
     for intento in range(4):
-        st, b = pedir("POST", VENICE + "/chat/completions", _venice(clave), cuerpo, espera=180)
+        try:
+            st, b = pedir("POST", VENICE + "/chat/completions", _venice(clave), cuerpo, espera=180)
+        except SinConexion:  # al volver de otra app la conexión vieja está cortada: se pide de nuevo
+            if intento > 1 or parar():
+                raise
+            time.sleep(1.5)
+            continue
         if parar():
             return None, {}
         if st == 400 and "temperature" in _detalle(b) and "temperature" in cuerpo:
@@ -208,15 +218,24 @@ def fal_subir(clave, datos, tipo, nombre):
     return j["file_url"]
 
 
-def video_realista(clave, foto, tipo_foto, mp4, texto, avisar=lambda t: None, parar=lambda: False):
-    """La foto manda cómo se ve; el video de Blender, cómo se mueve. Devuelve los bytes del MP4."""
+def video_realista(clave, foto, tipo_foto, mp4, texto, avisar=lambda t: None, parar=lambda: False, pedido=lambda j: None):
+    """La foto manda cómo se ve; el video de Blender, cómo se mueve. Devuelve los bytes del MP4.
+    pedido(j): se llama apenas fal lo acepta (ahí ya cuesta), para poder recuperarlo si la app se cierra."""
     avisar("Subiendo tu toma…")
     u_foto = fal_subir(clave, foto, tipo_foto, "personaje" + (".jpg" if "jpeg" in tipo_foto else ".png"))
     u_video = fal_subir(clave, mp4, "video/mp4", "toma.mp4")
     st, b = pedir("POST", "%s/%s" % (FAL_COLA, MODELO_VIDEO), _fal(clave), {
         "image_url": u_foto, "video_url": u_video, "character_orientation": "video", "prompt": texto, "keep_original_sound": False}, espera=120)
     revisar("fal", st, b)
-    j = _json(b)
+    j = {k: str(v) for k, v in _json(b).items() if k in ("status_url", "response_url", "cancel_url")}
+    pedido(j)
+    return esperar_video(clave, j, avisar, parar)
+
+
+def esperar_video(clave, j, avisar=lambda t: None, parar=lambda: False):
+    """Espera un video ya pedido a fal y lo baja. None si se canceló."""
+    if len(j) < 3 or not all(u.startswith(FAL_COLA + "/") for u in j.values()):  # la clave solo viaja a fal
+        raise Problema("fal respondió algo que no entendí. Mira el video en tu cuenta de fal, en el historial.")
     t0 = time.time()
     fallas = 0
     while True:
@@ -226,20 +245,21 @@ def video_realista(clave, foto, tipo_foto, mp4, texto, avisar=lambda t: None, pa
         time.sleep(4)
         try:
             st, b = pedir("GET", j["status_url"], _fal(clave), espera=60)
-        except Problema:
+        except SinConexion:
             fallas += 1
             if fallas > 12:
                 raise
             continue
+        fallas = 0
         e = _json(b).get("status")
         m = int(time.time() - t0)
         avisar("Haciendo el video… %d:%02d (suele tardar varios minutos)" % (m // 60, m % 60) if e != "IN_QUEUE" else "En la fila de Kling… %d:%02d" % (m // 60, m % 60))
         if e == "COMPLETED":
             break
-        if st >= 400 and st != 429:
+        if st >= 400 and st != 429 and st < 500:
             revisar("fal", st, b)
         if time.time() - t0 > 3000:
-            raise Problema("El video está tardando demasiado. Míralo después en tu cuenta de fal, en el historial.")
+            raise SinConexion("El video está tardando demasiado. Lo busco otra vez cuando vuelvas a abrir Blender.")
     st, b = pedir("GET", j["response_url"], _fal(clave), espera=120)
     if st == 422:
         raise Problema("Kling no aceptó esa foto o ese movimiento (%s). Prueba con el cuerpo entero bien visible." % (_detalle(b) or "sin detalle"))
@@ -247,7 +267,14 @@ def video_realista(clave, foto, tipo_foto, mp4, texto, avisar=lambda t: None, pa
     v = (_json(b).get("video") or {}).get("url")
     if not v:
         raise Problema("Kling terminó, pero no mandó el video.")
-    st, b = pedir("GET", v, espera=300)
+    for i in range(3):
+        try:
+            st, b = pedir("GET", v, espera=300)
+            break
+        except SinConexion:
+            if i == 2:
+                raise
+            time.sleep(3)
     revisar("fal", st, b)
     return b
 

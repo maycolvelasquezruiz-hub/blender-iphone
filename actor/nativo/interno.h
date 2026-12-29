@@ -80,6 +80,7 @@ typedef NS_ENUM(NSInteger, AMFuente) { AMFuenteFaceID = 0, AMFuenteAdelante = 1,
 
 @interface AMChat : UIView
 @property(nonatomic, copy, nullable) void (^alCerrar)(void);
+@property(nonatomic) BOOL trabajando; /* la IA está con un pedido */
 - (void)recibir:(NSDictionary *)aviso;
 - (void)enfocar;
 @end

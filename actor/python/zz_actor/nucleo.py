@@ -928,6 +928,37 @@ def _manos_buenas(tv, X):
     return bien
 
 
+def _distancia(l):
+    """A cuántos metros de la cámara está la persona, comparando su tamaño real con el que tiene en la imagen."""
+    if l.cuerpo is None or l.cuerpo2d is None or not l.foco:
+        return None
+    c, p = np.asarray(l.cuerpo, float), np.asarray(l.cuerpo2d, float)
+    i = [k for k in (0, 11, 12, 13, 14, 23, 24, 25, 26) if c[k, 3] > .5]
+    if len(i) < 3:
+        return None
+    r, q = c[i, :2] - c[i, :2].mean(0), p[i] - p[i].mean(0)
+    return l.foco * float(np.sqrt((r * r).sum() / max(1e-6, (q * q).sum())))
+
+
+def sin_el_final(lecturas, por):
+    """Quita lo que sobra al terminar: la palabra «corte», o cuando la persona camina hasta el iPhone a tocar Parar."""
+    if por not in ("voz", "boton") or len(lecturas) < 8:
+        return lecturas
+    fin = lecturas[-1].t - (.6 if por == "voz" else .3)
+    if por == "boton":
+        d = [(l.t, x) for l, x in ((l, _distancia(l)) for l in lecturas) if x is not None]
+        if len(d) >= 8:
+            ts, ds = np.array(d).T
+            lejos = np.median(ds[:max(4, int(len(ds) * .7))])
+            cerca = np.median(ds[ts > ts[-1] - .35])
+            if cerca < 1.15 and cerca < .62 * lejos:  # llegó hasta el teléfono: se corta donde empezó a acercarse
+                antes = ts[ds >= .9 * lejos]
+                if len(antes) and lecturas[-1].t - antes[-1] < 6:
+                    fin = min(fin, antes[-1])
+    queda = [l for l in lecturas if l.t <= fin]
+    return queda if len(queda) >= 6 and queda[-1].t - queda[0].t >= 1 else lecturas
+
+
 def suavizar_toma(lecturas, fps, t0=None, t1=None):
     """Las lecturas de una toma, repartidas a «fps» y suavizadas mirando también hacia adelante."""
     lecturas = [l for l in lecturas if l.t is not None]
