@@ -332,12 +332,4 @@ void actor_a_fotos(const char *ruta, int es_video)
                                              }];
 }
 
-void actor_probar_con(const char *ruta)
-{
-  NSString *r = @(ruta);
-  dispatch_async(dispatch_get_main_queue(), ^{
-    [[AMCamara una] prenderArchivo:r repetir:YES];
-  });
-}
-
 } /* extern "C" */

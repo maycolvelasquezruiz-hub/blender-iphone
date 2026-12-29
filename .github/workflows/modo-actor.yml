@@ -35,20 +35,63 @@ jobs:
         with: { name: libreria, path: sal, retention-days: 2 }
   modulo:
     name: Armar el módulo de la cámara
-    if: contains(github.event.head_commit.message, '[modulo]')
+    if: contains(github.event.head_commit.message, '[modulo]') || contains(github.event.head_commit.message, '[probar]') || contains(github.event.head_commit.message, '[entregar]')
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        id: hecho
+        with:
+          path: sal
+          key: modulo-${{ hashFiles('actor/nativo/**', 'actor/herramientas/compilar.sh', 'actor/herramientas/armar_modelos.py') }}
       - name: Compilar
+        if: steps.hecho.outputs.cache-hit != 'true'
         run: |
           X=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version | head -1
-          mkdir -p sal/iphone sal/simulador
-          actor/herramientas/compilar.sh iphoneos sal/iphone && actor/herramientas/compilar.sh iphonesimulator sal/simulador
-          python3 actor/herramientas/armar_modelos.py sal/iphone/ModoActor.framework && cp sal/iphone/ModoActor.framework/*.task sal/simulador/ModoActor.framework/
-          for x in iphone simulador; do (cd sal/$x && zip -qry ../ModoActor-$x.zip ModoActor.framework); done; ls -la sal/*.zip
+          mkdir -p t/iphone t/simulador sal
+          actor/herramientas/compilar.sh iphoneos t/iphone && actor/herramientas/compilar.sh iphonesimulator t/simulador
+          python3 actor/herramientas/armar_modelos.py t/iphone/ModoActor.framework && cp t/iphone/ModoActor.framework/*.task t/simulador/ModoActor.framework/
+          for x in iphone simulador; do (cd t/$x && zip -qry "$GITHUB_WORKSPACE/sal/ModoActor-$x.zip" ModoActor.framework); done; ls -la sal/*.zip
       - uses: actions/upload-artifact@v7
         with: { name: modulo, path: 'sal/*.zip', retention-days: 5 }
+  probar:
+    name: Probar el Modo Actor en un iPhone simulado
+    needs: modulo
+    if: contains(github.event.head_commit.message, '[probar]')
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with: { name: modulo, path: modulo }
+      - name: Armar la app de prueba
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version | head -1
+          gh release download ultima --pattern Blender-iPhone.ipa --dir /tmp
+          mkdir -p x sal && (cd x && unzip -q /tmp/Blender-iPhone.ipa) && (cd modulo && unzip -q ModoActor-simulador.zip)
+          python3 actor/herramientas/armar_app.py x/Payload/Blender.app modulo/ModoActor.framework --prueba && python3 actor/herramientas/a_simulador.py x/Payload/Blender.app
+      - name: iPhone simulado
+        run: |
+          U=$(python3 actor/herramientas/iphone_simulado.py); echo "U=$U" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$U" -b | tail -1; xcrun simctl ui "$U" appearance dark
+          xcrun simctl install "$U" x/Payload/Blender.app; xcrun simctl privacy "$U" grant photos-add com.y5n465vuqg.blender || true
+      - name: Probar
+        run: |
+          D="$(xcrun simctl get_app_container "$U" com.y5n465vuqg.blender data)/Documents"; mkdir -p "$D"
+          export SIMCTL_CHILD_USER=mobile SIMCTL_CHILD_MODO_ACTOR_VIDEO="$PWD/actor/pruebas/actuado.mp4"
+          (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola.txt 2>&1 &)
+          for i in $(seq 1 1100); do
+            for f in "$D"/foto_*; do [ -e "$f" ] || continue; n=$(basename "$f"); rm -f "$f"; xcrun simctl io "$U" screenshot --type=jpeg "sal/${n#foto_}.jpg" >/dev/null 2>&1; done
+            [ -e "$D/fin" ] && break; sleep 0.5
+          done
+          cat "$D/prueba.txt" || true; cp "$D/prueba.txt" sal/ 2>/dev/null; cp -R "$D/Modo Actor" sal/ 2>/dev/null || true
+          grep -v PRUEBA sal/consola.txt | tail -60; cp ~/Library/Logs/DiagnosticReports/Blender* sal/ 2>/dev/null || true
+          grep -q "FIN" "$D/prueba.txt" && ! grep -q "MAL" "$D/prueba.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: prueba, path: sal, retention-days: 3 }
   simulador:
     name: Abrir Blender en un iPhone simulado
     if: contains(github.event.head_commit.message, '[simulador]')

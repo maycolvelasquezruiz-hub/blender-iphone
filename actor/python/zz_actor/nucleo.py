@@ -83,6 +83,8 @@ def torsion(m, eje):
 class Suave:
     """Filtro «un euro»: quieto cuando estás quieto y sin retraso cuando te mueves rápido."""
 
+    apagado = False  # para una toma ya suavizada entera
+
     def __init__(self, corte=1.4, beta=.9, corte_d=1.0):
         self.corte, self.beta, self.corte_d = corte, beta, corte_d
         self.x = self.dx = self.t = None
@@ -91,6 +93,9 @@ class Suave:
         self.x = None
 
     def __call__(self, x, t):
+        if self.apagado:
+            self.x = x
+            return x
         if self.x is None or self.x.shape != x.shape or t - self.t > .6 or t < self.t:
             self.x, self.dx, self.t = x.copy(), np.zeros_like(x), t
             return x
@@ -262,8 +267,8 @@ class Esqueleto:
                 P[i] = self.cabeza_h[i].copy()
         return G, P
 
-    def escribir(self, G, P):
-        """Pasa los giros a Blender, todos de una vez."""
+    def locales(self, G, P):
+        """De giros globales a lo que guarda Blender: cuaternión y lugar de cada hueso."""
         n = len(self.huesos)
         q = np.empty(n * 4, np.float32)
         loc = np.zeros(n * 3, np.float32)
@@ -279,6 +284,10 @@ class Esqueleto:
         else:
             espera, g = self.cabeza_h[ip], self.reposo[ip]
         loc[ip * 3:ip * 3 + 3] = g.transposed() @ (P[ip] - espera)
+        return q, loc
+
+    def escribir(self, q, loc):
+        """Pasa la pose a Blender, toda de una vez."""
         pb = self.rig.pose.bones
         if any(b.rotation_mode != "QUATERNION" for b in pb):
             for b in pb:
@@ -286,7 +295,6 @@ class Esqueleto:
         pb.foreach_set("rotation_quaternion", q)
         pb.foreach_set("location", loc)
         self.rig.update_tag(refresh={"OBJECT", "DATA"})
-        return q, loc
 
     def poner_gestos(self, cara):
         for sk, idx in self.claves:
@@ -317,8 +325,9 @@ class Actor:
     """Sigue a la persona cuadro a cuadro y le pasa la pose a un esqueleto."""
     MANO_MAX, MUNECA_MAX = 88, 70
 
-    def __init__(self, esq=None):
+    def __init__(self, esq=None, filtrar=True):
         self.esq = esq
+        self.filtrar = filtrar
         self.espejo = True
         self.usar_cuerpo = self.usar_manos = self.usar_cara = True
         self.caminar = False
@@ -331,6 +340,8 @@ class Actor:
         self.s_cara = Suave(6.0, 1.5)
         self.s_cabeza = Suave(2.2, 1.2)
         self.s_lugar = Suave(1.0, .8)
+        for f in (self.s_cuerpo, self.s_manos["l"], self.s_manos["r"], self.s_cara, self.s_cabeza, self.s_lugar):
+            f.apagado = not self.filtrar
         self.eje_codo, self.eje_rodilla, self.vieja_mano, self.t_mano = {}, {}, {}, {}
         self.apoyo = {"l": True, "r": True}
         self.neutro_cara = None
@@ -340,6 +351,20 @@ class Actor:
         self.cara = np.zeros(len(GESTOS), np.float32)
         self.muestras = None
         self.estado = {"cuerpo": False, "piernas": False, "manos": 0, "cara": False}
+
+    def reiniciar_suavizado(self):
+        """Empieza de nuevo sin perder la calibración (al cambiar de personaje o de cámara)."""
+        i, n = self.inclina, self.neutro_cara
+        self.reiniciar()
+        self.inclina, self.neutro_cara = i, n
+
+    def copiar_de(self, otro):
+        """Los mismos ajustes y la misma calibración que otro actor."""
+        for k in ("espejo", "usar_cuerpo", "usar_manos", "usar_cara", "caminar", "fuerza_gestos"):
+            setattr(self, k, getattr(otro, k))
+        self.inclina = dict(otro.inclina)
+        self.neutro_cara = None if otro.neutro_cara is None else otro.neutro_cara.copy()
+        self.lugar0 = None if otro.lugar0 is None else otro.lugar0.copy()
 
     # .................................................. calibrar
     def calibrar(self, segundos=1.5):
@@ -696,8 +721,8 @@ class Actor:
         self.lugar = T - self.lugar0
 
     # .................................................. al esqueleto
-    def poner(self, esq):
-        """Escribe la última lectura en el esqueleto, con los pies en el piso."""
+    def poner(self, esq, escribir=True):
+        """La última lectura en este esqueleto, con los pies en el piso. Devuelve (giros, lugares)."""
         if not self.D:
             return None
         D = dict(self.D)
@@ -723,7 +748,10 @@ class Actor:
             D, G, P = self._pies(esq, D, base, G, P)
         finally:
             esq.m = m0
-        return esq.escribir(G, P)
+        q, loc = esq.locales(G, P)
+        if escribir:
+            esq.escribir(q, loc)
+        return q, loc
 
     def _planta(self, esq, G, P, s):
         """Lo más bajo del pie: talón y punta."""
@@ -810,3 +838,105 @@ class Actor:
         for p, n in (("muslo_" + s, um), ("pierna_" + s, up)):
             D[p] = (D[p] @ r[p]).rotation_difference(n).to_matrix() @ D[p]
 
+
+
+# ------------------------------------------------------------------ una toma entera, sin retraso
+def _pesos(ts, t, ancho):
+    """Con qué peso entra cada lectura en el instante «t»: ajusta una curva suave alrededor."""
+    d = ts - t
+    k = np.exp(-.5 * (d / ancho) ** 2) * (np.abs(d) < ancho * 3.2)
+    if (k > 1e-3).sum() < 4:
+        k = np.zeros(len(ts))
+        j = np.argsort(np.abs(d))[:2]
+        a, b = np.abs(d[j[0]]), np.abs(d[j[-1]])
+        k[j[0]] = b / (a + b) if a + b > 0 else 1
+        k[j[-1]] += a / (a + b) if a + b > 0 else 0
+        return k / k.sum()
+    A = np.stack((np.ones_like(d), d, d * d), 1)
+    M = A.T @ (A * k[:, None]) + np.diag([0, 1e-9, 1e-9])
+    return np.linalg.solve(M, np.eye(3)[0]) @ (A.T * k)
+
+
+def suavizar_toma(lecturas, fps, t0=None, t1=None):
+    """Las lecturas de una toma, repartidas a «fps» y suavizadas mirando también hacia adelante."""
+    lecturas = [l for l in lecturas if l.t is not None]
+    ts = np.array([l.t for l in lecturas])
+    t0, t1 = ts[0] if t0 is None else t0, ts[-1] if t1 is None else t1
+    n = max(1, int(round((t1 - t0) * fps)) + 1)
+    out = []
+    campos = {"cuerpo": .075, "cuerpo2d": .075, "gravedad": .3, "cara": .045, "cabeza": .07}
+    datos = {}
+    for c in campos:
+        ok = np.array([getattr(l, c) is not None for l in lecturas])
+        datos[c] = (ts[ok], np.array([np.asarray(getattr(l, c), float) for l, si in zip(lecturas, ok) if si]))
+    manos = {}
+    for s in "lr":
+        ok = np.array([s in l.manos for l in lecturas])
+        manos[s] = (ts[ok], np.array([np.asarray(l.manos[s], float) for l, si in zip(lecturas, ok) if si]))
+
+    def sacar(tv, X, t, ancho, hueco=.22):
+        if len(tv) == 0 or np.abs(tv - t).min() > hueco:
+            return None
+        w = _pesos(tv, t, ancho)
+        return np.tensordot(w, X, 1)
+    for i in range(n):
+        t = t0 + i / fps
+        b = lecturas[int(np.abs(ts - t).argmin())]
+        v = {c: sacar(*datos[c], t, a) for c, a in campos.items()}
+        if v["cuerpo"] is not None:
+            v["cuerpo"][:, 3] = np.clip(v["cuerpo"][:, 3], 0, 1)
+        if v["cabeza"] is not None:
+            u, _, w = np.linalg.svd(v["cabeza"])
+            v["cabeza"] = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ w))]) @ w
+        if v["cara"] is not None:
+            v["cara"] = np.clip(v["cara"], 0, 1)
+        h = {s: sacar(*manos[s], t, .06) for s in "lr"}
+        out.append(Lectura(t, b.ancho, b.alto, b.foco, v["cuerpo"], v["cuerpo2d"], {s: m for s, m in h.items() if m is not None},
+                           v["cara"], v["cabeza"], v["gravedad"]))
+    return out
+
+
+def resolver_toma(actor, esq, lecturas, fps):
+    """Devuelve (giros [n, huesos*4], lugares [n, huesos*3], gestos [n, 52]) de una toma."""
+    limpio = Actor(esq, filtrar=False)
+    limpio.copiar_de(actor)
+    Q, L, F = [], [], []
+    for l in suavizar_toma(lecturas, fps):
+        limpio.leer(l)
+        r = limpio.poner(esq, escribir=False)
+        if r is None:
+            continue
+        q = r[0].reshape(-1, 4)
+        if Q:  # el mismo giro tiene dos signos: se elige el que sigue al anterior
+            q = np.where((q * Q[-1]).sum(1, keepdims=True) < 0, -q, q)
+        Q.append(q)
+        L.append(r[1])
+        F.append(limpio.cara.copy())
+    if not Q:
+        return None
+    return np.array(Q).reshape(len(Q), -1), np.array(L), np.array(F)
+
+
+def resolver_pose(actor, esq, lecturas):
+    """Una pose quieta a partir de las últimas lecturas: la mediana, que ignora los saltos."""
+    ls = [l for l in lecturas if l.cuerpo is not None or l.cara is not None]
+    if not ls:
+        return None
+    u = ls[-1]
+    med = lambda c: (np.median(np.array([np.asarray(getattr(l, c), float) for l in ls if getattr(l, c) is not None]), 0)
+                     if any(getattr(l, c) is not None for l in ls) else None)
+    R = med("cabeza")
+    if R is not None:
+        a, _, b = np.linalg.svd(R)
+        R = a @ np.diag([1, 1, np.sign(np.linalg.det(a @ b))]) @ b
+    manos = {}
+    for s in "lr":
+        h = [np.asarray(l.manos[s], float) for l in ls if s in l.manos]
+        if len(h) * 3 >= len(ls):
+            manos[s] = np.median(np.array(h), 0)
+    l = Lectura(u.t, u.ancho, u.alto, u.foco, med("cuerpo"), med("cuerpo2d"), manos, med("cara"), R, med("gravedad"))
+    limpio = Actor(esq, filtrar=False)
+    limpio.copiar_de(actor)
+    limpio.leer(l)
+    r = limpio.poner(esq, escribir=False)
+    return None if r is None else (r[0], r[1], limpio.cara.copy())

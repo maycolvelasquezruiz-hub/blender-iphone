@@ -3,6 +3,7 @@
  * cuesta antes de gastar, y las fotos y videos que salen. */
 #import "interno.h"
 #import <AVKit/AVKit.h>
+#import <PhotosUI/PhotosUI.h>
 
 /* --- ver una foto a pantalla completa --- */
 @interface AMFoto : UIViewController <UIScrollViewDelegate>
@@ -64,7 +65,7 @@
 @end
 
 /* --- la conversación --- */
-@interface AMChat () <UITextViewDelegate>
+@interface AMChat () <UITextViewDelegate, PHPickerViewControllerDelegate>
 @property(nonatomic) BOOL trabajando;
 @end
 
@@ -78,7 +79,7 @@
   NSMutableDictionary<NSString *, UIView *> *_por;
   BOOL _dictando;
   UIActivityIndicatorView *_gira;
-  NSString *_antesDeDictar;
+  NSString *_antesDeDictar, *_caraPara;
 }
 
 - (instancetype)initWithFrame:(CGRect)r
@@ -101,13 +102,17 @@
       AMOrden(@{@"que" : @"chat_nuevo"});
     });
     nuevo.accessibilityLabel = @"Conversación nueva";
+    UIButton *cara = AMBoton(@"person.crop.rectangle.badge.plus", @"", ^(UIButton *b) {
+      [yo pedirCara:b];
+    });
+    cara.accessibilityLabel = @"Cómo se ve tu personaje";
     UIButton *x = AMBoton(@"chevron.right", @"", ^(UIButton *) {
       if (yo.alCerrar) {
         yo.alCerrar();
       }
     });
     x.accessibilityLabel = @"Esconder";
-    for (UIView *w in @[ t, _gira, nuevo, x ]) {
+    for (UIView *w in @[ t, _gira, cara, nuevo, x ]) {
       [c addSubview:w];
     }
 
@@ -175,6 +180,10 @@
       [nuevo.centerYAnchor constraintEqualToAnchor:t.centerYAnchor],
       [nuevo.widthAnchor constraintEqualToConstant:42],
       [nuevo.heightAnchor constraintEqualToConstant:42],
+      [cara.trailingAnchor constraintEqualToAnchor:nuevo.leadingAnchor],
+      [cara.centerYAnchor constraintEqualToAnchor:t.centerYAnchor],
+      [cara.widthAnchor constraintEqualToConstant:42],
+      [cara.heightAnchor constraintEqualToConstant:42],
       [_lista.topAnchor constraintEqualToAnchor:c.topAnchor constant:44],
       [_lista.leadingAnchor constraintEqualToAnchor:c.leadingAnchor],
       [_lista.trailingAnchor constraintEqualToAnchor:c.trailingAnchor],
@@ -336,6 +345,62 @@
     _hueco.text = @"Pídeme algo…";
     [self pintarMandar];
   }
+}
+
+#pragma mark - la cara de tu personaje
+
+/* Una imagen de cómo se ve cada personaje: así sale siempre igual en las fotos y los videos realistas. */
+- (void)pedirCara:(UIButton *)b
+{
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"¿Cómo se ve tu personaje?"
+                                                             message:@"Elige una imagen suya, de frente y con buena luz. Las fotos y videos realistas usarán esa cara. "
+                                                                     @"Pon a tu personaje inventado o a ti; a otra persona, solo con su permiso."
+                                                      preferredStyle:UIAlertControllerStyleAlert];
+  for (NSString *n in [AMPanel uno].personajes) {
+    [a addAction:[UIAlertAction actionWithTitle:n
+                                          style:UIAlertActionStyleDefault
+                                        handler:^(UIAlertAction *) {
+                                          self->_caraPara = n;
+                                          PHPickerConfiguration *c = [PHPickerConfiguration new];
+                                          c.filter = PHPickerFilter.imagesFilter;
+                                          c.selectionLimit = 1;
+                                          PHPickerViewController *p = [[PHPickerViewController alloc] initWithConfiguration:c];
+                                          p.delegate = self;
+                                          [AMArriba() presentViewController:p animated:YES completion:nil];
+                                        }]];
+  }
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancelar" style:UIAlertActionStyleCancel handler:nil]];
+  [AMArriba() presentViewController:a animated:YES completion:nil];
+}
+
+- (void)picker:(PHPickerViewController *)p didFinishPicking:(NSArray<PHPickerResult *> *)r
+{
+  [p dismissViewControllerAnimated:YES completion:nil];
+  NSString *n = _caraPara;
+  NSItemProvider *it = r.firstObject.itemProvider;
+  if (!n || ![it canLoadObjectOfClass:UIImage.class]) {
+    return;
+  }
+  [it loadObjectOfClass:UIImage.class
+      completionHandler:^(id<NSItemProviderReading> o, NSError *) {
+        UIImage *i = (UIImage *)o;
+        if (![i isKindOfClass:UIImage.class]) {
+          return;
+        }
+        const CGFloat e = MIN(1, 1536 / MAX(1, MAX(i.size.width, i.size.height)));
+        const CGSize s = CGSizeMake(floor(i.size.width * e), floor(i.size.height * e));
+        UIGraphicsImageRendererFormat *f = [UIGraphicsImageRendererFormat preferredFormat];
+        f.scale = 1;
+        f.opaque = YES;
+        NSData *d = [[[UIGraphicsImageRenderer alloc] initWithSize:s format:f] JPEGDataWithCompressionQuality:0.92
+                                                                                                      actions:^(UIGraphicsImageRendererContext *) {
+                                                                                                        [i drawInRect:CGRectMake(0, 0, s.width, s.height)];
+                                                                                                      }];
+        NSString *ruta = [NSTemporaryDirectory() stringByAppendingPathComponent:@"actor_cara.jpg"];
+        if ([d writeToFile:ruta atomically:YES]) {
+          AMOrden(@{@"que" : @"referencia", @"ruta" : ruta, @"personaje" : n});
+        }
+      }];
 }
 
 #pragma mark - mensajes

@@ -49,6 +49,7 @@ typedef NS_ENUM(NSInteger, AMFuente) { AMFuenteFaceID = 0, AMFuenteAdelante = 1,
 @property(nonatomic, readonly) AMLector *lector;
 @property(nonatomic, readonly) double porSegundo; /* lecturas por segundo */
 @property(atomic) BOOL fino; /* leer con el lector más exacto (al capturar una pose) */
+@property(atomic) BOOL descanso; /* el personaje está quieto: dos lecturas por segundo bastan */
 - (BOOL)ultima:(ActorLectura *)l desde:(uint32_t)cuadro;
 @end
 
@@ -72,6 +73,7 @@ typedef NS_ENUM(NSInteger, AMFuente) { AMFuenteFaceID = 0, AMFuenteAdelante = 1,
 - (void)abrir;
 - (void)cerrar;
 @property(nonatomic, readonly) BOOL abierto;
+@property(nonatomic, readonly) NSArray<NSString *> *personajes;
 @end
 
 @interface AMChat : UIView

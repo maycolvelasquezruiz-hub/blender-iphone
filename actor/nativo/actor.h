@@ -48,8 +48,6 @@ ACTOR_API int actor_clave(const char *nombre, char *salida, int cabe);
 ACTOR_API int actor_video(const char *carpeta, int fps, const char *salida);
 /** Guarda una foto o un video en Fotos, en el álbum «Modo Actor». */
 ACTOR_API void actor_a_fotos(const char *ruta, int es_video);
-/** Solo para las pruebas: usa un video o una foto como si fuera la cámara. */
-ACTOR_API void actor_probar_con(const char *ruta);
 
 #ifdef __cplusplus
 }

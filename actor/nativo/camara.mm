@@ -101,6 +101,13 @@ struct Vista {
 
 - (void)prender:(BOOL)atras listo:(void (^)(NSString *_Nullable))listo
 {
+  /* En el iPhone simulado de las pruebas no hay cámara: se usa un video. */
+  NSString *prueba = NSProcessInfo.processInfo.environment[@"MODO_ACTOR_VIDEO"];
+  if (prueba.length) {
+    [self prenderArchivo:prueba repetir:YES];
+    listo(nil);
+    return;
+  }
   const AVAuthorizationStatus st = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
   if (st == AVAuthorizationStatusNotDetermined) {
     [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo
@@ -347,6 +354,9 @@ struct Vista {
   if (calor >= NSProcessInfoThermalStateSerious) {
     espera = 1.0 / 10;
   }
+  if (self.descanso && !self.fino) {
+    espera = 0.5;
+  }
   return t - _tAnterior >= espera || t < _tAnterior;
 }
 
@@ -523,7 +533,7 @@ static simd_float3 girar_z(simd_float3 v, int k)
           [NSThread sleepForTimeInterval:falta];
         }
         CVPixelBufferRef b = CMSampleBufferGetImageBuffer(m);
-        if (b && !self->_ocupado) {
+        if (b && !self->_ocupado && [self tocaYa:base + t + 1]) {
           Vista v;
           const float lado = MAX(CVPixelBufferGetWidth(b), CVPixelBufferGetHeight(b));
           v.foco = j[@"foco"] ? [j[@"foco"] floatValue] * lado / [j[@"ancho"] floatValue] : 0.78f * lado;

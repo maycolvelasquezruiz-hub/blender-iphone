@@ -282,7 +282,7 @@
     [yo prenderCamara];
   });
   UIButton *aj = AMBoton(@"gearshape", @"Ajustes", ^(UIButton *) {
-    AMMostrarHoja();
+    [yo mostrarAjustes];
   });
   UIButton *x = AMBoton(@"xmark", @"Salir", ^(UIButton *) {
     [yo cerrar];
@@ -526,6 +526,7 @@
   }
 }
 
+- (NSArray<NSString *> *)personajes { return _estado[@"personajes"] ?: @[]; }
 - (BOOL)grabando { return [_estado[@"modo"] isEqual:@"grabando"]; }
 - (BOOL)quieto { return [_estado[@"modo"] isEqual:@"quieto"]; }
 
@@ -589,6 +590,7 @@
     AMOrden(@{@"que" : @"seguir"}); /* que vuelva a copiarte mientras te acomodas */
   }
   _contando = YES;
+  [AMCamara una].descanso = NO;
   [AMCamara una].fino = fino;
   [self pintarBotones];
   [self paso:MAX(n, 0) turno:++_turnoCuenta orden:orden];
@@ -647,6 +649,8 @@
     [self paso:n - 1 turno:turno orden:orden];
   });
 }
+
+- (void)mostrarAjustes { AMMostrarHoja(); }
 
 - (void)alternarChat
 {
@@ -834,6 +838,7 @@
   if ([que isEqual:@"estado"]) {
     const BOOL antes = [self grabando];
     _estado = a;
+    [AMCamara una].descanso = [self quieto] && !_contando;
     if (!_barra) {
       return;
     }
