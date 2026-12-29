@@ -52,10 +52,20 @@ class Limpio:
     def tomar(self, ruta):
         self.s.render.filepath = ruta
         c = {k: v for k, v in self.c.items() if k != "space_data"}
-        with bpy.context.temp_override(**c):
-            bpy.ops.render.opengl(write_still=True, view_context=True)
+        try:
+            with bpy.context.temp_override(**c):
+                bpy.ops.render.opengl(write_still=True, view_context=True)
+        except RuntimeError as e:
+            print("Modo Actor: vista:", e)
         if not os.path.exists(ruta) and os.path.exists(ruta + ".jpg"):
             os.replace(ruta + ".jpg", ruta)
+        if not os.path.exists(ruta):  # el otro camino: un render normal desde donde estás mirando
+            from zz_jairo import imagenes
+            motor = "BLENDER_EEVEE" if self.c["space_data"].shading.type in {"RENDERED", "MATERIAL"} else "BLENDER_WORKBENCH"
+            en_camara = self.c["space_data"].region_3d.view_perspective == "CAMERA"
+            imagenes.render(ruta, self.ancho, self.alto, motor, desde_la_vista=not en_camara, calidad=self.calidad)
+        if not os.path.exists(ruta):
+            raise RuntimeError("Blender no pudo sacar la imagen de la vista.")
         return ruta
 
     def __exit__(self, *a):
