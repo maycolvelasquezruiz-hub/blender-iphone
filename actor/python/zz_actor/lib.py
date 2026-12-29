@@ -101,6 +101,33 @@ def todo_bien():
         _marca["ruta"] = ""
 
 
+def probando(que, segundos=20):
+    """Una nota mientras se prueba algo que en algún iPhone podría cerrar la app. Si la cierra, la nota sigue ahí al
+    volver a abrirla y el panel apaga esa opción (mira «cuidarPruebas» en panel.mm)."""
+    p = os.path.join(CARPETA, "probando_" + que)
+    if _l is None:
+        return
+    import bpy
+    try:
+        if not os.path.exists(os.path.join(CARPETA, "bien_" + que)) and bpy.data.is_dirty:
+            from zz_jairo import copias  # la primera vez, antes se guarda una copia del proyecto
+            copias.hacer_copia("antes de probar " + que)
+    except Exception as e:
+        print("Modo Actor: copia:", e)
+    try:
+        open(p, "w").close()
+    except OSError:
+        return
+
+    def salio_bien():
+        try:
+            if os.path.exists(p):
+                os.replace(p, os.path.join(CARPETA, "bien_" + que))
+        except OSError:
+            pass
+    bpy.app.timers.register(salio_bien, first_interval=segundos, persistent=True)
+
+
 def despertar():
     if _despierta["f"] is not None:
         _despierta["f"]()
@@ -183,7 +210,7 @@ def a_fotos(ruta, es_video=False):
 
 
 PREDETERMINADOS = {"espejo": True, "manos": True, "cara": True, "caminar": True, "cara_reves": False, "gestos": 1.0, "modelo": "",
-                   "programar": True, "tamano": "2K"}
+                   "programar": True, "tamano": "2K", "ver_luces": True}
 
 
 def ajustes():

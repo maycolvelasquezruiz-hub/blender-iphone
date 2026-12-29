@@ -25,6 +25,7 @@ static NSDictionary *predeterminados(void)
     @"modelo" : @"",        /* el de Venice */
     @"programar" : @YES,    /* la IA puede programar en Blender */
     @"tamano" : @"2K",      /* de las fotos */
+    @"ver_luces" : @YES,    /* la vista muestra las luces cuando la IA las cambia */
     @"boton_y" : @0.62,
     @"boton_izq" : @YES,
   };

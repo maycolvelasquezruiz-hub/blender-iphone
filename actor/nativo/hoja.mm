@@ -117,7 +117,7 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
       @"La IA que te ayuda", @"Venice entiende lo que le pides y maneja Blender. Usa los créditos de API de tu cuenta de Venice. Los modelos con 👁 también ven la escena. La clave se queda en este iPhone.",
       @[
         [self secreta:@"Clave de Venice" ia:@"venice"], [self elegir:@"Modelo" clave:@"modelo" nombres:nom valores:ids],
-        fila(0, @"Puede programar en Blender", @"programar"), [self enlace:@"Sacar mi clave de Venice" url:@"https://venice.ai/settings/api"]
+        fila(0, @"Puede programar en Blender", @"programar"), fila(0, @"Mostrar las luces en la vista", @"ver_luces"), [self enlace:@"Sacar mi clave de Venice" url:@"https://venice.ai/settings/api"]
       ]
     ],
     @[

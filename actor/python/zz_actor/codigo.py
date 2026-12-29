@@ -15,7 +15,10 @@ ATRIBUTOS_NO = {
     # código que queda corriendo o que se esconde en la escena
     "driver_add", "expression", "handlers", "timers", "register_class", "register_module", "execfile", "as_module",
     # la app
-    "utils", "libraries", "texts", "preferences", "ctypeslib", "lib", "f2py", "testing", "driver_namespace"}
+    "utils", "libraries", "texts", "preferences", "ctypeslib", "lib", "f2py", "testing", "driver_namespace",
+    # lo que hay detrás de las librerías permitidas
+    "sys", "os", "modules", "builtins", "importlib", "ctypes", "socket", "subprocess", "shutil", "codecs", "distutils"}
+ATRIBUTO_POR_NOMBRE = ("getattr", "setattr", "delattr", "hasattr")
 OPS_NO = {"wm", "file", "preferences", "script", "extensions", "text", "export_scene", "import_scene", "export_anim", "import_anim", "render", "sound", "image",
           "console", "ed", "screen", "info", "asset", "outliner"}
 
@@ -30,25 +33,28 @@ def revisar(texto):
         arbol = ast.parse(texto)
     except SyntaxError as e:
         raise NoSePuede("Error de escritura en la línea %s: %s" % (e.lineno, e.msg))
+    llamados = {id(n.func) for n in ast.walk(arbol) if isinstance(n, ast.Call)}
     for n in ast.walk(arbol):
         if isinstance(n, (ast.Import, ast.ImportFrom)):
             mods = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""]
             for m in mods:
                 if m.split(".")[0] not in LIBRERIAS or m in ("bpy.utils",) or m.startswith(("numpy.lib", "numpy.f2py", "numpy.ctypeslib", "numpy.testing")):
                     raise NoSePuede("No se puede usar la librería «%s»." % m)
-            if isinstance(n, ast.ImportFrom) and any(a.name in ATRIBUTOS_NO or a.name == "*" for a in n.names):
+            if isinstance(n, ast.ImportFrom) and any(a.name in ATRIBUTOS_NO or a.name[0] in "*_" for a in n.names):
                 raise NoSePuede("Esa forma de importar no está permitida.")
         elif isinstance(n, ast.Name) and (n.id in NOMBRES_NO or n.id.startswith("__")):
             raise NoSePuede("No se puede usar «%s»." % n.id)
+        elif isinstance(n, ast.Name) and n.id in ATRIBUTO_POR_NOMBRE and id(n) not in llamados:
+            raise NoSePuede("«%s» solo se puede usar llamándola directamente." % n.id)
         elif isinstance(n, ast.Attribute):
-            if n.attr.startswith("__") or n.attr in ATRIBUTOS_NO:
+            if n.attr.startswith("_") or n.attr in ATRIBUTOS_NO:
                 raise NoSePuede("No se puede usar «.%s»." % n.attr)
             v = n.value
             if n.attr in OPS_NO and isinstance(v, ast.Attribute) and v.attr == "ops":
                 raise NoSePuede("No se puede usar bpy.ops.%s." % n.attr)
-        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("getattr", "setattr", "delattr", "hasattr"):
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ATRIBUTO_POR_NOMBRE:
             a = n.args[1] if len(n.args) > 1 else None
-            if not isinstance(a, ast.Constant) or not isinstance(a.value, str) or a.value.startswith("__") or a.value in ATRIBUTOS_NO or a.value in OPS_NO:
+            if not isinstance(a, ast.Constant) or not isinstance(a.value, str) or a.value.startswith("_") or a.value in ATRIBUTOS_NO or a.value in OPS_NO:
                 raise NoSePuede("%s solo se puede usar con un nombre escrito y permitido." % n.func.id)
     return compile(arbol, "<IA>", "exec")
 

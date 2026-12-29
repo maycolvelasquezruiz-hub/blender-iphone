@@ -173,7 +173,29 @@
                                                   [self cerrar];
                                                 }
                                               }];
+  [self cuidarPruebas];
   [self cuidar];
+}
+
+/* Python deja una nota «probando_…» mientras prueba algo que en algún iPhone podría cerrar la app. Si al abrir la nota
+ * sigue ahí, es que se cerró en ese momento: esa opción queda apagada. Al salir de la app se borra, para no confundirse. */
+- (void)cuidarPruebas
+{
+  NSString *nota = [AMCarpeta() stringByAppendingPathComponent:@"probando_luces"];
+  if ([NSFileManager.defaultManager fileExistsAtPath:nota]) {
+    [NSFileManager.defaultManager removeItemAtPath:nota error:nil];
+    AMPoner(@"ver_luces", @NO);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+      AMAvisar(@"Luces apagadas en la vista", @"La última vez, Blender se cerró mientras mostraba las luces en la pantalla, así que apagué esa parte. Todo lo "
+                                              @"demás funciona igual. Puedes volver a prenderla en los Ajustes del Modo Actor.");
+    });
+  }
+  [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification
+                                                  object:nil
+                                                   queue:NSOperationQueue.mainQueue
+                                              usingBlock:^(NSNotification *) {
+                                                [NSFileManager.defaultManager removeItemAtPath:nota error:nil];
+                                              }];
 }
 
 /* La capa vive en la ventana de Blender; si Blender cambia de ventana, se muda con él. */
@@ -695,6 +717,7 @@
     [_chat endEditing:YES];
   }
   [self marcar:_bIA si:ver];
+  AMOrden(@{@"que" : @"panel_ia", @"abierto" : @(ver)}); /* el personaje se corre para que el chat no lo tape */
 }
 
 #pragma mark - mostrar
@@ -757,7 +780,17 @@
                                        }]];
   }
   UIMenu *t = [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:traer];
-  _bPersonaje.menu = [UIMenu menuWithTitle:@"¿A quién mueves?" children:[hijos arrayByAddingObject:t]];
+  [hijos addObject:t];
+  if ([_estado[@"personajes"] count]) {
+    UIAction *f = [UIAction actionWithTitle:@"Verlo de frente"
+                                      image:[UIImage systemImageNamed:@"person.fill.viewfinder"]
+                                 identifier:nil
+                                    handler:^(UIAction *) {
+                                      AMOrden(@{@"que" : @"de_frente"});
+                                    }];
+    [hijos addObject:[UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[ f ]]];
+  }
+  _bPersonaje.menu = [UIMenu menuWithTitle:@"¿A quién mueves?" children:hijos];
 }
 
 /* Si en la escena no hay ningún personaje que sirva, se ofrecen los que vienen incluidos. */

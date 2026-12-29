@@ -37,6 +37,9 @@ class Vivo:
         self.suya = {}                # la animación que ya tenía el personaje, para devolvérsela
         self.fallas = 0
         self.cara_reves = False
+        self.zona = "cuerpo"          # qué parte del personaje se ve al actuar
+        self.vista = None             # cómo dejó la vista encuadrar(), para saber si la persona la movió
+        self.chat = False             # el chat de la IA está abierto
 
 
 V = Vivo()
@@ -176,7 +179,7 @@ def traer(cual):
     vista_con_texturas()
     ventana().view_layer.update() if ventana() else None
     elegir(rig.name, avisar=False)
-    encuadrar(rig)
+    encuadrar(rig, "cuerpo")
     deshacer_hasta_aqui("Modo Actor: traer a " + titulo)
     mandar_estado()
     lib.decir(que="aviso", texto="%s está listo. Toca Calibrar y párate derecho." % rig.name if titulo == "Damián" else
@@ -201,28 +204,59 @@ def vista_con_texturas():
         c["space_data"].shading.color_type = "TEXTURE"
 
 
-def encuadrar(rig=None, zona="cuerpo", grados=0.0):
-    """Pone la vista de frente al personaje."""
+# Dónde se para el personaje en la pantalla (a lo ancho, cabeza, pies; de 0 a 1): a la derecha de la ventanita de la
+# cámara, con la cabeza en el hueco que dejan los botones de la app y los pies encima de la barra del Modo Actor.
+SITIO = (.65, .105, .8)
+SITIO_CHAT = (.485, .235, .8)  # con el chat de la IA abierto, a su izquierda
+ZONAS = {"cuerpo": (0, 1.0), "medio": (.47, 1.0), "cara": (.79, 1.0)}
+
+
+def encuadrar(rig=None, zona=None):
+    """Pone la vista de frente al personaje, donde los botones no lo tapan."""
     rig = rig or objeto()
     c = contexto_3d()
     if rig is None or not c:
         return
-    r3d = c["space_data"].region_3d
+    V.zona = zona or V.zona
+    e, r = c["space_data"], c["region"]
+    r3d = e.region_3d
     M = rig.matrix_world
-    esc = M.to_scale().z
-    alto = max((b.tail_local.z for b in rig.data.bones), default=1.7) * esc
-    z, d = {"cuerpo": (.47, 1.95), "medio": (.74, 1.0), "cara": (.93, .42)}.get(zona, (.47, 1.95))
-    frente = (M.to_3x3() @ Vector((0, -1, 0)))
+    alto = max((b.tail_local.z for b in rig.data.bones), default=1.7) * M.to_scale().z
+    z0, z1 = alto * ZONAS[V.zona][0], alto * (ZONAS[V.zona][1] + .012)
+    ancho_p, alto_p = max(a.x + a.width for a in c["screen"].areas), max(a.y + a.height for a in c["screen"].areas)
+    W, H = r.width, r.height
+    x, y0, y1 = .5, .08, .9
+    if ancho_p > alto_p and W > .85 * ancho_p and H > .85 * alto_p:  # la vista ocupa toda la pantalla, de lado
+        x, y0, y1 = SITIO_CHAT if V.chat else SITIO
+        if V.zona == "cara":
+            y0 = SITIO_CHAT[1]
+        x, y0, y1 = (x * ancho_p - r.x) / W, 1 - ((1 - y0) * alto_p - r.y) / H, 1 - ((1 - y1) * alto_p - r.y) / H
+    se_ve = (z1 - z0) / (y1 - y0)                              # alto de lo que se ve, en metros
+    dist = se_ve * (W / H if W > H else 1) * e.lens / 72       # la vista 3D usa el doble del sensor de 36 mm
+    dx = (x - .5) * se_ve * W / H
+    frente = M.to_3x3() @ Vector((0, -1, 0))
     frente.z = 0
     frente = frente.normalized() if frente.length > 1e-3 else Vector((0, -1, 0))
-    a = math.radians(grados)
+    a = math.atan2(dx, dist)  # aunque quede a un lado de la pantalla, se le mira de frente
     frente = Vector((frente.x * math.cos(a) - frente.y * math.sin(a), frente.x * math.sin(a) + frente.y * math.cos(a), .06)).normalized()
-    if r3d.view_perspective == "CAMERA":
+    if r3d.view_perspective != "PERSP":
         r3d.view_perspective = "PERSP"
-    r3d.view_rotation = frente.to_track_quat("Z", "Y")
-    r3d.view_location = M.translation + Vector((0, 0, alto * z))
-    r3d.view_distance = alto * d
+    q = frente.to_track_quat("Z", "Y")
+    r3d.view_rotation = q
+    r3d.view_location = M.translation + Vector((0, 0, z1 - (.5 - y0) * se_ve)) - (q @ Vector((dx, 0, 0)))
+    r3d.view_distance = dist
+    V.vista = (r3d.view_rotation.copy(), r3d.view_location.copy(), r3d.view_distance)
     redibujar()
+
+
+def vista_mia():
+    """La vista sigue como la dejó encuadrar(): la persona no la movió."""
+    c = contexto_3d()
+    if not c or V.vista is None:
+        return False
+    r = c["space_data"].region_3d
+    q, l, d = V.vista
+    return r.view_perspective == "PERSP" and abs(r.view_rotation.dot(q)) > 1 - 1e-5 and (r.view_location - l).length < 2e-3 and abs(r.view_distance - d) < 2e-3
 
 
 # ---------------------------------------------------------------- animaciones guardadas
@@ -413,6 +447,7 @@ def poner_ajustes(a=None):
 def abrir():
     V.abierto, V.modo, V.fallas = True, "vivo", 0
     V.cuadro, V.meta, V.q = 0, None, None
+    V.chat = False
     V.historia.clear()
     poner_ajustes()
     hay = personajes()
@@ -588,6 +623,8 @@ def paso():
             V.meta = (r[0], r[1], V.actor.cara.astype(np.float32))
         if V.calibrando and V.actor.muestras is None:
             V.calibrando = False
+            if vista_mia():  # de cerca se te ve medio cuerpo: el personaje también se acerca
+                encuadrar(zona=V.actor.se_ve)
             lib.decir(que="aviso", texto="Listo, ya te tengo. Muévete.", voz="Listo. Muévete")
     acercar()
     lib.despertar()
@@ -644,7 +681,15 @@ def atender(o):
         seguir()
     elif que == "personaje":
         elegir(o.get("nombre", ""))
+        c = contexto_3d()
+        if c and c["space_data"].region_3d.view_perspective != "CAMERA":  # si ya hay una cámara puesta, se respeta
+            encuadrar()
+    elif que == "de_frente":
         encuadrar()
+    elif que == "panel_ia":
+        V.chat = bool(o.get("abierto"))
+        if vista_mia():
+            encuadrar()
     elif que == "traer":
         traer(o.get("cual", ""))
     else:

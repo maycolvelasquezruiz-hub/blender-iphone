@@ -48,7 +48,7 @@ def _n(dice):
 
 def herramientas(ve, programar):
     per = _t("Nombre del personaje. Vacío: el que se está usando.")
-    f = _t("Forma de la imagen", fotos.FORMATOS)
+    f = _t("Forma de la imagen. Vacío: la que ya tiene la cámara", fotos.FORMATOS)
     h = [
         _h("ver_escena", "Qué hay en la escena: personajes, poses y tomas guardadas, cámara, línea de tiempo."),
         _h("camara", "Pone la cámara apuntando a un personaje.", {
@@ -56,7 +56,8 @@ def herramientas(ve, programar):
             "lado": _n("Grados alrededor: 0 de frente, 90 desde su izquierda, -90 desde su derecha, 180 por detrás"),
             "altura": _n("Grados: 0 a la altura del centro, 30 desde arriba, -20 desde abajo"),
             "lente": _n("Milímetros, si se quiere algo especial: 24 abre mucho, 85 retrato"),
-            "desenfoque": {"type": "boolean", "description": "Fondo borroso"}, "personaje": per}, ["encuadre"]),
+            "desenfoque": {"type": "boolean", "description": "Fondo borroso"}, "formato": f,
+            "personaje": _t("Nombre del personaje; vacío: el que se está usando; «todos»: que salgan todos juntos")}, ["encuadre"]),
         _h("luz", "Cambia las luces y el ambiente.", {"ambiente": _t("Ambiente", escena.LUCES), "fuerza": _n("1 normal, 0.5 suave, 2 fuerte")}, ["ambiente"]),
         _h("personaje", "Trae, mueve o esconde personajes. Los que se pueden traer: Damian y Sondra.", {
             "accion": _t("Qué hacer", ["traer", "actuar_con", "mover", "girar", "mirar_a", "mirar_camara", "esconder", "mostrar"]), "nombre": per,
@@ -346,7 +347,9 @@ class Agente:
 
     def h_mirar(self):
         def f():
-            p = fotos.foto(formato="16:9", grande=.6)
+            f0 = escena.formato_actual()
+            with escena.Encuadrada(f0):
+                p = fotos.foto(formato=f0, grande=.6)
             with open(p, "rb") as x:
                 return base64.b64encode(x.read()).decode()
         return {"bien": True, "_imagen": self.en_principal(f)}
@@ -531,18 +534,19 @@ class Agente:
         return r["si"]
 
     # .................................................. fotos y videos
-    def h_foto_blender(self, formato="16:9"):
+    def h_foto_blender(self, formato=""):
         def f():
-            p = fotos.nombre_libre("Fotos", "Blender", ".jpg")
-            return fotos.foto(p, formato, 1.5)
+            p, x = fotos.nombre_libre("Fotos", "Blender", ".jpg"), self._aspecto(formato)
+            with escena.Encuadrada(x):
+                return fotos.foto(p, x, 1.5)
         p = self.en_principal(f)
         lib.a_fotos(p)
         lib.decir(que="chat", tipo="foto", ruta=p, texto="Guardada en Fotos y en Archivos › Blender › Modo Actor")
         return {"bien": True}
 
     @staticmethod
-    def _aspecto(formato, texto=""):
-        return formato if formato in fotos.FORMATOS else "16:9"
+    def _aspecto(formato):
+        return formato if formato in fotos.FORMATOS else escena.formato_actual()
 
     def _personas(self):
         """Los personajes que se ven y la foto de cómo es cada uno, si la persona la puso."""
@@ -604,15 +608,16 @@ class Agente:
             quien = {"gemini": "Google", "fal": "fal"}[ia]
             raise medios.Problema("Para %s falta tu clave de %s. Ponla en Ajustes, en «Fotos y videos realistas»." % (para, quien))
 
-    def h_foto_realista(self, descripcion, formato="16:9", paso=None):
+    def h_foto_realista(self, descripcion, formato="", paso=None):
         return self.foto_realista(descripcion, formato, paso)
 
-    def foto_realista(self, descripcion, formato="16:9", paso=None):
+    def foto_realista(self, descripcion, formato="", paso=None):
         self._falta("gemini", "hacer fotos")
-        formato = self._aspecto(formato)
+        formato = self.en_principal(self._aspecto, formato)
 
         def f():
-            p = fotos.foto(formato=formato)
+            with escena.Encuadrada(formato):
+                p = fotos.foto(formato=formato)
             with open(p, "rb") as x:
                 return x.read(), p
         jpg, p = self.en_principal(f)
@@ -648,14 +653,15 @@ class Agente:
         nom, f0, f1, dur = self.en_principal(prepara)
 
         def saca():
-            t = fotos.Toma(f0, f1, formato)
-            try:
-                while not t.siguiente():
-                    if t.i % 5 == 1:
-                        self._paso("Sacando los cuadros de %s… %d de %d" % (nom.split(" · ")[0], t.i, len(t.cuadros)), paso)
-                    yield
-            finally:
-                t.cerrar()
+            with escena.Encuadrada(formato, toma=True):
+                t = fotos.Toma(f0, f1, formato)
+                try:
+                    while not t.siguiente():
+                        if t.i % 5 == 1:
+                            self._paso("Sacando los cuadros de %s… %d de %d" % (nom.split(" · ")[0], t.i, len(t.cuadros)), paso)
+                        yield
+                finally:
+                    t.cerrar()
             return t
         t = self.en_principal(saca)
         with open(os.path.join(t.carpeta, "0001.jpg"), "rb") as f:
@@ -663,20 +669,20 @@ class Agente:
         self._paso("Armando el video…", paso)
         return nom, t, primera, dur
 
-    def h_video_blender(self, toma="", formato="16:9", paso=None):
-        nom, t, _, dur = self._sacar_toma(toma, None, self._aspecto(formato), paso)
+    def h_video_blender(self, toma="", formato="", paso=None):
+        nom, t, _, dur = self._sacar_toma(toma, None, self.en_principal(self._aspecto, formato), paso)
         p = t.armar(fotos.nombre_libre("Videos", nom.split(" · ")[0], ".mp4"))
         lib.a_fotos(p, True)
         lib.decir(que="chat", tipo="video", ruta=p, texto="Guardado en Fotos y en Archivos › Blender › Modo Actor")
         return {"bien": True, "segundos": round(dur, 1)}
 
-    def h_video_realista(self, descripcion, toma="", segundos=None, formato="16:9", paso=None):
+    def h_video_realista(self, descripcion, toma="", segundos=None, formato="", paso=None):
         return self.video_realista(descripcion, toma, segundos, formato, paso)
 
-    def video_realista(self, descripcion, toma="", segundos=None, formato="16:9", paso=None):
+    def video_realista(self, descripcion, toma="", segundos=None, formato="", paso=None):
         self._falta("gemini", "hacer videos (la primera imagen sale con Google)")
         self._falta("fal", "hacer videos")
-        formato = self._aspecto(formato)
+        formato = self.en_principal(self._aspecto, formato)
         seg = max(3.0, min(30.0, float(segundos))) if segundos else 10.0
         nom, t, primera, dur = self._sacar_toma(toma, seg, formato, paso, minimo=3.0)
         mp4 = t.armar(os.path.join(bpy.app.tempdir, "actor_toma_%d.mp4" % int(time.time())))

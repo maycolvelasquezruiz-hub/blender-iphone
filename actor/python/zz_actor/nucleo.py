@@ -354,6 +354,7 @@ class Actor:
         self.cara = np.zeros(len(GESTOS), np.float32)
         self.muestras = None
         self.estado = {"cuerpo": False, "piernas": False, "manos": 0, "cara": False}
+        self.se_ve = "cuerpo"
 
     def reiniciar_suavizado(self):
         """Empieza de nuevo sin perder la calibración (al cambiar de personaje o de cámara)."""
@@ -373,7 +374,7 @@ class Actor:
     # .................................................. calibrar
     def calibrar(self, segundos=1.5):
         """Quédate derecho, mirando a la cámara y con la cara tranquila: eso será «lo normal»."""
-        self.muestras = {"hasta": None, "seg": segundos, "torso": [], "piernas": [], "cabeza": [], "cara": [], "lugar": []}
+        self.muestras = {"hasta": None, "seg": segundos, "torso": [], "piernas": [], "cabeza": [], "cara": [], "lugar": [], "vio": []}
         self.inclina = {"torso": 0.0, "piernas": 0.0, "cabeza": 0.0}
         self.neutro_cara = None
 
@@ -385,6 +386,9 @@ class Actor:
             self.neutro_cara = np.clip(np.median(np.array(m["cara"]), 0), 0, .6)
         if m["lugar"]:
             self.lugar0, self.ancla = np.median(np.array(m["lugar"]), 0), None
+        if m["vio"]:  # cuánto se te ve desde donde estás: cuerpo entero, medio cuerpo o solo la cara
+            c, q = np.mean(np.array(m["vio"], float), 0)
+            self.se_ve = "cuerpo" if q > .5 else "medio" if c > .5 else "cara"
 
     # .................................................. paso principal
     def leer(self, l):
@@ -408,6 +412,8 @@ class Actor:
                 c = c[ESPEJO_GESTOS]
             self.cara = np.clip(self.s_cara(c * self.fuerza_gestos, l.t), 0, 1)
             est["cara"] = True
+        if m is not None and (est["cuerpo"] or est["cara"]):
+            m["vio"].append((est["cuerpo"], est["piernas"]))
         if m is not None and l.t >= m["hasta"]:
             self._cerrar_calibracion()
         self.D = D

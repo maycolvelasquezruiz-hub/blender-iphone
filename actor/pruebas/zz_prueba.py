@@ -201,6 +201,11 @@ def prueba():
     tocar("alternarChat")
     yield 1.5
     yield from foto("10_chat")
+    anotar("vista de actuar:", vivo.vista_mia(), "| chat", V.chat)
+    GUION[:] = [responde("", usar("foto_blender")), responde("Guardé la foto.")]
+    agente.A.recibir("Guarda una foto de Blender")
+    yield from esperar("foto de Blender", lambda: not agente.A.hilo.is_alive(), 40)
+    anotar("la vista volvió a su sitio:", vivo.vista_mia(), "| cámaras", [o.name for o in bpy.data.objects if o.type == "CAMERA"])
     GUION[:] = [responde("", usar("camara", encuadre="cuerpo_entero", lado=20, altura=4), usar("luz", ambiente="atardecer")), responde("", usar("mirar")),
                 responde("", usar("gesto", emocion="feliz"), usar("programar", codigo="import bpy\nbpy.ops.mesh.primitive_plane_add(size=12)\nprint(len(bpy.data.objects))", para_que="Pongo un piso"),
                          usar("programar", codigo="import os\nos.remove('x')", para_que="algo prohibido")),
@@ -213,6 +218,7 @@ def prueba():
             anotar("herramienta", m["name"], m["content"][:200])
     yield 2
     yield from foto("11_ia_escena")
+    anotar("caben en la cámara:", dentro())
     GUION[:] = [responde("", usar("foto_realista", descripcion="Sala de una casa en Lima al atardecer", formato="16:9")), responde("Aquí está tu foto.")]
     decir(que="chat", tipo="yo", texto="Hazme una foto realista en una sala")
     agente.A.recibir("Hazme una foto realista en una sala")
@@ -256,12 +262,36 @@ def prueba():
     yield 4
     yield from foto("16_dos")
     anotar("personajes", vivo.personajes(), "actúa", V.nombre, V.modo)
+    lib_orden.append({"que": "de_frente"})
+    yield 1
+    anotar("de frente:", vivo.vista_mia())
     tocar("cerrar")
     yield 2
     yield from foto("17_cerrado")
+    # el seguro de las luces: como si la app se hubiera cerrado mientras las mostraba
+    open(os.path.join(lib.CARPETA, "probando_luces"), "w").close()
+    tocar("cuidarPruebas")
+    yield 6
+    yield from foto("18_seguro")
+    anotar("luces apagadas en la vista:", lib.ajustes().get("ver_luces") is False or "MAL")
+    cerrar_aviso()
     anotar("fallas", V.fallas, "| modo abierto", V.abierto)
     anotar("FIN")
     open(os.path.join(DOC, "fin"), "w").close()
+
+
+def dentro():
+    """Qué parte de la cámara ocupa el personaje a lo largo de su toma: de 0 a 1, a lo ancho y a lo alto."""
+    from bpy_extras.object_utils import world_to_camera_view
+    from zz_actor import escena, vivo
+    s, rig, x = vivo.escena(), vivo.objeto(), []
+    antes = s.frame_current
+    for f in range(s.frame_start, s.frame_end, 15):
+        s.frame_set(f)
+        x += [world_to_camera_view(s, s.camera, p) for p in escena.puntos(rig).values()]
+    s.frame_set(antes)
+    r = [round(v, 2) for v in (min(p.x for p in x), max(p.x for p in x), min(p.y for p in x), max(p.y for p in x))]
+    return r if r[0] >= 0 and r[1] <= 1 and r[2] >= 0 and r[3] <= 1 else "MAL: se sale %s" % r
 
 
 def ventanas():

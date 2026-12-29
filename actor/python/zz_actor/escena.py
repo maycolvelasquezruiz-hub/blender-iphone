@@ -6,7 +6,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from . import nucleo, vivo
+from . import lib, nucleo, vivo
+from .fotos import FORMATOS
 
 VER_LUCES = True  # al cambiar la luz, la vista pasa a mostrarla (el iPhone simulado de las pruebas no puede)
 
@@ -87,69 +88,205 @@ def frente_de(rig):
 
 
 # ---------------------------------------------------------------- cámara
-def camara(encuadre="medio_cuerpo", lado=0.0, altura=0.0, lente=None, personaje="", desenfoque=False, ver=True):
-    """Pone la cámara. lado: grados alrededor (0 de frente, 90 a su izquierda, 180 detrás). altura: grados
-    hacia arriba (30 lo mira desde arriba, -20 desde abajo)."""
-    rig = rig_de(personaje)
+ENCUADRES = {"cara": (70, 1.0), "primer_plano": (60, 1.04), "medio_cuerpo": (50, 1.05), "cuerpo_entero": (42, 1.08), "general": (32, 1.5)}  # lente, aire
+_ultima = {"cam": "", "donde": None, "pedido": None}  # la cámara que se puso aquí, para acomodarla a otra forma de imagen
+
+
+def _a_quienes(personaje):
+    """Los personajes que tienen que salir: uno, varios nombrados juntos, o «todos»."""
+    t = str(personaje or "").strip().lower()
+    vis = [bpy.data.objects[n] for n in vivo.personajes() if not bpy.data.objects[n].hide_get()]
+    if t in ("todos", "ambos", "los dos", "las dos", "*") and vis:
+        return vis
+    varios = [o for o in vis if o.name.lower() in t]
+    return varios if len(varios) > 1 else [rig_de(personaje)]
+
+
+def _momentos(rigs, toda_la_toma):
+    """Dónde está el cuerpo de cada uno: ahora, o a lo largo de la animación que tienen puesta."""
     s = vivo.escena()
-    p = puntos(rig)
-    esc = rig.matrix_world.to_scale().z
+    acc = [r.animation_data.action.frame_range for r in rigs if r.animation_data is not None and r.animation_data.action is not None]
+    f0, f1 = (min(a[0] for a in acc), max(a[1] for a in acc)) if acc else (0, 0)
+    ahora = [puntos(r) for r in rigs]
+    if not toda_la_toma or f1 - f0 < 3:
+        return [ahora]
+    antes = (s.frame_current, s.frame_subframe)
+    n = int(max(8, min(24, (f1 - f0) / (s.render.fps / s.render.fps_base) * 2)))
+    out = []
+    for i in range(n + 1):
+        s.frame_set(int(round(f0 + (f1 - f0) * i / n)))
+        out.append([puntos(r) for r in rigs])
+    s.frame_set(antes[0], subframe=antes[1])
+    return [ahora] + out
+
+
+def _debe_caber(p, encuadre, esc):
+    """(punto, cuánto a los lados, cuánto arriba, cuánto abajo) de lo que no se puede cortar."""
     cab, cor = p["cabeza"], p["coronilla"]
-    ojos = cab.lerp(cor, .45)
-    todos = list(p.values())
-    piso, techo = min(v.z for v in todos) - .06 * esc, max(max(v.z for v in todos), cor.z) + .04 * esc
-    arriba = cor.z + .07 * esc
     if encuadre == "cara":
-        z0, z1, lente0 = ojos.z - .16 * esc, ojos.z + .16 * esc, 70
-    elif encuadre == "primer_plano":
-        z0, z1, lente0 = cab.z - .27 * esc, arriba, 60
-    elif encuadre == "medio_cuerpo":
-        z0, z1, lente0 = p["pelvis"].z - .05 * esc, max(arriba, techo if techo - arriba < .35 * esc else arriba), 50
-    elif encuadre == "general":
-        z0, z1, lente0 = piso - .25 * esc, techo + .55 * esc, 32
-    else:
-        z0, z1, lente0 = piso - .05 * esc, techo + .06 * esc, 42
-    lente = float(lente or lente0)
-    asp = s.render.resolution_x * s.render.pixel_aspect_x / max(1, s.render.resolution_y * s.render.pixel_aspect_y)
+        return [(cab.lerp(cor, .45), .15 * esc, .16 * esc, .16 * esc)]
+    if encuadre == "primer_plano":
+        return [(cab, .17 * esc, 0, .27 * esc), (cor, .14 * esc, .07 * esc, 0)]
+    corte = p["pelvis"].z - .05 * esc if encuadre == "medio_cuerpo" else -1e9
+    out = []
+    for k, v in p.items():
+        if v.z < corte or (corte > -1e9 and k[:4] in ("mano", "ante") and v.z > cor.z + .35 * esc):
+            continue  # de medio cuerpo, un brazo muy en alto puede salirse
+        r = (.2, .2, .2) if k[:4] == "mano" else (.15, .08, 0) if k == "coronilla" else (.14, .05, .14) if k[:3] == "pie" else (.12, .05, .05)
+        out.append((v, r[0] * esc, r[1] * esc, min(r[2] * esc, max(0, v.z - corte))))
+    return out
+
+
+def _calzar(pts, dd, tv, th):
+    """El centro y la distancia de la cámara (hacia dd) para que quepa todo, lo más cerca posible."""
+    der = Vector((-dd.y, dd.x, 0)).normalized()
+    arr = der.cross(-dd)
+    ref = sum((p[0] for p in pts), Vector()) / len(pts)
+    A = B = A2 = B2 = -1e9
+    for v, lado, arriba, abajo in pts:
+        x = v - ref
+        a, b, z = x.dot(der), x.dot(arr), x.dot(dd)
+        A, A2 = max(A, a + lado + z * th), max(A2, lado - a + z * th)
+        B, B2 = max(B, b + arriba + z * tv), max(B2, abajo - b + z * tv)
+    return ref + der * (A - A2) / 2 + arr * (B - B2) / 2, max((A + A2) / 2 / th, (B + B2) / 2 / tv)
+
+
+def camara(encuadre="medio_cuerpo", lado=0.0, altura=0.0, lente=None, personaje="", desenfoque=False, ver=True, formato="",
+           toda_la_toma=True, recordar=True):
+    """Pone la cámara. lado: grados alrededor (0 de frente, 90 a su izquierda, 180 detrás). altura: grados
+    hacia arriba (30 lo mira desde arriba, -20 desde abajo). Si el personaje tiene una toma puesta, cabe todo
+    lo que hace en ella."""
+    if encuadre not in ENCUADRES:
+        raise ValueError("Encuadres: " + ", ".join(ENCUADRES))
+    pedido = dict(encuadre=encuadre, lado=lado, altura=altura, lente=lente, personaje=personaje, desenfoque=desenfoque)
+    rigs = _a_quienes(personaje)
+    s, V = vivo.escena(), vivo.V
+    r = s.render
+    if formato:
+        if formato not in FORMATOS:
+            raise ValueError("Formas: " + ", ".join(FORMATOS))
+        w, h = FORMATOS[formato]
+        r.resolution_x, r.resolution_y, r.resolution_percentage = int(w * 1.5), int(h * 1.5), 100
+    lente, aire = float(lente or ENCUADRES[encuadre][0]), ENCUADRES[encuadre][1]
+    asp = r.resolution_x * r.pixel_aspect_x / max(1, r.resolution_y * r.pixel_aspect_y)
     tv = 18 / lente / (asp if asp > 1 else 1)          # tangente de medio ángulo, en vertical
     th = 18 / lente * (1 if asp > 1 else asp)
-    f = frente_de(rig)
+    # De frente a él; entre varios que no miran al mismo lado, de costado a la línea que los une.
+    f = sum((frente_de(o) for o in rigs), Vector())
+    if len(rigs) > 1 and f.length < .9 * len(rigs):
+        x = rigs[-1].matrix_world.translation - rigs[0].matrix_world.translation
+        f = Vector((-x.y, x.x, 0))
+        f = -f if f.y > 0 else f
+    f = f.normalized() if f.length > 1e-3 else Vector((0, -1, 0))
     a, h = math.radians(lado), math.radians(max(-60, min(80, altura)))
     d = Vector((f.x * math.cos(a) - f.y * math.sin(a), f.x * math.sin(a) + f.y * math.cos(a), 0))
-    lat = Vector((-d.y, d.x, 0))
-    usan = [v for v in todos if v.z >= z0 - .02] or todos
-    if encuadre in ("cara", "primer_plano"):
-        cen, ancho = ojos.copy(), .3 * esc
-    else:
-        xs = [v.dot(lat) for v in usan]
-        medio = (min(xs) + max(xs)) / 2
-        cen = sum(usan, Vector()) / len(usan)
-        cen += lat * (medio - cen.dot(lat))
-        ancho = max(xs) - min(xs) + .3 * esc
-    cen.z = (z0 + z1) / 2
-    dist = max((z1 - z0) / 2 / tv, ancho / 2 / th) * 1.04 + .12 * esc
+    dd = (d * math.cos(h) + Vector((0, 0, math.sin(h)))).normalized()
+    escala = [o.matrix_world.to_scale().z for o in rigs]
+    mom = _momentos(rigs, toda_la_toma)
+    junta = lambda ms: [x for m in ms for p, e in zip(m, escala) for x in _debe_caber(p, encuadre, e)]
+    pts = junta(mom)
+    if toda_la_toma and V.abierto and V.modo in ("vivo", "grabando"):  # se está moviendo: sitio para que se estire
+        for o, p, e in zip(rigs, mom[0], escala):
+            if o.name == V.nombre and encuadre in ("cuerpo_entero", "general", "medio_cuerpo"):
+                c, piso = p["pelvis"], min(v.z for v in p.values())
+                alto = max(b.tail_local.z for b in o.data.bones) * e
+                pts.append((Vector((c.x, c.y, piso + alto)), .5 * e, .08 * e, 0) if encuadre != "medio_cuerpo" else (c + Vector((0, 0, .3 * e)), .42 * e, 0, 0))
+    cen, dist = _calzar(pts, dd, tv, th)
+    if encuadre in ("cara", "primer_plano"):  # si camina mucho, manda lo cerca que se pidió
+        dist = min(dist, 1.9 * _calzar(junta(mom[:1]), dd, tv, th)[1])
+    dist *= aire
     cam = s.camera
     if cam is None or cam.type != "CAMERA":
         cam = bpy.data.objects.new("Cámara Actor", bpy.data.cameras.new("Cámara Actor"))
         s.collection.objects.link(cam)
         s.camera = cam
-    dd = (d * math.cos(h) + Vector((0, 0, math.sin(h)))).normalized()
+    piso = min(v.z for p in mom[0] for v in p.values())
     cam.location = cen + dd * dist
-    cam.location.z = max(cam.location.z, piso + .08 * esc)
+    cam.location.z = max(cam.location.z, piso + .05)
     cam.rotation_mode = "XYZ"
     cam.rotation_euler = (cam.location - cen).to_track_quat("Z", "Y").to_euler()
     c = cam.data
-    c.type, c.lens, c.shift_x, c.shift_y = "PERSP", lente, 0, 0
+    c.type, c.lens, c.shift_x, c.shift_y, c.sensor_fit, c.sensor_width = "PERSP", lente, 0, 0, "AUTO", 36
     c.dof.use_dof = bool(desenfoque)
     if desenfoque:
+        ojos = mom[0][0]["cabeza"].lerp(mom[0][0]["coronilla"], .45)
         c.dof.focus_object, c.dof.focus_distance = None, (cam.location - ojos).length
         c.dof.aperture_fstop = 1.8
+    if recordar:
+        _ultima.update(cam=cam.name, donde=(cam.location.copy(), cam.rotation_euler.copy(), lente), pedido=pedido)
     if ver:
         k = vivo.contexto_3d()
         if k:
             k["space_data"].region_3d.view_perspective = "CAMERA"
             vivo.redibujar()
     return {"camara": cam.name, "distancia_m": round(dist, 2), "lente_mm": lente}
+
+
+def formato_actual():
+    """La forma de imagen más parecida a la que tiene la escena."""
+    r = vivo.escena().render
+    a = r.resolution_x * r.pixel_aspect_x / max(1, r.resolution_y * r.pixel_aspect_y)
+    return min(FORMATOS, key=lambda k: abs(math.log(a * FORMATOS[k][1] / FORMATOS[k][0])))
+
+
+def para_formato(formato):
+    """Si la cámara sigue donde se puso aquí y se pide una imagen de otra forma, se acomoda a esa forma."""
+    s, U = vivo.escena(), _ultima
+    cam = s.camera
+    if formato == formato_actual() or cam is None or U["pedido"] is None or cam.name != U["cam"]:
+        return
+    l, e, lente = U["donde"]
+    if (cam.location - l).length < 1e-3 and abs(cam.data.lens - lente) < .01 and max(abs(x - y) for x, y in zip(cam.rotation_euler, e)) < 1e-3:
+        en_camara = vivo.contexto_3d()["space_data"].region_3d.view_perspective == "CAMERA"
+        camara(formato=formato, ver=en_camara, **U["pedido"])
+
+
+class Encuadrada:
+    """Mientras sale una foto o una toma. Desde la vista de actuar, donde el personaje queda a un lado para dejar
+    sitio a los botones, se mira por una cámara de paso que lo centra. Si la cámara la puso la IA, se acomoda a la
+    forma pedida. Si la persona movió la vista a su gusto, sale tal como la dejó."""
+
+    def __init__(self, formato="", toma=False):
+        self.formato, self.toma, self.antes = formato or formato_actual(), toma, None
+
+    def __enter__(self):
+        if not vivo.vista_mia() or not vivo.personajes():
+            para_formato(self.formato)
+            return self
+        s = vivo.escena()
+        v = vivo.contexto_3d()["space_data"].region_3d
+        r = s.render
+        self.antes = (s, s.camera, (r.resolution_x, r.resolution_y, r.resolution_percentage), v,
+                      (v.view_rotation.copy(), v.view_location.copy(), v.view_distance))
+        self.cam = bpy.data.objects.new("Cámara de paso", bpy.data.cameras.new("Cámara de paso"))
+        s.collection.objects.link(self.cam)
+        s.camera = self.cam
+        try:
+            camara({"cuerpo": "cuerpo_entero", "medio": "medio_cuerpo", "cara": "primer_plano"}[vivo.V.zona], formato=self.formato,
+                   personaje="todos" if self.juntos() else "", toda_la_toma=self.toma, recordar=False)
+        except Exception:
+            self.__exit__()
+            raise
+        return self
+
+    @staticmethod
+    def juntos():
+        """Hay más de un personaje a la vista y están cerca: salen todos."""
+        p = [bpy.data.objects[n].matrix_world.translation for n in vivo.personajes() if not bpy.data.objects[n].hide_get()]
+        return len(p) > 1 and max((a - b).length for a in p for b in p) < 3
+
+    def __exit__(self, *_):
+        if self.antes is None:
+            return
+        (s, cam, (x, y, p), v, (q, l, d)), self.antes = self.antes, None
+        s.camera = cam
+        s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = x, y, p
+        datos = self.cam.data
+        bpy.data.objects.remove(self.cam)
+        bpy.data.cameras.remove(datos)
+        v.view_perspective = "PERSP"
+        v.view_rotation, v.view_location, v.view_distance = q, l, d
+        vivo.redibujar()
 
 
 # ---------------------------------------------------------------- luces
@@ -199,10 +336,22 @@ def luz(ambiente="estudio", fuerza=1.0, personaje=""):
     n = next((x for x in w.node_tree.nodes if x.type == "BACKGROUND"), None)
     if n is not None:
         n.inputs[0].default_value, n.inputs[1].default_value = (*color, 1), amb * fuerza
+    d = {"ambiente": ambiente, "luces": len(lista)}
+    if not ver_luces():
+        d["nota"] = "La vista de este iPhone no muestra las luces. Dilo, y describe la luz al pedir la foto realista."
+    return d
+
+
+def ver_luces():
+    """La vista pasa a mostrar las luces. En algún iPhone eso podría cerrar Blender: por eso se deja una nota
+    mientras se prueba, y si se cerró, la próxima vez la opción aparece apagada (se puede volver a prender)."""
     k = vivo.contexto_3d()
-    if k and VER_LUCES:
+    if not k or not VER_LUCES or not lib.ajustes().get("ver_luces", True):
+        return False
+    if k["space_data"].shading.type != "RENDERED":
+        lib.probando("luces")
         k["space_data"].shading.type = "RENDERED"
-    return {"ambiente": ambiente, "luces": len(lista)}
+    return True
 
 
 # ---------------------------------------------------------------- poses y gestos
