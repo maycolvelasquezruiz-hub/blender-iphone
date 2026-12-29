@@ -41,8 +41,13 @@ UIButton *AMBoton(NSString *simbolo, NSString *nombre, void (^accion)(UIButton *
   UIButton *b = [UIButton buttonWithConfiguration:c
                                     primaryAction:[UIAction actionWithHandler:^(UIAction *a) {
                                       AMToque(NO);
-                                      if (accion) {
-                                        accion((UIButton *)a.sender);
+                                      @try { /* un tropiezo de un botón no debe cerrar Blender */
+                                        if (accion) {
+                                          accion((UIButton *)a.sender);
+                                        }
+                                      }
+                                      @catch (NSException *e) {
+                                        NSLog(@"[Modo Actor] botón: %@: %@", e.name, e.reason);
                                       }
                                     }]];
   b.accessibilityLabel = nombre.length ? nombre : simbolo;

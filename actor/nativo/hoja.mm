@@ -102,6 +102,8 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
     [ids addObject:actual];
     [nom addObject:actual];
   }
+  AMFila *lectura = fila(2, @"Cómo va la lectura", nil);
+  lectura.detalle = [AMCamara una].resumen;
   AMFila *limpiar = fila(2, @"Volver a verlo derecho", nil);
   limpiar.detalle = @"Si te lee de cabeza";
   limpiar.accion = ^(UIView *) {
@@ -141,7 +143,7 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
         [self elegir:@"Cuenta regresiva" clave:@"espera" nombres:@[ @"3 segundos", @"5 segundos", @"10 segundos" ] valores:@[ @3, @5, @10 ]],
         [self elegir:@"Grabar" clave:@"duracion" nombres:@[ @"Hasta que yo pare", @"5 segundos", @"10 segundos", @"20 segundos" ] valores:@[ @0, @5, @10, @20 ]],
         fila(0, @"Obedecer mi voz", @"oir"), fila(0, @"Avisarme hablando", @"hablar"), fila(0, @"Ver la ventanita de la cámara", @"previa"),
-        fila(0, @"Modo ligero (calienta menos)", @"ligero"), limpiar
+        fila(0, @"Modo ligero (calienta menos)", @"ligero"), limpiar, lectura
       ]
     ],
   ];
@@ -206,9 +208,9 @@ static AMFila *fila(int tipo, NSString *titulo, NSString *clave)
     c.accessoryView = v;
   }
   else if (f.tipo == 2) {
-    k.textProperties.color = UIColor.systemOrangeColor;
+    k.textProperties.color = f.accion ? UIColor.systemOrangeColor : UIColor.labelColor;
     k.secondaryText = f.detalle;
-    c.selectionStyle = UITableViewCellSelectionStyleDefault;
+    c.selectionStyle = f.accion ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
   }
   else {
     const BOOL hay = AMClave(f.ia).length > 0;

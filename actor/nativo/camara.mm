@@ -38,7 +38,8 @@ struct Vista {
   /* qué lector usar */
   int _lecturas;
   double _suma;
-  bool _finoVivo, _decidido;
+  bool _finoVivo, _decidido, _ultimoFino;
+  double _ms;
   NSArray<ARBlendShapeLocation> *_lugares;
 }
 
@@ -88,6 +89,14 @@ struct Vista {
 
 - (BOOL)prendida { return _corre; }
 - (double)porSegundo { return _ritmo; }
+- (NSString *)resumen
+{
+  if (!_corre || _ms <= 0) {
+    return @"Apagada";
+  }
+  NSString *c = _fuente == AMFuenteFaceID ? @"Face ID" : _fuente == AMFuenteAtras ? @"atrás" : _fuente == AMFuenteAdelante ? @"adelante" : @"video";
+  return [NSString stringWithFormat:@"%@ · %@ · %.0f ms · %.0f/s", c, _ultimoFino ? @"fina" : @"rápida", _ms, _ritmo];
+}
 
 - (void)alFondo
 {
@@ -451,6 +460,8 @@ static simd_float3 girar_z(simd_float3 v, int k)
     const double t0 = CACurrentMediaTime();
     [self.lector leer:imagen giro:_giro t:t salida:&l quieto:fino];
     const double ms = (CACurrentMediaTime() - t0) * 1000;
+    _ms = _ms > 0 && ms < 400 ? _ms * 0.9 + ms * 0.1 : ms;
+    _ultimoFino = fino;
     [self medir:ms fino:fino];
     [self revisarDerecho:l];
     std::lock_guard<std::mutex> s(_llave);

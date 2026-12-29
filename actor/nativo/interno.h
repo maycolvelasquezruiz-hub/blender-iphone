@@ -49,6 +49,7 @@ typedef NS_ENUM(NSInteger, AMFuente) { AMFuenteFaceID = 0, AMFuenteAdelante = 1,
 @property(nonatomic, readonly) AMFuente fuente;
 @property(nonatomic, readonly) AMLector *lector;
 @property(nonatomic, readonly) double porSegundo; /* lecturas por segundo */
+@property(nonatomic, readonly) NSString *resumen; /* cómo va la lectura, para los ajustes */
 @property(atomic) BOOL fino; /* leer con el lector más exacto (al capturar una pose) */
 @property(atomic) BOOL descanso; /* el personaje está quieto: dos lecturas por segundo bastan */
 - (BOOL)ultima:(ActorLectura *)l desde:(uint32_t)cuadro;

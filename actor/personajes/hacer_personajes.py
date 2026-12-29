@@ -299,7 +299,7 @@ blanco = {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
 crear("Damian", dict(gender=1.0, age=.5, muscle=.42, weight=.32, proportions=.6, height=.36, race=blanco), 1.65,
       "young_caucasian_male2", "male_casualsuit06", tela_damian, "shoes04", "short02", "eyebrow001")
 crear("Sondra", dict(gender=0.0, age=.592, muscle=.45, weight=.56, proportions=.72, height=.55, cupsize=.62, firmness=.55, race=blanco), 1.70,
-      "middleage_caucasian_female", "female_elegantsuit01", tela_sondra, "shoes03", "long01", "eyebrow005")
+      "middleage_caucasian_female", "female_elegantsuit01", tela_sondra, "shoes03", "long01", "eyebrow010")
 for bl in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.texts, bpy.data.node_groups):
     for x in [x for x in bl if x.users == 0]:
         bl.remove(x)

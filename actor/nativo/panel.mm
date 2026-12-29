@@ -493,7 +493,7 @@
     if (l.hay_cara && (pies || hombros)) {
       [v addObject:@"cara"];
     }
-    t = [@"Veo: " stringByAppendingString:[v componentsJoinedByString:@", "]];
+    t = [NSString stringWithFormat:@"Veo: %@ · %.0f/s", [v componentsJoinedByString:@", "], [AMCamara una].porSegundo];
     if (!pies && hombros) {
       c = UIColor.systemYellowColor;
     }
