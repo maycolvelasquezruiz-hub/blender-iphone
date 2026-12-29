@@ -39,8 +39,13 @@ def panel():
 
 
 def tocar(sel):
+    """Toca un botón. Blender no puede quedarse esperando: si se traba, la prueba falla."""
     anotar("toco", sel)
+    t = time.time()
     msg(panel(), sel, res=None)
+    t = time.time() - t
+    if t > .5:
+        anotar("%s%s tardó %.1f s" % ("MAL: " if t > 6 else "", sel, t))
 
 
 # ---------------------------------------------------------------- internet de mentira

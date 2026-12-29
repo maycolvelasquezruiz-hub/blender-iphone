@@ -1,21 +1,25 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Modo Actor: avisos con voz y órdenes habladas («pose», «graba», «corte», «sigue», «calibra»), para cuando
- * estás lejos del iPhone. La voz se reconoce dentro del iPhone cuando el sistema lo permite. */
+ * estás lejos del iPhone. La voz se reconoce dentro del iPhone cuando el sistema lo permite.
+ * Preparar la voz o el micrófono puede tardar (a veces mucho): se hace en una cola aparte, nunca en el hilo que
+ * dibuja a Blender. Lo demás (el estado y los avisos) vive en el hilo principal. */
 #import "interno.h"
 #import <Speech/Speech.h>
 
 @interface AMVoz () <AVSpeechSynthesizerDelegate>
+@property(atomic, strong) SFSpeechAudioBufferRecognitionRequest *pedido; /* el micrófono lo llena desde su hilo */
 @end
 
 @implementation AMVoz {
-  AVSpeechSynthesizer *_habla;
+  dispatch_queue_t _cola;
+  AVSpeechSynthesizer *_habla; /* solo desde la cola */
   AVAudioEngine *_motor;
   SFSpeechRecognizer *_rec;
-  SFSpeechAudioBufferRecognitionRequest *_pedido;
   SFSpeechRecognitionTask *_tarea;
   NSUInteger _hechas; /* cuántas palabras ya se atendieron */
   double _callarHasta;
-  int _turno;
+  int _turno, _intento;
+  BOOL _quiereOir; /* desde que se pide el micrófono, aunque todavía se esté abriendo */
   void (^_dictado)(NSString *texto, BOOL fin);
   NSTimer *_silencio;
 }
@@ -30,6 +34,15 @@
   return v;
 }
 
+- (instancetype)init
+{
+  if ((self = [super init])) {
+    _cola = dispatch_queue_create("modoactor.voz", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+  }
+  return self;
+}
+
+/* Desde la cola. */
 - (void)sesion:(BOOL)microfono
 {
   AVAudioSession *s = AVAudioSession.sharedInstance;
@@ -51,24 +64,41 @@
   if (!AMSi(@"hablar") || !texto.length) {
     return;
   }
-  if (!_habla) {
-    _habla = [AVSpeechSynthesizer new];
-    _habla.delegate = self;
-  }
-  if (!_escuchando) {
-    [self sesion:NO];
-  }
-  [_habla stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
-  AVSpeechUtterance *u = [AVSpeechUtterance speechUtteranceWithString:texto];
-  u.voice = [AVSpeechSynthesisVoice voiceWithLanguage:@"es-MX"] ?: [AVSpeechSynthesisVoice voiceWithLanguage:@"es-ES"];
-  u.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05f;
   _callarHasta = CACurrentMediaTime() + 0.9 + texto.length * 0.085; /* que no se obedezca a sí misma */
-  [_habla speakUtterance:u];
+  const double pedida = CACurrentMediaTime();
+  const BOOL oyendo = _quiereOir;
+  dispatch_async(_cola, ^{
+    if (CACurrentMediaTime() - pedida > 2.5) {
+      return; /* la voz tardó en estar lista: ya no viene al caso */
+    }
+    @try {
+      if (!self->_habla) {
+        self->_habla = [AVSpeechSynthesizer new];
+        self->_habla.delegate = self;
+      }
+      if (!oyendo) {
+        [self sesion:NO];
+      }
+      AVSpeechUtterance *u = [AVSpeechUtterance speechUtteranceWithString:texto];
+      u.voice = [AVSpeechSynthesisVoice voiceWithLanguage:@"es-MX"] ?: [AVSpeechSynthesisVoice voiceWithLanguage:@"es-ES"];
+      u.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05f;
+      if (CACurrentMediaTime() - pedida > 2.5) {
+        return;
+      }
+      [self->_habla stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
+      [self->_habla speakUtterance:u];
+    }
+    @catch (NSException *e) {
+      NSLog(@"[Modo Actor] voz: %@", e.reason);
+    }
+  });
 }
 
 - (void)speechSynthesizer:(AVSpeechSynthesizer *)s didFinishSpeechUtterance:(AVSpeechUtterance *)u
 {
-  _callarHasta = CACurrentMediaTime() + 0.5;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    self->_callarHasta = CACurrentMediaTime() + 0.5;
+  });
 }
 
 #pragma mark - escuchar
@@ -167,67 +197,90 @@
   }
 }
 
-/* El micrófono puede quejarse con una excepción (por ejemplo, si cambian los audífonos): que no cierre Blender. */
 - (void)abrir
 {
-  @try {
-    [self abrirMicrofono];
-  }
-  @catch (NSException *e) {
-    NSLog(@"[Modo Actor] micrófono: %@", e.reason);
-    @try {
-      [self parar];
+  [self parar];
+  _quiereOir = YES;
+  const int intento = _intento;
+  dispatch_async(_cola, ^{
+    NSString *error = nil;
+    AVAudioEngine *m = nil;
+    @try { /* el micrófono puede quejarse con una excepción (si cambian los audífonos, por ejemplo): que no cierre Blender */
+      if (![self reconocedor].isAvailable) {
+        error = @"El reconocimiento de voz en español no está disponible ahora.";
+      }
+      else {
+        [self->_habla stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
+        [self sesion:YES];
+        m = [AVAudioEngine new];
+        AVAudioInputNode *in = m.inputNode;
+        AVAudioFormat *f = [in outputFormatForBus:0];
+        if (f.sampleRate <= 0 || f.channelCount == 0) {
+          error = @"El micrófono está ocupado por otra app.";
+        }
+        else {
+          __weak AMVoz *yo = self;
+          [in installTapOnBus:0
+                   bufferSize:2048
+                       format:f
+                        block:^(AVAudioPCMBuffer *b, AVAudioTime *) {
+                          [yo.pedido appendAudioPCMBuffer:b];
+                        }];
+          NSError *e = nil;
+          if (![m startAndReturnError:&e]) {
+            NSLog(@"[Modo Actor] micrófono: %@", e);
+            error = @"No pude prender el micrófono.";
+          }
+        }
+      }
     }
-    @catch (NSException *) {
-      _motor = nil;
+    @catch (NSException *e) {
+      NSLog(@"[Modo Actor] micrófono: %@", e.reason);
+      error = @"El micrófono está ocupado por otra app.";
     }
-    AMAvisar(@"No te puedo escuchar", @"El micrófono está ocupado por otra app.");
-  }
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (intento != self->_intento || error) {
+        [self cerrar:m];
+      }
+      if (intento != self->_intento) {
+        return; /* se pidió otra cosa mientras se abría */
+      }
+      if (error) {
+        self->_quiereOir = NO;
+        AMAvisar(@"No te puedo escuchar", error);
+        if (self->_dictado) {
+          [self terminarDictado];
+        }
+        return;
+      }
+      self->_motor = m;
+      self->_escuchando = YES;
+      [self nuevoPedido];
+    });
+  });
 }
 
-- (void)abrirMicrofono
+- (void)cerrar:(AVAudioEngine *)m
 {
-  SFSpeechRecognizer *r = [self reconocedor];
-  if (!r.isAvailable) {
-    AMAvisar(@"No te puedo escuchar", @"El reconocimiento de voz en español no está disponible ahora.");
+  if (!m) {
     return;
   }
-  [_habla stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
-  [self parar];
-  [self sesion:YES];
-  _motor = [AVAudioEngine new];
-  AVAudioInputNode *in = _motor.inputNode;
-  AVAudioFormat *f = [in outputFormatForBus:0];
-  if (f.sampleRate <= 0 || f.channelCount == 0) {
-    _motor = nil;
-    AMAvisar(@"No te puedo escuchar", @"El micrófono está ocupado por otra app.");
-    return;
-  }
-  [self nuevoPedido];
-  __weak AMVoz *yo = self;
-  [in installTapOnBus:0
-           bufferSize:2048
-               format:f
-                block:^(AVAudioPCMBuffer *b, AVAudioTime *) {
-                  AMVoz *y = yo;
-                  if (y) {
-                    [y->_pedido appendAudioPCMBuffer:b];
-                  }
-                }];
-  NSError *e = nil;
-  if (![_motor startAndReturnError:&e]) {
-    NSLog(@"[Modo Actor] micrófono: %@", e);
-    [self parar];
-    return;
-  }
-  _escuchando = YES;
+  dispatch_async(_cola, ^{
+    @try {
+      [m.inputNode removeTapOnBus:0];
+      [m stop];
+    }
+    @catch (NSException *e) {
+      NSLog(@"[Modo Actor] micrófono: %@", e.reason);
+    }
+  });
 }
 
 - (void)nuevoPedido
 {
   const int turno = ++_turno;
   [_tarea cancel];
-  [_pedido endAudio];
+  [self.pedido endAudio];
   _hechas = 0;
   SFSpeechAudioBufferRecognitionRequest *p = [SFSpeechAudioBufferRecognitionRequest new];
   p.shouldReportPartialResults = YES;
@@ -237,7 +290,7 @@
   if (!_dictado) {
     p.contextualStrings = @[ @"pose", @"graba", @"corte", @"sigue", @"calibra", @"acción" ];
   }
-  _pedido = p;
+  self.pedido = p;
   __weak AMVoz *yo = self;
   _tarea = [_rec recognitionTaskWithRequest:p
                               resultHandler:^(SFSpeechRecognitionResult *res, NSError *error) {
@@ -297,14 +350,12 @@
 - (void)parar
 {
   _turno++;
-  _escuchando = NO;
-  if (_motor) {
-    [_motor.inputNode removeTapOnBus:0];
-    [_motor stop];
-    _motor = nil;
-  }
-  [_pedido endAudio];
-  _pedido = nil;
+  _intento++;
+  _escuchando = _quiereOir = NO;
+  [self cerrar:_motor];
+  _motor = nil;
+  [self.pedido endAudio];
+  self.pedido = nil;
   [_tarea cancel];
   _tarea = nil;
 }
