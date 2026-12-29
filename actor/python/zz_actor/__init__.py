@@ -22,6 +22,10 @@ def register():
     def vuelta():
         return vivo.vuelta(agente.A)
     _vuelta = vuelta
+    h = bpy.app.handlers
+    for lista, f in ((h.save_pre, vivo.antes_de_guardar), (h.save_post, vivo.despues_de_guardar), (h.save_post_fail, vivo.despues_de_guardar),
+                     (h.load_post, vivo.otro_archivo), (h.undo_post, vivo.tras_deshacer), (h.redo_post, vivo.tras_deshacer)):
+        lista.append(f)
     lib.iniciar()
     bpy.app.timers.register(vuelta, first_interval=1.0, persistent=True)
     bpy.app.timers.register(lib.todo_bien, first_interval=5.0, persistent=True)

@@ -256,11 +256,12 @@ class Encuadrada:
         s = vivo.escena()
         v = vivo.contexto_3d()["space_data"].region_3d
         r = s.render
-        self.antes = (s, s.camera, (r.resolution_x, r.resolution_y, r.resolution_percentage), v,
+        cam = bpy.data.objects.new("Cámara de paso", bpy.data.cameras.new("Cámara de paso"))
+        # Solo nombres: entre cuadro y cuadro de una toma los objetos pueden cambiar por dentro.
+        self.antes = (cam.name, s.camera.name if s.camera else "", (r.resolution_x, r.resolution_y, r.resolution_percentage),
                       (v.view_rotation.copy(), v.view_location.copy(), v.view_distance))
-        self.cam = bpy.data.objects.new("Cámara de paso", bpy.data.cameras.new("Cámara de paso"))
-        s.collection.objects.link(self.cam)
-        s.camera = self.cam
+        s.collection.objects.link(cam)
+        s.camera = cam
         try:
             camara({"cuerpo": "cuerpo_entero", "medio": "medio_cuerpo", "cara": "primer_plano"}[vivo.V.zona], formato=self.formato,
                    personaje="todos" if self.juntos() else "", toda_la_toma=self.toma, recordar=False)
@@ -278,14 +279,19 @@ class Encuadrada:
     def __exit__(self, *_):
         if self.antes is None:
             return
-        (s, cam, (x, y, p), v, (q, l, d)), self.antes = self.antes, None
-        s.camera = cam
+        (paso, cam, (x, y, p), (q, l, d)), self.antes = self.antes, None
+        s, o = vivo.escena(), bpy.data.objects
+        s.camera = o.get(cam) if cam else None
         s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = x, y, p
-        datos = self.cam.data
-        bpy.data.objects.remove(self.cam)
-        bpy.data.cameras.remove(datos)
-        v.view_perspective = "PERSP"
-        v.view_rotation, v.view_location, v.view_distance = q, l, d
+        if o.get(paso) is not None:
+            datos = o[paso].data
+            o.remove(o[paso])
+            bpy.data.cameras.remove(datos)
+        c = vivo.contexto_3d()
+        if c:
+            v = c["space_data"].region_3d
+            v.view_perspective = "PERSP"
+            v.view_rotation, v.view_location, v.view_distance = q, l, d
         vivo.redibujar()
 
 

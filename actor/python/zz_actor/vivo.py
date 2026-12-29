@@ -41,6 +41,8 @@ class Vivo:
         self.zona = "cuerpo"          # qué parte del personaje se ve al actuar
         self.vista = None             # cómo dejó la vista encuadrar(), para saber si la persona la movió
         self.chat = False             # el chat de la IA está abierto
+        self.adornos = None           # lo que se escondió de la vista mientras se actúa, para devolverlo
+        self.por_volver = False
 
 
 V = Vivo()
@@ -248,6 +250,52 @@ def encuadrar(rig=None, zona=None):
     r3d.view_distance = dist
     V.vista = (r3d.view_rotation.copy(), r3d.view_location.copy(), r3d.view_distance)
     redibujar()
+
+
+ADORNOS = ("show_bones", "show_outline_selected", "show_object_origins", "show_cursor", "show_relationship_lines")
+
+
+def vista_limpia(si=True):
+    """Mientras actúas no se ven los huesos ni el borde naranja de lo elegido; al salir vuelve todo como estaba."""
+    c = contexto_3d()
+    if si == (V.adornos is not None) or not c:
+        return
+    o = c["space_data"].overlay  # se busca cada vez: la vista guardada podría ya no existir
+    if si:
+        V.adornos = {k: getattr(o, k) for k in ADORNOS if hasattr(o, k)}
+    antes, V.adornos = V.adornos, V.adornos if si else None
+    for k, v in antes.items():
+        setattr(o, k, False if si else v)
+
+
+@bpy.app.handlers.persistent
+def antes_de_guardar(*_):
+    """El archivo se guarda con la vista normal, no con la limpia."""
+    V.por_volver = V.adornos is not None
+    vista_limpia(False)
+
+
+@bpy.app.handlers.persistent
+def despues_de_guardar(*_):
+    if V.por_volver and V.abierto:
+        vista_limpia()
+    V.por_volver = False
+
+
+@bpy.app.handlers.persistent
+def tras_deshacer(*_):
+    """Deshacer puede cambiar por dentro todos los objetos: se vuelven a buscar en la próxima vuelta."""
+    V.esq = V.actor.esq = V.q = None
+
+
+@bpy.app.handlers.persistent
+def otro_archivo(*_):
+    """Se abrió otro proyecto: nada de lo de antes sirve."""
+    V.esq = V.q = V.meta = V.vista = V.adornos = V.pendiente = None
+    V.suya, V.toma = {}, []
+    if V.abierto:
+        V.modo = "vivo"
+        abrir()
 
 
 def vista_mia():
@@ -459,6 +507,7 @@ def abrir():
     if V.nombre and asegurar():
         reproducir(False)
         soltar_animacion()
+    vista_limpia()
     mandar_estado()
 
 
@@ -470,6 +519,8 @@ def cerrar():
         deshacer_hasta_aqui("Modo Actor")
     V.abierto = False
     V.meta = None
+    vista_limpia(False)
+    redibujar()
     mandar_estado()
 
 
