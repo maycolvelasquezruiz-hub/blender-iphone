@@ -1,0 +1,74 @@
+# Modo Actor para el Blender del iPhone: arma el módulo de la cámara y lo mete en la app ya publicada
+# («ultima»), sin compilar Blender otra vez.
+name: Modo Actor
+on:
+  push:
+    branches: [modo-actor]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: modo-actor-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  explorar:
+    name: Mirar la librería de cuerpo
+    if: contains(github.event.head_commit.message, '[libreria]')
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Bajar y listar
+        run: |
+          ls -d /Applications/Xcode_2[67]*.app; X=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version; pod --version || true
+          mkdir -p sal && python3 - <<'PY'
+          import hashlib, urllib.request, json
+          for p in ('MediaPipeTasksVision', 'MediaPipeTasksCommon'):
+              h = hashlib.md5(p.encode()).hexdigest(); a, b, c = h[0], h[1], h[2]
+              t = urllib.request.urlopen(f'https://cdn.cocoapods.org/all_pods_versions_{a}_{b}_{c}.txt').read().decode()
+              l = [x for x in t.splitlines() if x.startswith(p + '/')][0]; print(l); v = l.split('/')[-1]
+              j = json.load(urllib.request.urlopen(f'https://cdn.cocoapods.org/Specs/{a}/{b}/{c}/{p}/{v}/{p}.podspec.json'))
+              json.dump(j, open(f'sal/{p}.json', 'w'), indent=1); print(json.dumps(j, indent=1)[:4000])
+              u = j['source'].get('http'); print(u)
+              urllib.request.urlretrieve(u, f'{p}.tgz')
+          PY
+          for p in MediaPipeTasksVision MediaPipeTasksCommon; do mkdir -p $p; tar xf $p.tgz -C $p; shasum -a 256 $p.tgz; du -sh $p; find $p | head -400 > sal/$p.lista.txt; find $p -type f -size +1M -exec ls -l {} \;; done
+          mkdir -p sal/cab; find MediaPipeTasksVision MediaPipeTasksCommon \( -name '*.h' -o -name '*.swiftinterface' -o -name '*.modulemap' -o -name '*.plist' \) | while read -r f; do mkdir -p "sal/cab/$(dirname "$f")"; cp "$f" "sal/cab/$f"; done
+      - uses: actions/upload-artifact@v7
+        with: { name: libreria, path: sal, retention-days: 2 }
+  simulador:
+    name: Abrir Blender en un iPhone simulado
+    if: contains(github.event.head_commit.message, '[simulador]')
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Preparar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sw_vers -productVersion; uname -m; sysctl -n hw.ncpu hw.memsize
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version
+          gh release download ultima --pattern Blender-iPhone.ipa --dir /tmp
+          mkdir -p x sal && cd x && unzip -q /tmp/Blender-iPhone.ipa && cd .. && python3 actor/herramientas/a_simulador.py x/Payload/Blender.app
+      - name: iPhone simulado
+        run: |
+          U=$(python3 - <<'PY'
+          import json, subprocess, sys
+          r = [x for x in json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '-j']))['runtimes'] if x['isAvailable'] and x['platform'] == 'iOS']
+          r.sort(key=lambda x: [int(n) for n in x['version'].split('.')], reverse=True)
+          for aparato in ('iPhone 13 Pro Max', 'iPhone 14 Plus', 'iPhone 12 Pro Max', 'iPhone 17 Pro Max', 'iPhone 17'):
+              for x in r:
+                  p = subprocess.run(['xcrun', 'simctl', 'create', 'prueba', aparato, x['identifier']], capture_output=True, text=True)
+                  if p.returncode == 0:
+                      print(aparato, x['version'], file=sys.stderr); print(p.stdout.strip()); sys.exit()
+          PY
+          ); echo "U=$U" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$U" -b | tail -3; xcrun simctl ui "$U" appearance dark
+          xcrun simctl install "$U" x/Payload/Blender.app
+      - name: Abrir
+        run: |
+          (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola.txt 2>&1 &) ; for i in 1 2 3 4 5 6 7 8; do sleep 12; xcrun simctl io "$U" screenshot "sal/pantalla_$i.png" >/dev/null 2>&1 || true; done
+          head -c 6000 sal/consola.txt; ls ~/Library/Logs/DiagnosticReports | tail -5; cp ~/Library/Logs/DiagnosticReports/Blender* sal/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: simulador, path: sal, retention-days: 2 }
