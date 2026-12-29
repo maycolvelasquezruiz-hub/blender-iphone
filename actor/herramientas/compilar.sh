@@ -19,7 +19,7 @@ mal=0; for p in "${pids[@]}"; do wait "$p" || mal=1; done; [ $mal = 0 ]
 sed -n 's/^ACTOR_API.*[ *]\(actor_[a-z_]*\)(.*/_\1/p' "$AQUI/nativo/actor.h" > "$SAL/obj/visibles.txt"; cat "$SAL/obj/visibles.txt"
 xcrun --sdk "$SDK" clang++ -target "$T" -isysroot "$(xcrun --sdk "$SDK" --show-sdk-path)" -dynamiclib -install_name @rpath/ModoActor.framework/ModoActor -o "$F/ModoActor" "$SAL"/obj/*.o \
   -F "$V" -F "$K" -framework MediaPipeTasksVision -framework MediaPipeTasksCommon -force_load "$LIB/MediaPipeTasksCommon/frameworks/graph_libraries/libMediaPipeTasksCommon_${G}_graph.a" -ObjC \
-  -Wl,-exported_symbols_list,"$SAL/obj/visibles.txt" -Wl,-dead_strip -Wl,-no_warn_duplicate_libraries -lc++ \
+  -Wl,-exported_symbols_list,"$SAL/obj/visibles.txt" -Wl,-dead_strip -Wl,-no_warn_duplicate_libraries -lc++ -weak_framework OpenGLES \
   $(for x in UIKit Foundation ARKit AVFoundation AVKit AudioToolbox Accelerate CoreMedia CoreFoundation CoreGraphics CoreImage CoreMotion CoreVideo ImageIO Metal Photos QuartzCore Security Speech; do echo -framework $x; done)
 xcrun strip -x "$F/ModoActor"
 cat > "$F/Info.plist" <<PLIST

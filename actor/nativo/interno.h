@@ -84,8 +84,8 @@ FOUNDATION_EXTERN void AMMostrarHoja(void); /* ajustes del Modo Actor */
 
 /* --- estilo.mm: el mismo cristal de los botones de la app --- */
 FOUNDATION_EXTERN UIView *AMCristal(CGFloat radio, UIView *_Nonnull *_Nonnull contenido);
-FOUNDATION_EXTERN UIButton *AMBoton(NSString *simbolo, NSString *nombre, void (^accion)(UIButton *b));
-FOUNDATION_EXTERN UILabel *AMTexto(CGFloat tam, UIFontWeight peso, UIColor *color);
+FOUNDATION_EXTERN UIButton *AMBoton(NSString *simbolo, NSString *nombre, void (^_Nullable accion)(UIButton *b));
+FOUNDATION_EXTERN UILabel *AMTexto(CGFloat tam, UIFontWeight peso, UIColor *_Nullable color);
 FOUNDATION_EXTERN void AMToque(BOOL fuerte);
 
 NS_ASSUME_NONNULL_END
