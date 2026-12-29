@@ -33,6 +33,22 @@ jobs:
           mkdir -p sal/cab; find MediaPipeTasksVision MediaPipeTasksCommon \( -name '*.h' -o -name '*.swiftinterface' -o -name '*.modulemap' -o -name '*.plist' \) | while read -r f; do mkdir -p "sal/cab/$(dirname "$f")"; cp "$f" "sal/cab/$f"; done
       - uses: actions/upload-artifact@v7
         with: { name: libreria, path: sal, retention-days: 2 }
+  modulo:
+    name: Armar el módulo de la cámara
+    if: contains(github.event.head_commit.message, '[modulo]')
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compilar
+        run: |
+          X=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version | head -1
+          mkdir -p sal/iphone sal/simulador
+          actor/herramientas/compilar.sh iphoneos sal/iphone && actor/herramientas/compilar.sh iphonesimulator sal/simulador
+          python3 actor/herramientas/armar_modelos.py sal/iphone/ModoActor.framework && cp sal/iphone/ModoActor.framework/*.task sal/simulador/ModoActor.framework/
+          for x in iphone simulador; do (cd sal/$x && zip -qry ../ModoActor-$x.zip ModoActor.framework); done; ls -la sal/*.zip
+      - uses: actions/upload-artifact@v7
+        with: { name: modulo, path: 'sal/*.zip', retention-days: 5 }
   simulador:
     name: Abrir Blender en un iPhone simulado
     if: contains(github.event.head_commit.message, '[simulador]')

@@ -48,6 +48,7 @@ typedef NS_ENUM(NSInteger, AMFuente) { AMFuenteFaceID = 0, AMFuenteAdelante = 1,
 @property(nonatomic, readonly) AMFuente fuente;
 @property(nonatomic, readonly) AMLector *lector;
 @property(nonatomic, readonly) double porSegundo; /* lecturas por segundo */
+@property(atomic) BOOL fino; /* leer con el lector más exacto (al capturar una pose) */
 - (BOOL)ultima:(ActorLectura *)l desde:(uint32_t)cuadro;
 @end
 
@@ -55,9 +56,12 @@ typedef NS_ENUM(NSInteger, AMFuente) { AMFuenteFaceID = 0, AMFuenteAdelante = 1,
 @interface AMVoz : NSObject
 + (instancetype)una;
 - (void)decir:(NSString *)texto;
-- (void)escuchar:(BOOL)si;
+- (void)escuchar:(BOOL)si; /* órdenes: «pose», «graba», «corte»… */
+/** Escribe lo que dices hasta que te callas. Al final llama con texto nil y fin = YES. */
+- (void)dictar:(void (^)(NSString *_Nullable texto, BOOL fin))alTexto;
+- (void)terminarDictado;
 @property(nonatomic, readonly) BOOL escuchando;
-@property(nonatomic, copy, nullable) void (^alOir)(NSString *orden); /* "pose", "graba", "para", "sigue", "calibra" */
+@property(nonatomic, copy, nullable) void (^alOir)(NSString *orden); /* pose, graba, para, sigue, calibra */
 @end
 
 /* --- panel.mm, chat.mm, hoja.mm --- */

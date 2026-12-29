@@ -18,12 +18,14 @@ static NSDictionary *predeterminados(void)
     @"espera" : @5,         /* cuenta regresiva en segundos */
     @"duracion" : @0,       /* grabar tantos segundos (0 = hasta parar) */
     @"hablar" : @YES,       /* avisos con voz */
+    @"oir" : @NO,           /* obedecer órdenes habladas */
     @"previa" : @YES,       /* la ventanita de la cámara */
     @"ligero" : @NO,        /* menos lecturas por segundo, menos calor */
     @"modelo" : @"",        /* el de Venice */
     @"programar" : @YES,    /* la IA puede programar en Blender */
     @"tamano" : @"2K",      /* de las fotos */
-    @"boton_y" : @0.42,
+    @"boton_y" : @0.62,
+    @"boton_izq" : @YES,
   };
 }
 
