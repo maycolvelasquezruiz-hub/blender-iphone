@@ -85,11 +85,14 @@ jobs:
           D="$(xcrun simctl get_app_container "$U" com.y5n465vuqg.blender data)/Documents"; mkdir -p "$D"
           export SIMCTL_CHILD_USER=mobile SIMCTL_CHILD_MODO_ACTOR_VIDEO="$PWD/actor/pruebas/actuado.mp4"
           (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola.txt 2>&1 &)
+          # A dónde se conecta la app mientras se usa (los servicios de la prueba están en 127.0.0.1).
+          (while [ ! -e "$D/fin" ]; do for p in $(pgrep -f 'Blender.app/Blender'); do lsof -nP -a -p "$p" -i 2>/dev/null | grep -- '->' | sed 's/.*->//;s/ .*//' ; done; sleep 0.3; done > sal/conexiones.txt &)
           for i in $(seq 1 1100); do
             for f in "$D"/foto_*; do [ -e "$f" ] || continue; n=$(basename "$f"); xcrun simctl io "$U" screenshot --type=jpeg "sal/${n#foto_}.jpg" >/dev/null 2>&1; rm -f "$f"; done
             [ "$i" -lt 80 ] || pgrep -f 'Blender.app/Blender' >/dev/null || { echo "Blender se cerró"; break; }
             [ -e "$D/fin" ] && break; sleep 0.5
           done
+          echo "se conectó a: $(sed 's/:[0-9]*$//' sal/conexiones.txt | sort | uniq -c | tr '\n' ';')"
           cat "$D/prueba.txt" || true; cp "$D/prueba.txt" sal/ 2>/dev/null; cp -R "$D/Modo Actor" sal/ 2>/dev/null || true
           grep -v PRUEBA sal/consola.txt | tail -60; cp ~/Library/Logs/DiagnosticReports/Blender* sal/ 2>/dev/null || true
           grep -q "FIN" "$D/prueba.txt" && ! grep -q "MAL" "$D/prueba.txt"

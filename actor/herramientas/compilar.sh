@@ -22,6 +22,15 @@ xcrun --sdk "$SDK" clang++ -target "$T" -isysroot "$(xcrun --sdk "$SDK" --show-s
   -Wl,-exported_symbols_list,"$SAL/obj/visibles.txt" -Wl,-dead_strip -Wl,-no_warn_duplicate_libraries -lc++ -weak_framework OpenGLES \
   $(for x in UIKit Foundation ARKit AVFoundation AVKit AudioToolbox Accelerate CoreMedia CoreFoundation CoreGraphics CoreImage CoreMotion CoreVideo ImageIO Metal Photos PhotosUI QuartzCore Security Speech; do echo -framework $x; done)
 xcrun strip -x "$F/ModoActor"
+# 4. MediaPipe le manda a Google estadísticas de uso (no imágenes). Aquí no sale nada: esa dirección pasa a ser el propio teléfono.
+python3 - "$F/ModoActor" <<'FIN'
+import sys
+p, antes, ahora = sys.argv[1], b"https://play.googleapis.com/log", b"https://localhost/nada-se-envia"
+d = open(p, "rb").read()
+assert len(antes) == len(ahora) and d.count(antes) == 1, d.count(antes)
+open(p, "wb").write(d.replace(antes, ahora))
+FIN
+codesign -f -s - "$F/ModoActor"; ! grep -q "play.googleapis.com" "$F/ModoActor"
 cat > "$F/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

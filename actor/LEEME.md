@@ -11,7 +11,8 @@ Blender del iPhone sin compilarlo de nuevo.
 - `herramientas/`: compilar el módulo, juntar los modelos, armar la app y abrirla en un iPhone simulado.
 - `pruebas/`: la prueba automática, con un video hecho en Blender y servicios de mentira.
 
-Privacidad: lo que ve la cámara se lee en el teléfono y se descarta. La IA y los servicios de fotos y videos
+Privacidad: lo que ve la cámara se lee en el teléfono y se descarta. Las estadísticas de uso que MediaPipe le manda
+a Google quedan anuladas al compilar (`herramientas/compilar.sh`, paso 4). La IA y los servicios de fotos y videos
 reciben solo la imagen de Blender, cuando la persona lo pide; las claves viven en el llavero del iPhone.
 
 Licencias: este código, GPL-2.0-or-later como Blender. MediaPipe y sus modelos, Apache 2.0 (Google).
