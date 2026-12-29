@@ -64,6 +64,8 @@ jobs:
           xcrun simctl install "$U" x/Payload/Blender.app
       - name: Abrir
         run: |
+          # glog pregunta el nombre del usuario al abrir y en el simulador no hay: se lo decimos.
+          export SIMCTL_CHILD_USER=mobile
           (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola.txt 2>&1 &) ; for i in 1 2 3 4 5 6 7 8; do sleep 12; xcrun simctl io "$U" screenshot "sal/pantalla_$i.png" >/dev/null 2>&1 || true; done
           head -c 6000 sal/consola.txt; ls ~/Library/Logs/DiagnosticReports | tail -5; cp ~/Library/Logs/DiagnosticReports/Blender* sal/ 2>/dev/null || true
       - uses: actions/upload-artifact@v7
