@@ -116,15 +116,27 @@ void AMGuardarClave(NSString *nombre, NSString *valor)
 }
 
 /* --- pantalla --- */
+/* La app dibuja a Blender en una ventana y sus propios botones en otra, encima, que deja pasar los toques.
+ * El Modo Actor va en esa segunda: así queda sobre Blender y el teclado funciona como en el resto de la app. */
 UIWindow *AMVentana(void)
 {
   UIWindow *mejor = nil;
+  int puntos = 0;
   for (UIScene *e in UIApplication.sharedApplication.connectedScenes) {
-    if (![e isKindOfClass:UIWindowScene.class]) {
+    if (![e isKindOfClass:UIWindowScene.class] || e.activationState == UISceneActivationStateUnattached) {
       continue;
     }
     for (UIWindow *w in ((UIWindowScene *)e).windows) {
-      if (w.windowLevel == UIWindowLevelNormal && !w.hidden && (w.isKeyWindow || !mejor)) {
+      NSString *c = NSStringFromClass(w.class);
+      if (w.hidden || !w.rootViewController || [c hasPrefix:@"UI"] || [c hasPrefix:@"_UI"]) {
+        if (![c isEqualToString:@"UIWindow"] || w.hidden || !w.rootViewController) {
+          continue;
+        }
+      }
+      int p = 1 + ([c isEqualToString:@"SHOverlayWindow"] ? 40 : [c isEqualToString:@"GHOSTNativeOverlayWindow"] ? 20 : [c hasPrefix:@"GHOST"] ? 10 : 0);
+      p += (e.activationState == UISceneActivationStateForegroundActive ? 100 : 0) + (w.isKeyWindow ? 2 : 0);
+      if (p > puntos) {
+        puntos = p;
         mejor = w;
       }
     }

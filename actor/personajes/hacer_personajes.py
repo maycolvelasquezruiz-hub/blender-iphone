@@ -57,7 +57,7 @@ def difuminar(m, r):
     return m
 
 
-def tela_damian():
+def tela_damian(ob):
     """Camiseta negra lisa y jean gastado, sin letras ni logos."""
     d = DATOS + "clothes/male_casualsuit06/male_casualsuit06_"
     a, ao = pixeles(d + "diffuse.png", 1024), pixeles(d + "ao.png", 1024)
@@ -71,18 +71,47 @@ def tela_damian():
     return guardar("Damian_ropa", a)
 
 
-def tela_sondra():
+def pieza_mayor(ob, lado):
+    """Máscara (en la textura) de la pieza de tela más grande: en el traje de Sondra, la falda."""
+    m = ob.data
+    padre = list(range(len(m.vertices)))
+
+    def raiz(i):
+        while padre[i] != i:
+            padre[i] = padre[padre[i]]
+            i = padre[i]
+        return i
+    for e in m.edges:
+        padre[raiz(e.vertices[0])] = raiz(e.vertices[1])
+    uv = np.empty(len(m.loops) * 2, np.float32)
+    m.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2) * lado
+    m.calc_loop_triangles()
+    tri = {}
+    for t in m.loop_triangles:
+        tri.setdefault(raiz(t.vertices[0]), []).append(uv[list(t.loops)])
+    area = lambda ts: sum(abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) for a, b, c in ts)
+    out = np.zeros((lado, lado), np.float32)
+    for a, b, c in max(tri.values(), key=area):
+        x0, y0 = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1, 0)
+        x1, y1 = np.minimum(np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 2, lado)
+        gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+        d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(d) < 1e-6:
+            continue
+        u = ((gx - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (gy - a[1])) / d
+        v = ((b[0] - a[0]) * (gy - a[1]) - (gx - a[0]) * (b[1] - a[1])) / d
+        out[y0:y1, x0:x1] = np.maximum(out[y0:y1, x0:x1], (u >= -.08) & (v >= -.08) & (u + v <= 1.08))
+    return (difuminar(out, 3) > .02).astype(np.float32)  # un borde de más, para que no asome otro color
+
+
+def tela_sondra(ob):
     """Blusa crema lisa y falda negra, sin rayas ni logos."""
-    d = DATOS + "clothes/female_elegantsuit01/female_elegantsuit01_"
-    a, ao = pixeles(d + "diffuse.png", 1024), pixeles(d + "ao.png", 1024)
-    fila = np.arange(1024)[:, None]
-    falda = (np.abs(a[..., :3] - np.array([.27, .30, .27])).max(-1) < .09) & (fila > 1024 * .47)
-    falda = difuminar(falda.astype(np.float32), 5)
-    col = np.arange(1024)[None, :]
-    falda = np.where((fila > 1024 * .47) & (col < 1024 * .77), np.maximum(falda, (falda > .3)), 0)[..., None]
+    ao = pixeles(DATOS + "clothes/female_elegantsuit01/female_elegantsuit01_ao.png", 1024)
+    falda = pieza_mayor(ob, 1024)[..., None]
     sombra = .60 + .40 * ao[..., :1]
+    a = np.ones((1024, 1024, 4), np.float32)
     a[..., :3] = (np.array([.035, .035, .042]) * falda + np.array([.80, .74, .65]) * (1 - falda)) * sombra
-    a[..., 3] = 1
     return guardar("Sondra_ropa", a)
 
 
@@ -178,7 +207,7 @@ def crear(nombre, macros, alto, piel, ropa, tela, zapatos, pelo, cejas, ojos="br
         if not alfa:
             a[..., 3] = 1
         mats[partes[clave]] = material(f"{nombre}_{clave}", guardar(f"{nombre}_{clave}", a, alfa), rugo=rugo, alfa=alfa)
-    mats[partes["ropa"]] = material(nombre + "_ropa", tela, rugo=.85)
+    mats[partes["ropa"]] = material(nombre + "_ropa", tela(partes["ropa"]), rugo=.85)
     for o, mt in mats.items():
         o.data.materials.clear()
         o.data.materials.append(mt)
@@ -237,9 +266,9 @@ def crear(nombre, macros, alto, piel, ropa, tela, zapatos, pelo, cejas, ojos="br
 
 blanco = {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
 crear("Damian", dict(gender=1.0, age=.5, muscle=.42, weight=.32, proportions=.6, height=.36, race=blanco), 1.65,
-      "young_caucasian_male2", "male_casualsuit06", tela_damian(), "shoes04", "short02", "eyebrow001")
+      "young_caucasian_male2", "male_casualsuit06", tela_damian, "shoes04", "short02", "eyebrow001")
 crear("Sondra", dict(gender=0.0, age=.592, muscle=.45, weight=.56, proportions=.72, height=.55, cupsize=.62, firmness=.55, race=blanco), 1.70,
-      "middleage_caucasian_female", "female_elegantsuit01", tela_sondra(), "shoes02", "long01", "eyebrow005")
+      "middleage_caucasian_female", "female_elegantsuit01", tela_sondra, "shoes03", "long01", "eyebrow005", "brownlight")
 for bl in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.texts, bpy.data.node_groups):
     for x in [x for x in bl if x.users == 0]:
         bl.remove(x)

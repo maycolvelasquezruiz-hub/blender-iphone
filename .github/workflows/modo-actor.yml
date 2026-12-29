@@ -83,7 +83,8 @@ jobs:
           export SIMCTL_CHILD_USER=mobile SIMCTL_CHILD_MODO_ACTOR_VIDEO="$PWD/actor/pruebas/actuado.mp4"
           (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola.txt 2>&1 &)
           for i in $(seq 1 1100); do
-            for f in "$D"/foto_*; do [ -e "$f" ] || continue; n=$(basename "$f"); rm -f "$f"; xcrun simctl io "$U" screenshot --type=jpeg "sal/${n#foto_}.jpg" >/dev/null 2>&1; done
+            for f in "$D"/foto_*; do [ -e "$f" ] || continue; n=$(basename "$f"); xcrun simctl io "$U" screenshot --type=jpeg "sal/${n#foto_}.jpg" >/dev/null 2>&1; rm -f "$f"; done
+            [ "$i" -lt 80 ] || pgrep -f 'Blender.app/Blender' >/dev/null || { echo "Blender se cerró"; break; }
             [ -e "$D/fin" ] && break; sleep 0.5
           done
           cat "$D/prueba.txt" || true; cp "$D/prueba.txt" sal/ 2>/dev/null; cp -R "$D/Modo Actor" sal/ 2>/dev/null || true

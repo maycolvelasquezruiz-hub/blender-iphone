@@ -255,7 +255,7 @@
 
 - (void)armarBarra
 {
-  if (_barra) {
+  if (_barra || !_capa) {
     return;
   }
   UIView *c;
@@ -374,6 +374,10 @@
     return;
   }
   [self cuidar];
+  if (!_capa.window) {
+    NSLog(@"[Modo Actor] todavía no hay ventana");
+    return;
+  }
   [self armarBarra];
   _abierto = YES;
   _flotante.hidden = YES;
@@ -651,10 +655,11 @@
 }
 
 - (void)mostrarAjustes { AMMostrarHoja(); }
+- (UIViewController *)raiz { return _capa.window.rootViewController; }
 
 - (void)alternarChat
 {
-  if (!_chat) {
+  if (!_chat && _barra) {
     _chat = [[AMChat alloc] initWithFrame:CGRectZero];
     _chat.translatesAutoresizingMaskIntoConstraints = NO;
     [_capa addSubview:_chat];
@@ -832,7 +837,18 @@
   });
 }
 
+/* Un tropiezo en la pantalla nunca debe cerrar Blender con el trabajo sin guardar. */
 - (void)recibir:(NSDictionary *)a
+{
+  @try {
+    [self atenderAviso:a];
+  }
+  @catch (NSException *e) {
+    NSLog(@"[Modo Actor] %@: %@", e.name, e.reason);
+  }
+}
+
+- (void)atenderAviso:(NSDictionary *)a
 {
   NSString *que = a[@"que"];
   if ([que isEqual:@"estado"]) {

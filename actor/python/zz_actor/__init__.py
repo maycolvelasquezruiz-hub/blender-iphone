@@ -24,6 +24,7 @@ def register():
     _vuelta = vuelta
     lib.iniciar()
     bpy.app.timers.register(vuelta, first_interval=1.0, persistent=True)
+    bpy.app.timers.register(lib.todo_bien, first_interval=5.0, persistent=True)
 
 
 def unregister():

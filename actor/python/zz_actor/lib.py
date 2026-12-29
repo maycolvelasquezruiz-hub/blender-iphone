@@ -48,6 +48,19 @@ def abrir():
     if not p:
         error = "no está ModoActor.framework"
         return False
+    # Seguro: si la app se cerró dos veces seguidas justo al abrir el módulo, esta vez Blender abre sin él.
+    marca = os.path.join(CARPETA, "abriendo")
+    try:
+        os.makedirs(CARPETA, exist_ok=True)
+        n = os.path.getsize(marca) if os.path.exists(marca) else 0
+        if n >= 2:
+            os.remove(marca)
+            error = "falló al abrir las dos veces anteriores"
+            return False
+        with open(marca, "a") as f:
+            f.write("x")
+    except OSError:
+        pass
     try:
         x = C.CDLL(p)
         x.actor_version.restype = C.c_int
@@ -65,6 +78,7 @@ def abrir():
         print("Modo Actor: no se pudo abrir el módulo:", e)
         return False
     _l = x
+    _marca["ruta"] = marca
     try:  # mantiene a Blender despierto mientras actúas (si no, baja a 20 cuadros por segundo)
         _despierta["f"] = C.CDLL(None).GHOST_iosPerfWake
         _despierta["f"].restype = None
@@ -74,6 +88,17 @@ def abrir():
 
 
 _despierta = {"f": None}
+_marca = {"ruta": ""}
+
+
+def todo_bien():
+    """La app ya lleva unos segundos abierta con el módulo: se quita la marca del seguro."""
+    if _marca["ruta"]:
+        try:
+            os.remove(_marca["ruta"])
+        except OSError:
+            pass
+        _marca["ruta"] = ""
 
 
 def despertar():

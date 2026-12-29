@@ -147,20 +147,24 @@ def prueba():
         return False
 
     def foto(n):
-        """Avisa a la máquina que tome la pantalla."""
-        open(os.path.join(DOC, "foto_" + n), "w").close()
-        anotar("pantalla", n)
-        return 2.5
+        """Avisa a la máquina que tome la pantalla y espera a que lo haga."""
+        p = os.path.join(DOC, "foto_" + n)
+        open(p, "w").close()
+        t = time.time()
+        while os.path.exists(p) and time.time() - t < 60:
+            yield .2
+        anotar("pantalla", n, "(%.1f s)" % (time.time() - t))
     yield 6
-    yield foto("01_boton")
+    ventanas()
+    yield from foto("01_boton")
     tocar("abrir")
     yield 4
     # el aviso de bienvenida
-    yield foto("02_bienvenida")
+    yield from foto("02_bienvenida")
     cerrar_aviso()
     yield 2
     yield from esperar("lecturas de la cámara", lambda: V.cuadro > 5, 40)
-    yield foto("03_elegir")
+    yield from foto("03_elegir")
     lib_orden = [{"que": "traer", "cual": "Sondra"}]
     ordenes = lib.ordenes
     lib.ordenes = lambda: ordenes() + [lib_orden.pop(0) for _ in range(len(lib_orden))]
@@ -169,33 +173,33 @@ def prueba():
     c0, t0 = V.cuadro, time.time()
     yield 6
     anotar("lecturas por segundo: %.1f" % ((V.cuadro - c0) / (time.time() - t0)), "| estado", V.actor.estado, "| fuente", V.historia[-1].ancho if V.historia else None)
-    yield foto("04_copiando")
+    yield from foto("04_copiando")
     tocar("calibrar")
     yield from esperar("calibrado", lambda: any("ya te tengo" in str(d.get("texto")) for d in dichos), 20)
     anotar("inclinación", {k: round(math.degrees(v), 1) for k, v in V.actor.inclina.items()})
     yield 1.5
-    yield foto("05_calibrado")
+    yield from foto("05_calibrado")
     tocar("pose")
     yield 3
-    yield foto("06_cuenta")
+    yield from foto("06_cuenta")
     yield from esperar("pose guardada", lambda: len(vivo.guardadas("pose")) == 1, 15)
     yield 1
-    yield foto("07_pose")
+    yield from foto("07_pose")
     tocar("grabar")
     yield from esperar("grabando", lambda: V.modo == "grabando", 15)
     yield 5
-    yield foto("08_grabando")
+    yield from foto("08_grabando")
     tocar("grabar")
     yield from esperar("toma guardada", lambda: len(vivo.guardadas("toma")) == 1, 20)
     if vivo.guardadas("toma"):
         a = vivo.guardadas("toma")[0]
         anotar("toma", a.name, tuple(a.frame_range), "curvas", len(list(vivo.curvas(a))), "reproduciendo", vivo.reproduciendo())
     yield 1.5
-    yield foto("09_toma")
+    yield from foto("09_toma")
     # ............ la IA
     tocar("alternarChat")
     yield 1.5
-    yield foto("10_chat")
+    yield from foto("10_chat")
     GUION[:] = [responde("", usar("camara", encuadre="cuerpo_entero", lado=20, altura=4), usar("luz", ambiente="atardecer")), responde("", usar("mirar")),
                 responde("", usar("gesto", emocion="feliz"), usar("programar", codigo="import bpy\nbpy.ops.mesh.primitive_plane_add(size=12)\nprint(len(bpy.data.objects))", para_que="Pongo un piso"),
                          usar("programar", codigo="import os\nos.remove('x')", para_que="algo prohibido")),
@@ -207,17 +211,17 @@ def prueba():
         if m["role"] == "tool":
             anotar("herramienta", m["name"], m["content"][:200])
     yield 2
-    yield foto("11_ia_escena")
+    yield from foto("11_ia_escena")
     GUION[:] = [responde("", usar("foto_realista", descripcion="Sala de una casa en Lima al atardecer", formato="16:9")), responde("Aquí está tu foto.")]
     decir(que="chat", tipo="yo", texto="Hazme una foto realista en una sala")
     agente.A.recibir("Hazme una foto realista en una sala")
     yield from esperar("pide permiso", lambda: bool(agente.A.permisos), 40)
     yield 1
-    yield foto("12_permiso")
+    yield from foto("12_permiso")
     agente.A.atender({"que": "confirmar", "id": next(iter(agente.A.permisos), ""), "si": True})
     yield from esperar("foto lista", lambda: not agente.A.hilo.is_alive(), 60)
     yield 1.5
-    yield foto("13_foto")
+    yield from foto("13_foto")
     GUION[:] = [responde("", usar("video_realista", descripcion="Sala de una casa", segundos=3)), responde("Tu video está listo.")]
     decir(que="chat", tipo="yo", texto="Ahora un video")
     agente.A.recibir("Ahora un video")
@@ -228,7 +232,7 @@ def prueba():
         yield .5
     anotar("video:", "terminó" if not agente.A.hilo.is_alive() else "MAL: sigue", "%.0f s" % (time.time() - t))
     yield 1.5
-    yield foto("14_video")
+    yield from foto("14_video")
     p = [x for x in PEDIDOS if "motion-control" in x[1]]
     anotar("pedido a Kling", json.dumps(p[-1][2], ensure_ascii=False)[:400] if p else "MAL: ninguno")
     g = [x for x in PEDIDOS if ":generateContent" in x[1]]
@@ -241,7 +245,7 @@ def prueba():
     # ............ ajustes
     tocar("mostrarAjustes")
     yield 2
-    yield foto("15_ajustes")
+    yield from foto("15_ajustes")
     cerrar_aviso()
     yield 1.5
     # ............ segundo personaje
@@ -249,21 +253,34 @@ def prueba():
     yield 3
     lib_orden.append({"que": "seguir"})
     yield 4
-    yield foto("16_dos")
+    yield from foto("16_dos")
     anotar("personajes", vivo.personajes(), "actúa", V.nombre, V.modo)
     tocar("cerrar")
     yield 2
-    yield foto("17_cerrado")
+    yield from foto("17_cerrado")
     anotar("fallas", V.fallas, "| modo abierto", V.abierto)
     anotar("FIN")
     open(os.path.join(DOC, "fin"), "w").close()
 
 
+def ventanas():
+    """Las ventanas de la app, para saber sobre cuál quedaron los botones."""
+    def texto(o):
+        return C.string_at(msg(o, "UTF8String")).decode() if o else None
+    app = msg(_o.objc_getClass(b"UIApplication"), "sharedApplication")
+    es = msg(msg(app, "connectedScenes"), "allObjects")
+    for i in range(msg(es, "count", res=C.c_ulong)):
+        e = msg(es, "objectAtIndex:", i, tipos=(C.c_ulong,))
+        ws = msg(e, "windows")
+        for j in range(msg(ws, "count", res=C.c_ulong)):
+            w = msg(ws, "objectAtIndex:", j, tipos=(C.c_ulong,))
+            anotar("ventana", texto(msg(msg(w, "class"), "description")), "nivel", msg(w, "windowLevel", res=C.c_double), "escondida", msg(w, "isHidden", res=C.c_bool),
+                   "llave", msg(w, "isKeyWindow", res=C.c_bool), "raíz", bool(msg(w, "rootViewController")), "vistas", msg(msg(w, "subviews"), "count", res=C.c_ulong))
+
+
 def cerrar_aviso():
     """Cierra el aviso o la hoja que esté arriba."""
-    app = msg(_o.objc_getClass(b"UIApplication"), "sharedApplication")
-    w = msg(app, "keyWindow")
-    vc = msg(w, "rootViewController") if w else None
+    vc = msg(panel(), "raiz")
     p = msg(vc, "presentedViewController") if vc else None
     anotar("aviso arriba:", bool(p))
     if p:
