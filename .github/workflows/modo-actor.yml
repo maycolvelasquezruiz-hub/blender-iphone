@@ -21,17 +21,14 @@ jobs:
       - name: Bajar y listar
         run: |
           ls -d /Applications/Xcode_2[67]*.app; X=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version; pod --version || true
-          mkdir -p sal && python3 - <<'PY'
-          import hashlib, urllib.request, json
-          for p in ('MediaPipeTasksVision', 'MediaPipeTasksCommon'):
-              h = hashlib.md5(p.encode()).hexdigest(); a, b, c = h[0], h[1], h[2]
-              t = urllib.request.urlopen(f'https://cdn.cocoapods.org/all_pods_versions_{a}_{b}_{c}.txt').read().decode()
-              l = [x for x in t.splitlines() if x.startswith(p + '/')][0]; print(l); v = l.split('/')[-1]
-              j = json.load(urllib.request.urlopen(f'https://cdn.cocoapods.org/Specs/{a}/{b}/{c}/{p}/{v}/{p}.podspec.json'))
-              json.dump(j, open(f'sal/{p}.json', 'w'), indent=1); print(json.dumps(j, indent=1)[:4000])
-              u = j['source'].get('http'); print(u)
-              urllib.request.urlretrieve(u, f'{p}.tgz')
-          PY
+          mkdir -p sal
+          for p in MediaPipeTasksVision MediaPipeTasksCommon; do
+            H=$(md5 -qs $p); A=${H:0:1}; B=${H:1:1}; C=${H:2:1}
+            V=$(curl -fsSL -A 'CocoaPods/1.17.0 cocoapods-downloader/2.1' "https://cdn.cocoapods.org/all_pods_versions_${A}_${B}_${C}.txt" | grep "^$p/" | tr '/' '\n' | tail -1); echo "$p $V"
+            curl -fsSL -A 'CocoaPods/1.17.0 cocoapods-downloader/2.1' -o sal/$p.json "https://cdn.cocoapods.org/Specs/$A/$B/$C/$p/$V/$p.podspec.json" || (pod spec cat $p > sal/$p.json)
+            cat sal/$p.json; U=$(python3 -c "import json;print(json.load(open('sal/$p.json'))['source']['http'])"); echo "$U"; curl -fsSL -o $p.tgz "$U"
+          done
+          git ls-remote --tags https://github.com/google-ai-edge/mediapipe | tail -5; git ls-remote https://github.com/google-ai-edge/mediapipe-swift HEAD || true
           for p in MediaPipeTasksVision MediaPipeTasksCommon; do mkdir -p $p; tar xf $p.tgz -C $p; shasum -a 256 $p.tgz; du -sh $p; find $p | head -400 > sal/$p.lista.txt; find $p -type f -size +1M -exec ls -l {} \;; done
           mkdir -p sal/cab; find MediaPipeTasksVision MediaPipeTasksCommon \( -name '*.h' -o -name '*.swiftinterface' -o -name '*.modulemap' -o -name '*.plist' \) | while read -r f; do mkdir -p "sal/cab/$(dirname "$f")"; cp "$f" "sal/cab/$f"; done
       - uses: actions/upload-artifact@v7
