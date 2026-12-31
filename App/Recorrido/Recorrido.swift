@@ -490,6 +490,20 @@ enum Recorrido {
                 di("video \(i): \(listo ? "guardó" : "NO GUARDÓ") en \(String(format: "%.1f", Date().timeIntervalSince(g) - 1)) s, \(x.map { "\($0.pixelWidth)×\($0.pixelHeight) \(String(format: "%.2f", $0.duration)) s" } ?? "")")
                 await cerrarTodo()
             }
+        case "alfa":
+            // ¿Con qué se guarda una foto sin canal transparente, y sin perder el brillo HDR?
+            let r = CGRect(x: 0, y: 0, width: 640, height: 480), ctx = Cocina.unica.contexto
+            let base = CIImage(color: CIColor(red: 0.8, green: 0.3, blue: 0.2)).cropped(to: r), vivo = CIImage(color: CIColor(red: 3, green: 1.2, blue: 0.8, colorSpace: Cocina.espacio)!).cropped(to: r)
+            for (n, i, f) in [("RGBA8", base, CIFormat.RGBA8), ("RGBA8 opaca", base.settingAlphaOne(in: r), .RGBA8), ("RGBX8", base, CIFormat.RGBX8), ("RGBX8 opaca", base.settingAlphaOne(in: r), .RGBX8)] {
+                for hdr in [false, true] {
+                    var o: [CIImageRepresentationOption: Any] = [:]
+                    if hdr { o[.hdrImage] = n.hasSuffix("opaca") ? vivo.settingAlphaOne(in: r) : vivo }
+                    guard let d = ctx.heifRepresentation(of: i, format: f, colorSpace: Cocina.p3, options: o), let s = CGImageSourceCreateWithData(d as CFData, nil) else { di("alfa \(n) hdr \(hdr): nada"); continue }
+                    let p = CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any] ?? [:]
+                    let g = CGImageSourceCopyAuxiliaryDataInfoAtIndex(s, 0, kCGImageAuxiliaryDataTypeISOGainMap) != nil || CGImageSourceCopyAuxiliaryDataInfoAtIndex(s, 0, kCGImageAuxiliaryDataTypeHDRGainMap) != nil
+                    di("alfa \(n) hdr \(hdr): \(d.count) bytes, tiene alfa \(p[kCGImagePropertyHasAlpha] ?? "-"), mapa de brillo \(g), CGImage \(CGImageSourceCreateImageAtIndex(s, 0, nil)?.alphaInfo.rawValue ?? 99)")
+                }
+            }
         case "reemplazar":
             var ya = Set<String>()
             for a in primeras(80) {
