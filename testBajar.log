@@ -1,0 +1,197 @@
+Command line invocation:
+    /Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer/usr/bin/xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -destination "platform=iOS Simulator,id=E67AA4C1-ECEE-44AB-8B93-6DD8DCF410F5" -derivedDataPath build/ver -parallel-testing-enabled NO -resultBundlePath /tmp/r.xcresult "-only-testing:PruebasGaleria/Pruebas/testBajar" ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building
+
+Build settings from command line:
+    ARCHS = arm64
+    CODE_SIGN_IDENTITY = -
+
+Writing result bundle at path:
+	/tmp/r.xcresult
+
+2026-12-31 11:57:15.482448+0000 PruebasGaleria-Runner[45223:620946] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-31 11:57:28.173.
+Test Suite 'PruebasGaleria.xctest' started at 2026-12-31 11:57:28.176.
+Test Suite 'Pruebas' started at 2026-12-31 11:57:28.177.
+Test Case '-[PruebasGaleria.Pruebas testBajar]' started.
+    t =     0.02s Start Test at 2026-12-31 11:57:28.195
+2026-12-31 11:57:32.397 xcodebuild[45163:620499] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 11:57:32.397 xcodebuild[45163:620499] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.34s Set Up
+    t =     0.34s Open com.jairo.galeria
+    t =     0.34s     Launch com.jairo.galeria
+objc[45223]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.l13sN8/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x105c78310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.l13sN8/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x105cac398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =    12.74s         Setting up automation session
+    t =    18.72s         Wait for com.jairo.galeria to idle
+    t =    22.56s Waiting 12.0s for "cuadricula" CollectionView to exist
+    t =    23.60s     Checking `Expect predicate `existsNoRetry == 1` for object "cuadricula" CollectionView`
+    t =    23.60s         Checking existence of `"cuadricula" CollectionView`
+    t =    24.15s Waiting 30.0s for "cuadricula" CollectionView to exist
+    t =    25.22s     Checking `Expect predicate `existsNoRetry == 1` for object "cuadricula" CollectionView`
+    t =    25.22s         Checking existence of `"cuadricula" CollectionView`
+PRUEBA: BIEN: abre en las fotos
+    t =    27.95s Added attachment named 'b01 abre en fotos'
+    t =    27.96s Get number of matches for: Elements matching predicate 'label BEGINSWITH "Foto,"'
+    t =    28.29s Get number of matches for: Elements matching predicate 'label BEGINSWITH "Video,"'
+    t =    28.52s Waiting 6.0s for "Bajar" Button to exist
+    t =    29.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Bajar" Button`
+    t =    29.52s         Checking existence of `"Bajar" Button`
+    t =    29.72s Find the "Bajar" Button
+    t =    29.89s Tap "Bajar" Button
+    t =    29.89s     Wait for com.jairo.galeria to idle
+    t =    29.89s     Find the "Bajar" Button
+    t =    30.02s     Check for interrupting elements affecting "Bajar" Button
+    t =    30.23s     Synthesize event
+    t =    30.59s     Wait for com.jairo.galeria to idle
+    t =    32.17s Waiting 6.0s for "campo" Any to exist
+    t =    33.19s     Checking `Expect predicate `existsNoRetry == 1` for object "campo" Any`
+    t =    33.19s         Checking existence of `"campo" Any`
+    t =    33.58s Find the "campo" Any
+    t =    34.01s Tap "campo" TextField
+    t =    34.01s     Wait for com.jairo.galeria to idle
+    t =    34.02s     Find the "campo" TextField
+    t =    34.33s     Check for interrupting elements affecting "campo" TextField
+    t =    34.57s     Synthesize event
+    t =    34.87s     Wait for com.jairo.galeria to idle
+    t =    37.23s Type 'https://www.instag...' into "campo" TextField
+    t =    37.23s     Wait for com.jairo.galeria to idle
+    t =    37.25s     Find the "campo" TextField
+    t =    38.19s     Check for interrupting elements affecting "campo" TextField
+    t =    38.43s     Synthesize event
+    t =    39.35s     Wait for com.jairo.galeria to idle
+    t =    40.49s Waiting 60.0s for "bajar" Button to exist
+    t =    41.59s     Checking `Expect predicate `existsNoRetry == 1` for object "bajar" Button`
+    t =    41.59s         Checking existence of `"bajar" Button`
+PRUEBA: BIEN: muestra lo que se va a bajar
+    t =    44.28s Added attachment named 'b02 vista previa'
+    t =    44.28s Checking existence of `"bajar" Button`
+    t =    44.42s Tap "bajar" Button
+    t =    44.42s     Wait for com.jairo.galeria to idle
+    t =    44.42s     Find the "bajar" Button
+    t =    44.51s     Check for interrupting elements affecting "bajar" Button
+    t =    44.60s     Synthesize event
+    t =    44.94s     Wait for com.jairo.galeria to idle
+    t =    45.62s Waiting 90.0s for "listo" Any to exist
+    t =    46.66s     Checking `Expect predicate `existsNoRetry == 1` for object "listo" Any`
+    t =    46.66s         Checking existence of `"listo" Any`
+PRUEBA: BIEN: termina de bajar
+    t =    48.41s Added attachment named 'b03 guardado'
+    t =    48.41s Waiting 6.0s for "cerrar" Button to exist
+    t =    49.43s     Checking `Expect predicate `existsNoRetry == 1` for object "cerrar" Button`
+    t =    49.43s         Checking existence of `"cerrar" Button`
+    t =    49.53s Find the "cerrar" Button
+    t =    49.62s Tap "cerrar" Button
+    t =    49.62s     Wait for com.jairo.galeria to idle
+    t =    49.62s     Find the "cerrar" Button
+    t =    49.70s     Check for interrupting elements affecting "cerrar" Button
+    t =    49.79s     Synthesize event
+    t =    50.12s     Wait for com.jairo.galeria to idle
+    t =    51.72s Waiting 6.0s for "navegador" Button to exist
+    t =    52.73s     Checking `Expect predicate `existsNoRetry == 1` for object "navegador" Button`
+    t =    52.73s         Checking existence of `"navegador" Button`
+    t =    52.82s Find the "navegador" Button
+    t =    52.94s Tap "navegador" Button
+    t =    52.94s     Wait for com.jairo.galeria to idle
+    t =    52.95s     Find the "navegador" Button
+    t =    53.05s     Check for interrupting elements affecting "navegador" Button
+    t =    53.14s     Synthesize event
+    t =    53.48s     Wait for com.jairo.galeria to idle
+    t =    56.68s Added attachment named 'b04 navegador'
+    t =    56.69s Waiting 6.0s for "cerrar-navegador" Button to exist
+    t =    57.74s     Checking `Expect predicate `existsNoRetry == 1` for object "cerrar-navegador" Button`
+    t =    57.74s         Checking existence of `"cerrar-navegador" Button`
+    t =    57.84s Find the "cerrar-navegador" Button
+    t =    58.00s Tap "cerrar-navegador" Button
+    t =    58.00s     Wait for com.jairo.galeria to idle
+    t =    58.01s     Find the "cerrar-navegador" Button
+    t =    58.08s     Check for interrupting elements affecting "cerrar-navegador" Button
+    t =    58.16s     Synthesize event
+    t =    58.49s     Wait for com.jairo.galeria to idle
+    t =    60.10s Waiting 6.0s for "Fotos" Button to exist
+    t =    61.13s     Checking `Expect predicate `existsNoRetry == 1` for object "Fotos" Button`
+    t =    61.13s         Checking existence of `"Fotos" Button`
+    t =    61.21s Find the "Fotos" Button
+    t =    61.41s Tap "Fotos" Button
+    t =    61.41s     Wait for com.jairo.galeria to idle
+    t =    61.43s     Find the "Fotos" Button
+    t =    61.54s     Check for interrupting elements affecting "Fotos" Button
+    t =    61.62s     Synthesize event
+    t =    61.95s     Wait for com.jairo.galeria to idle
+    t =    66.08s Added attachment named 'b05 en fotos'
+    t =    66.08s Get number of matches for: Elements matching predicate 'label BEGINSWITH "Foto,"'
+    t =    66.34s Get number of matches for: Elements matching predicate 'label BEGINSWITH "Video,"'
+PRUEBA: BIEN: la foto nueva está en la galería
+    t =    66.60s Waiting 6.0s for "Música" Button to exist
+    t =    67.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Música" Button`
+    t =    67.63s         Checking existence of `"Música" Button`
+    t =    67.81s Find the "Música" Button
+    t =    67.96s Tap "Música" Button
+    t =    67.96s     Wait for com.jairo.galeria to idle
+    t =    67.98s     Find the "Música" Button
+    t =    68.11s     Check for interrupting elements affecting "Música" Button
+    t =    68.36s     Synthesize event
+    t =    68.68s     Wait for com.jairo.galeria to idle
+    t =    70.89s Waiting 6.0s for "cancion" Any to exist
+    t =    71.93s     Checking `Expect predicate `existsNoRetry == 1` for object "cancion" Any`
+    t =    71.93s         Checking existence of `"cancion" Any`
+    t =    72.96s Find the "cancion" Any
+    t =    74.12s Tap "cancion" Button
+    t =    74.12s     Wait for com.jairo.galeria to idle
+    t =    74.12s     Find the "cancion" Button
+    t =    75.40s     Check for interrupting elements affecting "cancion" Button
+    t =    75.73s     Synthesize event
+    t =    76.07s     Wait for com.jairo.galeria to idle
+    t =    79.64s Added attachment named 'b06 musica'
+    t =    79.65s Waiting 6.0s for "mini" Any to exist
+    t =    80.66s     Checking `Expect predicate `existsNoRetry == 1` for object "mini" Any`
+    t =    80.66s         Checking existence of `"mini" Any`
+    t =    80.93s Find the "mini" Any
+    t =    81.23s Tap "mini" Image
+    t =    81.23s     Wait for com.jairo.galeria to idle
+    t =    81.25s     Find the "mini" Image
+    t =    81.52s     Check for interrupting elements affecting "mini" Image
+    t =    81.77s     Synthesize event
+    t =    82.12s     Wait for com.jairo.galeria to idle
+    t =    85.40s Added attachment named 'b07 sonando'
+    t =    85.41s Swipe down Target Application 'com.jairo.galeria'
+    t =    85.41s     Wait for com.jairo.galeria to idle
+    t =    85.41s     Find the Target Application 'com.jairo.galeria'
+    t =    85.73s     Check for interrupting elements affecting "Galería" Application
+    t =    85.98s     Synthesize event
+    t =    86.45s     Wait for com.jairo.galeria to idle
+    t =    89.02s Terminate com.jairo.galeria:46162
+    t =    90.03s Open com.jairo.galeria
+    t =    90.03s     Launch com.jairo.galeria
+2026-12-31 11:58:58.209 xcodebuild[45163:620499] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 11:58:58.209 xcodebuild[45163:620499] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    90.48s         Setting up automation session
+    t =    96.79s         Wait for com.jairo.galeria to idle
+    t =    98.79s Waiting 12.0s for "cuadricula" CollectionView to exist
+    t =    99.81s     Checking `Expect predicate `existsNoRetry == 1` for object "cuadricula" CollectionView`
+    t =    99.81s         Checking existence of `"cuadricula" CollectionView`
+    t =   100.35s Waiting 30.0s for "cuadricula" CollectionView to exist
+    t =   101.40s     Checking `Expect predicate `existsNoRetry == 1` for object "cuadricula" CollectionView`
+    t =   101.40s         Checking existence of `"cuadricula" CollectionView`
+PRUEBA: BIEN: abre en las fotos
+    t =   103.65s Checking existence of `"elegir" Button`
+    t =   103.80s Find the "cuadricula" CollectionView
+PRUEBA: BIEN: al volver a abrir empieza en las fotos
+    t =   104.36s Added attachment named 'b08 abre otra vez en fotos'
+    t =   104.37s Tear Down
+Test Case '-[PruebasGaleria.Pruebas testBajar]' passed (104.769 seconds).
+Test Suite 'Pruebas' passed at 2026-12-31 11:59:12.964.
+	 Executed 1 test, with 0 failures (0 unexpected) in 104.769 (104.786) seconds
+Test Suite 'PruebasGaleria.xctest' passed at 2026-12-31 11:59:12.966.
+	 Executed 1 test, with 0 failures (0 unexpected) in 104.769 (104.790) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 11:59:12.967.
+	 Executed 1 test, with 0 failures (0 unexpected) in 104.769 (104.795) seconds
+2026-12-31 11:59:13.739 xcodebuild[45163:620499] [MT] IDETestOperationsObserverDebug: 127.699 elapsed -- Testing started completed.
+2026-12-31 11:59:13.739 xcodebuild[45163:620499] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 11:59:13.739 xcodebuild[45163:620499] [MT] IDETestOperationsObserverDebug: 127.699 sec, +127.699 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/r.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

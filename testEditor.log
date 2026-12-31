@@ -1,0 +1,607 @@
+Command line invocation:
+    /Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer/usr/bin/xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -destination "platform=iOS Simulator,id=E67AA4C1-ECEE-44AB-8B93-6DD8DCF410F5" -derivedDataPath build/ver -parallel-testing-enabled NO -resultBundlePath /tmp/r.xcresult "-only-testing:PruebasGaleria/Pruebas/testEditor" ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building
+
+Build settings from command line:
+    ARCHS = arm64
+    CODE_SIGN_IDENTITY = -
+
+Writing result bundle at path:
+	/tmp/r.xcresult
+
+2026-12-31 11:59:28.940360+0000 PruebasGaleria-Runner[50686:634999] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-31 11:59:36.157.
+Test Suite 'PruebasGaleria.xctest' started at 2026-12-31 11:59:36.157.
+Test Suite 'Pruebas' started at 2026-12-31 11:59:36.158.
+Test Case '-[PruebasGaleria.Pruebas testEditor]' started.
+    t =     0.05s Start Test at 2026-12-31 11:59:36.204
+    t =     0.12s Set Up
+    t =     0.13s Open com.jairo.galeria
+    t =     0.13s     Launch com.jairo.galeria
+2026-12-31 11:59:36.904 xcodebuild[50269:633918] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-31 11:59:36.904 xcodebuild[50269:633918] [MT] IDELaunchParametersSnapshot: no debugger version
+objc[50686]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.l13sN8/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x102778310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.l13sN8/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1027cc398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     5.87s         Setting up automation session
+    t =    13.46s         Wait for com.jairo.galeria to idle
+    t =    15.51s Waiting 12.0s for "cuadricula" CollectionView to exist
+    t =    16.55s     Checking `Expect predicate `existsNoRetry == 1` for object "cuadricula" CollectionView`
+    t =    16.55s         Checking existence of `"cuadricula" CollectionView`
+    t =    17.10s Waiting 30.0s for "cuadricula" CollectionView to exist
+    t =    18.18s     Checking `Expect predicate `existsNoRetry == 1` for object "cuadricula" CollectionView`
+    t =    18.18s         Checking existence of `"cuadricula" CollectionView`
+PRUEBA: BIEN: abre en las fotos
+    t =    20.57s Waiting 6.0s for Any (Element at index 1) to exist
+    t =    21.58s     Checking `Expect predicate `existsNoRetry == 1` for object Any (Element at index 1)`
+    t =    21.59s         Checking existence of `Any (Element at index 1)`
+    t =    21.80s Find the Any (Element at index 1)
+    t =    22.06s Tap "Foto, Hoy" Image
+    t =    22.06s     Wait for com.jairo.galeria to idle
+    t =    22.06s     Find the "Foto, Hoy" Image
+    t =    22.24s     Check for interrupting elements affecting "Foto, Hoy" Image
+    t =    22.43s     Synthesize event
+    t =    22.76s     Wait for com.jairo.galeria to idle
+    t =    23.19s Waiting 6.0s for "editar" Button to exist
+    t =    24.25s     Checking `Expect predicate `existsNoRetry == 1` for object "editar" Button`
+    t =    24.25s         Checking existence of `"editar" Button`
+    t =    24.31s Find the "editar" Button
+    t =    24.42s Tap "editar" Button
+    t =    24.42s     Wait for com.jairo.galeria to idle
+    t =    24.43s     Find the "editar" Button
+    t =    24.49s     Check for interrupting elements affecting "editar" Button
+    t =    24.52s     Synthesize event
+    t =    24.84s     Wait for com.jairo.galeria to idle
+    t =    25.52s Waiting 20.0s for "editorGuardar" Any to exist
+    t =    26.60s     Checking `Expect predicate `existsNoRetry == 1` for object "editorGuardar" Any`
+    t =    26.60s         Checking existence of `"editorGuardar" Any`
+    t =    26.75s         Capturing element debug description
+    t =    27.59s     Checking `Expect predicate `existsNoRetry == 1` for object "editorGuardar" Any`
+    t =    27.59s         Checking existence of `"editorGuardar" Any`
+PRUEBA: BIEN: abre el editor
+    t =    29.57s Added attachment named 'e01 abre'
+    t =    29.58s Find the "deshacer" Button
+    t =    29.76s Find the "editorGuardar" Any
+PRUEBA: BIEN: recién abierto no hay nada que guardar
+    t =    30.43s Press "regla" Any[0.50, 0.50] for 0.1 seconds, then drag to "regla" Any[0.78, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =    30.43s     Wait for com.jairo.galeria to idle
+    t =    30.45s     Find the "regla" Any
+    t =    30.71s     Check for interrupting elements affecting "regla" Other
+    t =    30.82s     Synthesize event
+    t =    30.83s         Find the "regla" Other
+    t =    31.02s         Find the "regla" Other
+    t =    31.19s         Find the "regla" Other
+    t =    31.37s         Find the "regla" Other
+    t =    31.65s         Find the "regla" Other
+    t =    32.89s     Wait for com.jairo.galeria to idle
+    t =    34.02s Find the "regla" Other
+PRUEBA: BIEN: la regla sube el brillo con el dedo (64)
+    t =    34.40s Find the "deshacer" Button
+    t =    34.49s Find the "editorGuardar" Button
+PRUEBA: BIEN: ya se puede deshacer y guardar
+    t =    34.98s Added attachment named 'e02 brillo'
+    t =    34.98s Double tap "regla" Other[0.50, 0.50]
+    t =    34.98s     Wait for com.jairo.galeria to idle
+    t =    34.99s     Find the "regla" Other
+    t =    35.42s     Check for interrupting elements affecting "regla" Other
+    t =    35.58s     Synthesize event
+    t =    35.58s         Find the "regla" Other
+    t =    36.00s         Find the "regla" Other
+    t =    36.49s         Find the "regla" Other
+    t =    37.22s     Wait for com.jairo.galeria to idle
+    t =    38.50s Find the "regla" Other
+PRUEBA: BIEN: dos toques la vuelven a cero
+    t =    38.77s Tap "deshacer" Button
+    t =    38.77s     Wait for com.jairo.galeria to idle
+    t =    38.77s     Find the "deshacer" Button
+    t =    38.89s     Check for interrupting elements affecting "deshacer" Button
+    t =    39.05s     Synthesize event
+    t =    39.42s     Wait for com.jairo.galeria to idle
+    t =    40.60s Find the "regla" Other
+PRUEBA: BIEN: deshacer devuelve el brillo
+    t =    40.96s Waiting 6.0s for "luz-Contraste" Button to exist
+    t =    41.97s     Checking `Expect predicate `existsNoRetry == 1` for object "luz-Contraste" Button`
+    t =    41.97s         Checking existence of `"luz-Contraste" Button`
+    t =    42.08s Find the "luz-Contraste" Button
+    t =    42.23s Tap "luz-Contraste" Button
+    t =    42.23s     Wait for com.jairo.galeria to idle
+    t =    42.23s     Find the "luz-Contraste" Button
+    t =    42.37s     Check for interrupting elements affecting "luz-Contraste" Button
+    t =    42.49s     Synthesize event
+    t =    42.98s     Wait for com.jairo.galeria to idle
+    t =    43.73s Press "regla" Other[0.50, 0.50] for 0.1 seconds, then drag to "regla" Other[0.30, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =    43.73s     Wait for com.jairo.galeria to idle
+    t =    43.81s     Find the "regla" Other
+    t =    44.08s     Check for interrupting elements affecting "regla" Other
+    t =    44.30s     Synthesize event
+    t =    44.31s         Find the "regla" Other
+    t =    44.69s         Find the "regla" Other
+    t =    44.98s         Find the "regla" Other
+    t =    45.35s         Find the "regla" Other
+    t =    45.88s         Find the "regla" Other
+    t =    46.98s     Wait for com.jairo.galeria to idle
+    t =    47.91s Find the "regla" Other
+PRUEBA: BIEN: el contraste baja
+    t =    48.27s Waiting 6.0s for "luz-Auto" Button to exist
+    t =    49.28s     Checking `Expect predicate `existsNoRetry == 1` for object "luz-Auto" Button`
+    t =    49.28s         Checking existence of `"luz-Auto" Button`
+    t =    49.39s Find the "luz-Auto" Button
+    t =    49.63s Tap "luz-Auto" Button
+    t =    49.63s     Wait for com.jairo.galeria to idle
+    t =    49.64s     Find the "luz-Auto" Button
+    t =    49.79s     Check for interrupting elements affecting "luz-Auto" Button
+    t =    49.90s     Synthesize event
+    t =    50.25s     Wait for com.jairo.galeria to idle
+    t =    52.43s Added attachment named 'e03 auto'
+    t =    52.44s Waiting 3.0s for "comparar" Any to exist
+    t =    53.49s     Checking `Expect predicate `existsNoRetry == 1` for object "comparar" Any`
+    t =    53.49s         Checking existence of `"comparar" Any`
+    t =    53.83s Press "comparar" Any for 1.0 seconds
+    t =    53.83s     Wait for com.jairo.galeria to idle
+    t =    53.83s     Find the "comparar" Any
+    t =    53.97s     Check for interrupting elements affecting "comparar" Image
+    t =    54.13s     Synthesize event
+    t =    54.19s         Scroll element to visible
+    t =    54.21s         Find the "comparar" Image
+    t =    54.44s         Computed hit point {-1, -1} after scrolling to visible
+    t =    55.76s     Wait for com.jairo.galeria to idle
+    t =    56.48s Waiting 6.0s for "modo-Filtros" Button to exist
+    t =    57.51s     Checking `Expect predicate `existsNoRetry == 1` for object "modo-Filtros" Button`
+    t =    57.52s         Checking existence of `"modo-Filtros" Button`
+    t =    57.60s Find the "modo-Filtros" Button
+    t =    57.74s Tap "modo-Filtros" Button
+    t =    57.74s     Wait for com.jairo.galeria to idle
+    t =    57.75s     Find the "modo-Filtros" Button
+    t =    57.85s     Check for interrupting elements affecting "modo-Filtros" Button
+    t =    57.93s     Synthesize event
+    t =    58.26s     Wait for com.jairo.galeria to idle
+    t =    59.11s Waiting 6.0s for "filtro-2" Button to exist
+    t =    60.15s     Checking `Expect predicate `existsNoRetry == 1` for object "filtro-2" Button`
+    t =    60.15s         Checking existence of `"filtro-2" Button`
+    t =    60.23s Find the "filtro-2" Button
+    t =    60.32s Tap "filtro-2" Button
+    t =    60.32s     Wait for com.jairo.galeria to idle
+    t =    60.32s     Find the "filtro-2" Button
+    t =    60.41s     Check for interrupting elements affecting "filtro-2" Button
+    t =    60.46s     Synthesize event
+    t =    60.78s     Wait for com.jairo.galeria to idle
+    t =    61.80s Press "regla" Any[0.90, 0.50] for 0.1 seconds, then drag to "regla" Any[0.50, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =    61.80s     Wait for com.jairo.galeria to idle
+    t =    61.81s     Find the "regla" Any
+    t =    61.94s     Check for interrupting elements affecting "regla" Other
+    t =    62.04s     Synthesize event
+    t =    62.04s         Find the "regla" Other
+    t =    62.19s         Find the "regla" Other
+    t =    62.34s         Find the "regla" Other
+    t =    62.51s         Find the "regla" Other
+    t =    62.66s         Find the "regla" Other
+    t =    63.87s     Wait for com.jairo.galeria to idle
+    t =    65.09s Added attachment named 'e04 filtro'
+    t =    65.09s Waiting 6.0s for "modo-Girar" Button to exist
+    t =    66.11s     Checking `Expect predicate `existsNoRetry == 1` for object "modo-Girar" Button`
+    t =    66.12s         Checking existence of `"modo-Girar" Button`
+    t =    66.19s Find the "modo-Girar" Button
+    t =    66.36s Tap "modo-Girar" Button
+    t =    66.37s     Wait for com.jairo.galeria to idle
+    t =    66.37s     Find the "modo-Girar" Button
+    t =    66.42s     Check for interrupting elements affecting "modo-Girar" Button
+    t =    66.50s     Synthesize event
+    t =    66.82s     Wait for com.jairo.galeria to idle
+    t =    68.66s Waiting 4.0s for "marcoCorte" Any to exist
+    t =    69.70s     Checking `Expect predicate `existsNoRetry == 1` for object "marcoCorte" Any`
+    t =    69.70s         Checking existence of `"marcoCorte" Any`
+PRUEBA: BIEN: sale el marco para recortar
+    t =    69.79s Find the "marcoCorte" Any
+    t =    69.88s Press "marcoCorte" Other[1.00, 1.00] for 0.1 seconds, then drag to "marcoCorte" Other[0.80, 0.75] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =    69.88s     Wait for com.jairo.galeria to idle
+    t =    69.88s     Find the "marcoCorte" Other
+    t =    69.97s     Check for interrupting elements affecting "marcoCorte" Other
+    t =    70.06s     Synthesize event
+    t =    70.06s         Find the "marcoCorte" Other
+    t =    70.18s         Find the "marcoCorte" Other
+    t =    70.28s         Find the "marcoCorte" Other
+    t =    70.38s         Find the "marcoCorte" Other
+    t =    70.49s         Find the "marcoCorte" Other
+    t =    71.40s     Wait for com.jairo.galeria to idle
+    t =    74.22s Added attachment named 'e05 recorte'
+    t =    74.23s Find the "marcoCorte" Other
+    t =    74.41s Find the "marcoCorte" Other
+PRUEBA: BIEN: el marco cambia al jalar la esquina
+    t =    74.64s Press "regla" Other[0.50, 0.50] for 0.1 seconds, then drag to "regla" Other[0.62, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =    74.64s     Wait for com.jairo.galeria to idle
+    t =    74.65s     Find the "regla" Other
+    t =    74.90s     Check for interrupting elements affecting "regla" Other
+    t =    74.99s     Synthesize event
+    t =    75.00s         Find the "regla" Other
+    t =    75.25s         Find the "regla" Other
+    t =    75.50s         Find the "regla" Other
+    t =    75.77s         Find the "regla" Other
+    t =    75.99s         Find the "regla" Other
+    t =    76.82s     Wait for com.jairo.galeria to idle
+    t =    78.07s Waiting 6.0s for "cuarto" Button to exist
+    t =    79.08s     Checking `Expect predicate `existsNoRetry == 1` for object "cuarto" Button`
+    t =    79.08s         Checking existence of `"cuarto" Button`
+    t =    79.15s Find the "cuarto" Button
+    t =    79.26s Tap "cuarto" Button
+    t =    79.26s     Wait for com.jairo.galeria to idle
+    t =    79.29s     Find the "cuarto" Button
+    t =    79.34s     Check for interrupting elements affecting "cuarto" Button
+    t =    79.42s     Synthesize event
+    t =    79.75s     Wait for com.jairo.galeria to idle
+    t =    81.47s Pinch with scale 1.6, velocity 1 in "marcoCorte" Other
+    t =    81.47s     Wait for com.jairo.galeria to idle
+    t =    81.48s     Find the "marcoCorte" Other
+    t =    81.56s     Check for interrupting elements affecting "marcoCorte" Other
+    t =    81.66s     Synthesize event
+    t =    81.72s         Pinching with rect {{50, 132.40667853962611}, {328, 542.18664292074777}}
+    t =    83.70s     Wait for com.jairo.galeria to idle
+    t =    85.13s Added attachment named 'e06 girado'
+    t =    85.13s Waiting 6.0s for "1:1" Button to exist
+    t =    86.15s     Checking `Expect predicate `existsNoRetry == 1` for object "1:1" Button`
+    t =    86.15s         Checking existence of `"1:1" Button`
+    t =    86.24s Find the "1:1" Button
+    t =    86.33s Tap "1:1" Button
+    t =    86.33s     Wait for com.jairo.galeria to idle
+    t =    86.34s     Find the "1:1" Button
+    t =    86.40s     Check for interrupting elements affecting "1:1" Button
+    t =    86.46s     Synthesize event
+    t =    86.79s     Wait for com.jairo.galeria to idle
+    t =    88.53s Find the "marcoCorte" Other
+    t =    88.60s Find the "marcoCorte" Other
+PRUEBA: BIEN: queda cuadrado
+    t =    88.66s Waiting 6.0s for "modo-Texto" Button to exist
+    t =    89.68s     Checking `Expect predicate `existsNoRetry == 1` for object "modo-Texto" Button`
+    t =    89.68s         Checking existence of `"modo-Texto" Button`
+    t =    89.76s Find the "modo-Texto" Button
+    t =    89.86s Tap "modo-Texto" Button
+    t =    89.86s     Wait for com.jairo.galeria to idle
+    t =    89.86s     Find the "modo-Texto" Button
+    t =    89.93s     Check for interrupting elements affecting "modo-Texto" Button
+    t =    89.98s     Synthesize event
+    t =    90.32s     Wait for com.jairo.galeria to idle
+    t =    91.11s Waiting 6.0s for "agregarTexto" Button to exist
+    t =    92.15s     Checking `Expect predicate `existsNoRetry == 1` for object "agregarTexto" Button`
+    t =    92.15s         Checking existence of `"agregarTexto" Button`
+    t =    92.22s Find the "agregarTexto" Button
+    t =    92.44s Tap "agregarTexto" Button
+    t =    92.44s     Wait for com.jairo.galeria to idle
+    t =    92.45s     Find the "agregarTexto" Button
+    t =    92.59s     Check for interrupting elements affecting "agregarTexto" Button
+    t =    92.68s     Synthesize event
+    t =    93.03s     Wait for com.jairo.galeria to idle
+    t =    94.46s Waiting 5.0s for "campoTexto" Any to exist
+    t =    95.48s     Checking `Expect predicate `existsNoRetry == 1` for object "campoTexto" Any`
+    t =    95.48s         Checking existence of `"campoTexto" Any`
+    t =    96.02s Type 'Hola Paita' into "campoTexto" Any
+    t =    96.02s     Wait for com.jairo.galeria to idle
+    t =    96.03s     Find the "campoTexto" Any
+    t =    96.44s     Check for interrupting elements affecting "campoTexto" TextView
+    t =    96.61s     Synthesize event
+    t =    97.03s     Wait for com.jairo.galeria to idle
+    t =    98.45s Added attachment named 'e07 escribiendo'
+    t =    98.45s Waiting 6.0s for "textoListo" Button to exist
+    t =    99.48s     Checking `Expect predicate `existsNoRetry == 1` for object "textoListo" Button`
+    t =    99.48s         Checking existence of `"textoListo" Button`
+    t =    99.61s Find the "textoListo" Button
+    t =    99.75s Tap "textoListo" Button
+    t =    99.75s     Wait for com.jairo.galeria to idle
+    t =    99.76s     Find the "textoListo" Button
+    t =    99.86s     Check for interrupting elements affecting "textoListo" Button
+    t =    99.96s     Synthesize event
+    t =   100.27s     Wait for com.jairo.galeria to idle
+    t =   102.39s Waiting 4.0s for "adorno" Any to exist
+    t =   103.43s     Checking `Expect predicate `existsNoRetry == 1` for object "adorno" Any`
+    t =   103.43s         Checking existence of `"adorno" Any`
+PRUEBA: BIEN: el texto queda en la foto
+    t =   103.79s Checking existence of `"adorno" Any`
+    t =   104.11s Find the "adorno" Any
+    t =   104.42s Press "adorno" Image[0.50, 0.50] for 0.1 seconds, then drag to "adorno" Image[0.50, 2.20] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =   104.42s     Wait for com.jairo.galeria to idle
+    t =   104.43s     Find the "adorno" Image
+    t =   104.73s     Check for interrupting elements affecting "adorno" Image
+    t =   104.86s     Synthesize event
+    t =   104.86s         Find the "adorno" Image
+    t =   105.20s         Find the "adorno" Image
+    t =   105.53s         Find the "adorno" Image
+    t =   105.83s         Find the "adorno" Image
+    t =   106.16s         Find the "adorno" Image
+    t =   107.55s     Wait for com.jairo.galeria to idle
+    t =   108.57s Find the "adorno" Image
+PRUEBA: BIEN: el texto se mueve con el dedo
+    t =   108.81s Pinch with scale 1.5, velocity 1 in "adorno" Image
+    t =   108.81s     Wait for com.jairo.galeria to idle
+    t =   108.81s     Find the "adorno" Image
+    t =   109.08s     Check for interrupting elements affecting "adorno" Image
+    t =   109.18s     Synthesize event
+    t =   109.25s         Pinching with rect {{128.89063414634148, 463.79733333333326}, {170.21873170731709, 53.07200000000006}}
+    t =   111.12s     Wait for com.jairo.galeria to idle
+    t =   112.13s Find the "adorno" Image
+PRUEBA: BIEN: el texto crece con dos dedos
+    t =   112.39s Rotate 0.5 radians, velocity 1 in "adorno" Image
+    t =   112.39s     Wait for com.jairo.galeria to idle
+    t =   112.39s     Find the "adorno" Image
+    t =   112.61s     Check for interrupting elements affecting "adorno" Image
+    t =   112.71s     Synthesize event
+    t =   113.52s     Wait for com.jairo.galeria to idle
+    t =   114.86s Added attachment named 'e08 texto movido'
+    t =   114.86s Waiting 6.0s for "modo-Sticker" Button to exist
+    t =   115.90s     Checking `Expect predicate `existsNoRetry == 1` for object "modo-Sticker" Button`
+    t =   115.90s         Checking existence of `"modo-Sticker" Button`
+    t =   115.96s Find the "modo-Sticker" Button
+    t =   116.08s Tap "modo-Sticker" Button
+    t =   116.08s     Wait for com.jairo.galeria to idle
+    t =   116.09s     Find the "modo-Sticker" Button
+    t =   116.14s     Check for interrupting elements affecting "modo-Sticker" Button
+    t =   116.21s     Synthesize event
+    t =   116.53s     Wait for com.jairo.galeria to idle
+    t =   117.51s Waiting 6.0s for "emoji" Button to exist
+    t =   118.51s     Checking `Expect predicate `existsNoRetry == 1` for object "emoji" Button`
+    t =   118.52s         Checking existence of `"emoji" Button`
+    t =   119.06s Find the "emoji" Button
+    t =   119.75s Tap "emoji" Button
+    t =   119.75s     Wait for com.jairo.galeria to idle
+    t =   119.79s     Find the "emoji" Button
+    t =   120.25s     Check for interrupting elements affecting "emoji" Button
+    t =   120.35s     Synthesize event
+    t =   120.72s     Wait for com.jairo.galeria to idle
+    t =   122.07s Added attachment named 'e09 sticker'
+    t =   122.07s Waiting 6.0s for "modo-Dibujar" Button to exist
+    t =   123.08s     Checking `Expect predicate `existsNoRetry == 1` for object "modo-Dibujar" Button`
+    t =   123.08s         Checking existence of `"modo-Dibujar" Button`
+    t =   123.15s Find the "modo-Dibujar" Button
+    t =   123.33s Tap "modo-Dibujar" Button
+    t =   123.33s     Wait for com.jairo.galeria to idle
+    t =   123.33s     Find the "modo-Dibujar" Button
+    t =   123.48s     Check for interrupting elements affecting "modo-Dibujar" Button
+    t =   123.60s     Synthesize event
+    t =   123.96s     Wait for com.jairo.galeria to idle
+    t =   126.01s Press Target Application 'com.jairo.galeria'[0.30, 0.40] for 0.1 seconds, then drag to Target Application 'com.jairo.galeria'[0.70, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =   126.02s     Wait for com.jairo.galeria to idle
+    t =   126.02s     Find the Target Application 'com.jairo.galeria'
+    t =   126.09s     Check for interrupting elements affecting "Galería" Application
+    t =   126.18s     Synthesize event
+    t =   126.18s         Find the Target Application 'com.jairo.galeria'
+    t =   126.32s         Find the Target Application 'com.jairo.galeria'
+    t =   126.40s         Find the Target Application 'com.jairo.galeria'
+    t =   126.44s         Find the Target Application 'com.jairo.galeria'
+    t =   126.53s         Find the Target Application 'com.jairo.galeria'
+    t =   127.80s     Wait for com.jairo.galeria to idle
+    t =   127.81s Press Target Application 'com.jairo.galeria'[0.70, 0.50] for 0.1 seconds, then drag to Target Application 'com.jairo.galeria'[0.35, 0.55] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =   127.81s     Wait for com.jairo.galeria to idle
+    t =   127.84s     Find the Target Application 'com.jairo.galeria'
+    t =   128.46s     Check for interrupting elements affecting "Galería" Application
+    t =   128.55s     Synthesize event
+    t =   128.56s         Find the Target Application 'com.jairo.galeria'
+    t =   128.64s         Find the Target Application 'com.jairo.galeria'
+    t =   128.76s         Find the Target Application 'com.jairo.galeria'
+    t =   128.85s         Find the Target Application 'com.jairo.galeria'
+    t =   128.98s         Find the Target Application 'com.jairo.galeria'
+    t =   130.06s     Wait for com.jairo.galeria to idle
+    t =   131.39s Added attachment named 'e10 dibujo'
+    t =   131.39s Waiting 6.0s for "modo-Borrar" Button to exist
+    t =   132.42s     Checking `Expect predicate `existsNoRetry == 1` for object "modo-Borrar" Button`
+    t =   132.42s         Checking existence of `"modo-Borrar" Button`
+    t =   132.49s Find the "modo-Borrar" Button
+    t =   132.58s Tap "modo-Borrar" Button
+    t =   132.58s     Wait for com.jairo.galeria to idle
+    t =   132.59s     Find the "modo-Borrar" Button
+    t =   132.66s     Check for interrupting elements affecting "modo-Borrar" Button
+    t =   132.74s     Synthesize event
+    t =   133.09s     Wait for com.jairo.galeria to idle
+    t =   135.02s Press Target Application 'com.jairo.galeria'[0.42, 0.45] for 0.1 seconds, then drag to Target Application 'com.jairo.galeria'[0.56, 0.47] with velocity of 250.00 pixels per second, and then hold for 0.1 seconds 
+    t =   135.02s     Wait for com.jairo.galeria to idle
+    t =   135.02s     Find the Target Application 'com.jairo.galeria'
+    t =   135.10s     Check for interrupting elements affecting "Galería" Application
+    t =   135.17s     Synthesize event
+    t =   135.18s         Find the Target Application 'com.jairo.galeria'
+    t =   135.23s         Find the Target Application 'com.jairo.galeria'
+    t =   135.28s         Find the Target Application 'com.jairo.galeria'
+    t =   135.32s         Find the Target Application 'com.jairo.galeria'
+    t =   135.39s         Find the Target Application 'com.jairo.galeria'
+    t =   136.13s     Wait for com.jairo.galeria to idle
+    t =   137.44s Added attachment named 'e11 marcado'
+    t =   137.44s Waiting 6.0s for "borrarMarcado" Button to exist
+    t =   138.49s     Checking `Expect predicate `existsNoRetry == 1` for object "borrarMarcado" Button`
+    t =   138.49s         Checking existence of `"borrarMarcado" Button`
+    t =   138.56s Find the "borrarMarcado" Button
+    t =   138.70s Tap "borrarMarcado" Button
+    t =   138.70s     Wait for com.jairo.galeria to idle
+    t =   138.70s     Find the "borrarMarcado" Button
+    t =   138.76s     Check for interrupting elements affecting "borrarMarcado" Button
+    t =   138.86s     Synthesize event
+    t =   139.22s     Wait for com.jairo.galeria to idle
+    t =   139.71s Checking existence of `"Borrando…" StaticText`
+    t =   140.92s Checking existence of `"Borrando…" StaticText`
+    t =   140.98s Find the "modo-Luz" Button
+PRUEBA: BIEN: termina de borrar
+    t =   142.37s Added attachment named 'e12 borrado'
+    t =   142.37s Tap "deshacer" Button
+    t =   142.38s     Wait for com.jairo.galeria to idle
+    t =   142.38s     Find the "deshacer" Button
+    t =   142.44s     Check for interrupting elements affecting "deshacer" Button
+    t =   142.51s     Synthesize event
+    t =   142.84s     Wait for com.jairo.galeria to idle
+    t =   144.05s Tap "deshacer" Button
+    t =   144.05s     Wait for com.jairo.galeria to idle
+    t =   144.06s     Find the "deshacer" Button
+    t =   144.14s     Check for interrupting elements affecting "deshacer" Button
+    t =   144.22s     Synthesize event
+    t =   144.54s     Wait for com.jairo.galeria to idle
+    t =   145.83s Tap "deshacer" Button
+    t =   145.83s     Wait for com.jairo.galeria to idle
+    t =   145.84s     Find the "deshacer" Button
+    t =   145.89s     Check for interrupting elements affecting "deshacer" Button
+    t =   145.94s     Synthesize event
+    t =   146.27s     Wait for com.jairo.galeria to idle
+    t =   147.50s Tap "rehacer" Button
+    t =   147.50s     Wait for com.jairo.galeria to idle
+    t =   147.50s     Find the "rehacer" Button
+    t =   147.58s     Check for interrupting elements affecting "rehacer" Button
+    t =   147.63s     Synthesize event
+    t =   148.05s     Wait for com.jairo.galeria to idle
+    t =   149.28s Tap "rehacer" Button
+    t =   149.28s     Wait for com.jairo.galeria to idle
+    t =   149.28s     Find the "rehacer" Button
+    t =   149.33s     Check for interrupting elements affecting "rehacer" Button
+    t =   149.40s     Synthesize event
+    t =   149.72s     Wait for com.jairo.galeria to idle
+    t =   150.93s Tap "rehacer" Button
+    t =   150.93s     Wait for com.jairo.galeria to idle
+    t =   150.93s     Find the "rehacer" Button
+    t =   151.00s     Check for interrupting elements affecting "rehacer" Button
+    t =   151.06s     Synthesize event
+    t =   151.37s     Wait for com.jairo.galeria to idle
+    t =   153.88s Added attachment named 'e13 deshacer y rehacer'
+    t =   153.89s Tap "editorGuardar" Button
+    t =   153.89s     Wait for com.jairo.galeria to idle
+    t =   153.89s     Find the "editorGuardar" Button
+    t =   154.00s     Check for interrupting elements affecting "editorGuardar" Button
+    t =   154.06s     Synthesize event
+    t =   154.38s     Wait for com.jairo.galeria to idle
+    t =   155.61s Waiting 3.0s for "Guardar una copia" Button to exist
+    t =   156.64s     Checking `Expect predicate `existsNoRetry == 1` for object "Guardar una copia" Button`
+    t =   156.64s         Checking existence of `"Guardar una copia" Button`
+    t =   157.01s Added attachment named 'e14 guardar'
+    t =   157.01s Tap "Guardar una copia" Button
+    t =   157.01s     Wait for com.jairo.galeria to idle
+    t =   157.02s     Find the "Guardar una copia" Button
+    t =   157.10s     Check for interrupting elements affecting "plus.square.on.square" Button
+    t =   157.15s     Synthesize event
+    t =   157.49s     Wait for com.jairo.galeria to idle
+    t =   158.64s Checking existence of `"avisoTexto" StaticText`
+    t =   158.82s Find the "avisoTexto" StaticText
+PRUEBA: BIEN: guarda la copia (Copia guardada)
+    t =   162.23s Added attachment named 'e15 guardada'
+    t =   162.23s Checking existence of `"volver" Button`
+PRUEBA: BIEN: vuelve a la foto
+    t =   162.26s Waiting 6.0s for "editar" Button to exist
+    t =   163.30s     Checking `Expect predicate `existsNoRetry == 1` for object "editar" Button`
+    t =   163.30s         Checking existence of `"editar" Button`
+    t =   163.33s Find the "editar" Button
+    t =   163.40s Tap "editar" Button
+    t =   163.40s     Wait for com.jairo.galeria to idle
+    t =   163.41s     Find the "editar" Button
+    t =   163.45s     Check for interrupting elements affecting "editar" Button
+    t =   163.49s     Synthesize event
+    t =   163.81s     Wait for com.jairo.galeria to idle
+    t =   164.59s Waiting 20.0s for "editorGuardar" Button to exist
+    t =   165.62s     Checking `Expect predicate `existsNoRetry == 1` for object "editorGuardar" Button`
+    t =   165.62s         Checking existence of `"editorGuardar" Button`
+    t =   166.72s Waiting 6.0s for "luz-Auto" Button to exist
+    t =   167.75s     Checking `Expect predicate `existsNoRetry == 1` for object "luz-Auto" Button`
+    t =   167.75s         Checking existence of `"luz-Auto" Button`
+    t =   167.81s Find the "luz-Auto" Button
+    t =   167.91s Tap "luz-Auto" Button
+    t =   167.91s     Wait for com.jairo.galeria to idle
+    t =   167.91s     Find the "luz-Auto" Button
+    t =   167.98s     Check for interrupting elements affecting "luz-Auto" Button
+    t =   168.05s     Synthesize event
+    t =   168.37s     Wait for com.jairo.galeria to idle
+    t =   170.16s Tap "editorGuardar" Button
+    t =   170.16s     Wait for com.jairo.galeria to idle
+    t =   170.17s     Find the "editorGuardar" Button
+    t =   170.23s     Check for interrupting elements affecting "editorGuardar" Button
+    t =   170.31s     Synthesize event
+    t =   170.62s     Wait for com.jairo.galeria to idle
+    t =   171.54s Waiting 6.0s for "Reemplazar la original" Button to exist
+    t =   172.58s     Checking `Expect predicate `existsNoRetry == 1` for object "Reemplazar la original" Button`
+    t =   172.58s         Checking existence of `"Reemplazar la original" Button`
+    t =   172.66s Find the "Reemplazar la original" Button
+    t =   172.76s Tap "arrow.triangle.2.circlepath" Button
+    t =   172.76s     Wait for com.jairo.galeria to idle
+    t =   172.77s     Find the "arrow.triangle.2.circlepath" Button
+    t =   172.85s     Check for interrupting elements affecting "arrow.triangle.2.circlepath" Button
+    t =   172.93s     Synthesize event
+    t =   173.28s     Wait for com.jairo.galeria to idle
+    t =   181.10s Added attachment named 'e15b pregunta'
+    t =   181.11s Checking existence of `Alert (First Match)`
+    t =   181.33s Checking existence of `Alert (First Match)`
+    t =   181.46s Checking existence of `Alert (First Match)`
+    t =   182.47s Checking existence of `Alert (First Match)` (retry 1)
+    t =   183.49s Checking existence of `Alert (First Match)` (retry 2)
+    t =   183.49s Checking existence of `Alert (First Match)`
+    t =   184.50s Checking existence of `Alert (First Match)` (retry 1)
+    t =   185.50s Checking existence of `Alert (First Match)` (retry 2)
+    t =   185.51s Checking existence of `"editorGuardar" Button`
+PRUEBA: BIEN: reemplaza la original
+    t =   189.02s Added attachment named 'e16 reemplazada'
+    t =   189.03s Waiting 6.0s for "masVisor" Button to exist
+    t =   190.04s     Checking `Expect predicate `existsNoRetry == 1` for object "masVisor" Button`
+    t =   190.05s         Checking existence of `"masVisor" Button`
+    t =   190.09s Find the "masVisor" Button
+    t =   190.14s Tap "masVisor" Button
+    t =   190.14s     Wait for com.jairo.galeria to idle
+    t =   190.15s     Find the "masVisor" Button
+    t =   190.18s     Check for interrupting elements affecting "masVisor" Button
+    t =   190.22s     Synthesize event
+    t =   190.54s     Wait for com.jairo.galeria to idle
+    t =   191.61s Waiting 6.0s for "Volver a la original" Button to exist
+    t =   192.63s     Checking `Expect predicate `existsNoRetry == 1` for object "Volver a la original" Button`
+    t =   192.63s         Checking existence of `"Volver a la original" Button`
+    t =   192.69s Find the "Volver a la original" Button
+    t =   192.78s Tap "Volver a la original" Button
+    t =   192.78s     Wait for com.jairo.galeria to idle
+    t =   192.79s     Find the "Volver a la original" Button
+    t =   192.90s     Check for interrupting elements affecting "Volver a la original" Button
+    t =   192.95s     Synthesize event
+    t =   193.31s     Wait for com.jairo.galeria to idle
+    t =   197.74s Added attachment named 'e17 pregunta'
+    t =   197.74s Checking existence of `Alert (First Match)`
+    t =   197.78s Checking existence of `Alert (First Match)`
+    t =   198.40s Checking existence of `Alert (First Match)`
+    t =   199.41s Checking existence of `Alert (First Match)` (retry 1)
+    t =   200.42s Checking existence of `Alert (First Match)` (retry 2)
+    t =   200.42s Checking existence of `Alert (First Match)`
+    t =   201.43s Checking existence of `Alert (First Match)` (retry 1)
+    t =   202.44s Checking existence of `Alert (First Match)` (retry 2)
+    t =   206.45s Waiting 6.0s for "masVisor" Button to exist
+    t =   207.48s     Checking `Expect predicate `existsNoRetry == 1` for object "masVisor" Button`
+    t =   207.48s         Checking existence of `"masVisor" Button`
+    t =   207.54s Find the "masVisor" Button
+    t =   207.70s Tap "masVisor" Button
+    t =   207.70s     Wait for com.jairo.galeria to idle
+    t =   207.71s     Find the "masVisor" Button
+    t =   207.82s     Check for interrupting elements affecting "masVisor" Button
+    t =   207.93s     Synthesize event
+    t =   208.28s     Wait for com.jairo.galeria to idle
+    t =   210.24s Checking existence of `"Volver a la original" Button`
+PRUEBA: BIEN: vuelve a la original
+    t =   210.63s Added attachment named 'e18 original'
+    t =   210.64s Tap Target Application 'com.jairo.galeria'[0.50, 0.60]
+    t =   210.64s     Wait for com.jairo.galeria to idle
+    t =   210.64s     Find the Target Application 'com.jairo.galeria'
+    t =   210.70s     Check for interrupting elements affecting "Galería" Application
+    t =   210.74s     Synthesize event
+    t =   210.75s         Find the Target Application 'com.jairo.galeria'
+    t =   210.78s         Find the Target Application 'com.jairo.galeria'
+    t =   210.83s         Find the Target Application 'com.jairo.galeria'
+    t =   211.17s     Wait for com.jairo.galeria to idle
+    t =   214.27s Find the "volver" Button
+    t =   214.32s Waiting 6.0s for "volver" Button to exist
+    t =   215.37s     Checking `Expect predicate `existsNoRetry == 1` for object "volver" Button`
+    t =   215.37s         Checking existence of `"volver" Button`
+    t =   215.41s Find the "volver" Button
+    t =   215.52s Tap "volver" Button
+    t =   215.52s     Wait for com.jairo.galeria to idle
+    t =   215.52s     Find the "volver" Button
+    t =   215.61s     Check for interrupting elements affecting "volver" Button
+    t =   215.67s     Synthesize event
+    t =   216.00s     Wait for com.jairo.galeria to idle
+<unknown>:0: warning: -[PruebasGaleria.Pruebas testEditor] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+PRUEBA: BIEN: sigue abierta al final
+    t =   219.14s Tear Down
+Test Case '-[PruebasGaleria.Pruebas testEditor]' passed (219.850 seconds).
+Test Suite 'Pruebas' passed at 2026-12-31 12:03:16.054.
+	 Executed 1 test, with 0 failures (0 unexpected) in 219.850 (219.897) seconds
+Test Suite 'PruebasGaleria.xctest' passed at 2026-12-31 12:03:16.056.
+	 Executed 1 test, with 0 failures (0 unexpected) in 219.850 (219.899) seconds
+Test Suite 'Selected tests' passed at 2026-12-31 12:03:16.057.
+	 Executed 1 test, with 0 failures (0 unexpected) in 219.850 (219.900) seconds
+2026-12-31 12:03:53.531 xcodebuild[50269:633918] [MT] IDETestOperationsObserverDebug: 268.862 elapsed -- Testing started completed.
+2026-12-31 12:03:53.531 xcodebuild[50269:633918] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 12:03:53.531 xcodebuild[50269:633918] [MT] IDETestOperationsObserverDebug: 268.862 sec, +268.862 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/r.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

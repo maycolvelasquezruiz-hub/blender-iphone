@@ -1,0 +1,60 @@
+verdadera: 160 s
+PRUEBA: BIEN: abre en las fotos
+PRUEBA: BIEN: muestra lo que se va a bajar
+PRUEBA: BIEN: termina de bajar
+PRUEBA: BIEN: la foto nueva está en la galería
+PRUEBA: BIEN: abre en las fotos
+PRUEBA: BIEN: al volver a abrir empieza en las fotos
+Test Case '-[PruebasGaleria.Pruebas testBajar]' passed (104.769 seconds).
+PRUEBA: BIEN: abre en las fotos
+PRUEBA: BIEN: abre el editor
+PRUEBA: BIEN: recién abierto no hay nada que guardar
+PRUEBA: BIEN: la regla sube el brillo con el dedo (64)
+PRUEBA: BIEN: ya se puede deshacer y guardar
+PRUEBA: BIEN: dos toques la vuelven a cero
+PRUEBA: BIEN: deshacer devuelve el brillo
+PRUEBA: BIEN: el contraste baja
+PRUEBA: BIEN: sale el marco para recortar
+PRUEBA: BIEN: el marco cambia al jalar la esquina
+PRUEBA: BIEN: queda cuadrado
+PRUEBA: BIEN: el texto queda en la foto
+PRUEBA: BIEN: el texto se mueve con el dedo
+PRUEBA: BIEN: el texto crece con dos dedos
+PRUEBA: BIEN: termina de borrar
+PRUEBA: BIEN: guarda la copia (Copia guardada)
+PRUEBA: BIEN: vuelve a la foto
+PRUEBA: BIEN: reemplaza la original
+PRUEBA: BIEN: vuelve a la original
+PRUEBA: BIEN: sigue abierta al final
+Test Case '-[PruebasGaleria.Pruebas testEditor]' passed (219.850 seconds).
+PRUEBA: BIEN: hay videos
+PRUEBA: BIEN: abre el video
+PRUEBA: BIEN: está el botón de girar
+PRUEBA: BIEN: está el botón de más opciones
+PRUEBA: BIEN: está el botón de captura
+PRUEBA: BIEN: está el botón de sonido
+PRUEBA: BIEN: está el botón de la tele
+PRUEBA: BIEN: captura a la izquierda, tiempo al centro, sonido a la derecha
+PRUEBA: BIEN: los tres en la misma línea, abajo
+PRUEBA: BIEN: la cápsula va arriba a la derecha
+PRUEBA: BIEN: el candado deja el video en lento
+PRUEBA: BIEN: tocar el video lo pausa (iba por el segundo 7)
+PRUEBA: BIEN: en pausa sigue en lento
+PRUEBA: BIEN: en pausa no avanza
+PRUEBA: BIEN: guarda la captura completa (Captura guardada · 720 × 1280)
+PRUEBA: BIEN: tocar otra vez lo sigue
+PRUEBA: BIEN: sigue en lento: en 6 s avanzó 1 s
+PRUEBA: BIEN: todavía en lento
+PRUEBA: BIEN: al adelantar sigue en lento
+PRUEBA: BIEN: tocar la cápsula blanca sale de lento
+PRUEBA: BIEN: ofrece guardar el pedazo lento
+PRUEBA: lento: 47 cuadros por segundo, 134 adelantados
+PRUEBA: BIEN: gira la pantalla
+PRUEBA: BIEN: el candado también funciona con la pantalla girada
+PRUEBA: BIEN: en pausa ofrece guardar, girado
+PRUEBA: BIEN: girado, los botones no se enciman
+PRUEBA: BIEN: captura con la pantalla girada
+PRUEBA: BIEN: vuelve a estar derecha
+PRUEBA: BIEN: Detalles está en más opciones
+PRUEBA: BIEN: sigue abierta al final
+Test Case '-[PruebasGaleria.Pruebas testCorto]' passed (208.199 seconds).
