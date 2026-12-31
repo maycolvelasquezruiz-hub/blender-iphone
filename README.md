@@ -20,7 +20,8 @@ La app no tiene servidores, cuentas, anuncios ni estadísticas. Tus fotos no sal
 - `MotorNativo`: el puente con Python y el convertidor (FFmpeg y LAME).
 - `Compartir`: el botón «Bajar» en el menú de compartir de otras apps.
 - `Guiones/armar.sh`: arma el archivo para instalar y revisa lo que lleva dentro. GitHub lo hace solo con `.github/workflows/galeria.yml`.
+- `taller` y `Pruebas`: para probar cambios en un iPhone simulado. Con una rama `galeria-taller`, cada cambio de `taller/encender.txt` prende una máquina de Apple que corre `taller/orden.sh` y deja las capturas en la rama `taller-sal`.
 
-Las fotos y videos de `Pruebas/medios` son de ejemplo: paisajes hechos por cálculo y fotos de uso libre (de las librerías scikit-image y SciPy).
+Las fotos, los videos y las canciones de `Pruebas` son de ejemplo: paisajes y sonidos hechos por cálculo, y fotos de uso libre (de las librerías scikit-image y SciPy).
 
 Las piezas de otras personas y sus licencias están en [LICENCIAS.md](LICENCIAS.md).
