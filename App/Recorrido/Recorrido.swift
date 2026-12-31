@@ -602,6 +602,26 @@ enum Recorrido {
             }
             Arranque.guardarVistazo()
             await esperar(8)
+        case "pestanas":
+            // Cuánto se queda ocupada la pantalla al tocar cada cosa: la primera vez y la segunda.
+            func cuanto(_ n: String, _ hacer: () -> Void) async {
+                let t = CACurrentMediaTime()
+                hacer()
+                Ventana.clave?.layoutIfNeeded()
+                CATransaction.flush()
+                di("tarda \(n): \(Int((CACurrentMediaTime() - t) * 1000)) ms")
+                await esperar(1.4)
+            }
+            for v in 1...2 {
+                for x in [Pestanas.Cual.albumes, .musica, .menu, .bajar, .fotos] { await cuanto("\(x.rawValue) \(v)") { Pestanas.actual?.ir(x) } }
+                let r = PHAsset.fetchAssets(with: .image, options: nil)
+                await cuanto("abrir foto \(v)") {
+                    let vv = VisorVC(r, indice: r.count - 1, album: nil)
+                    vv.modalPresentationStyle = .fullScreen
+                    Ventana.arriba?.present(vv, animated: false)
+                }
+                await cerrarTodo()
+            }
         case "llenar":
             await llenar()
         case "fluidez":

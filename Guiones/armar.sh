@@ -6,7 +6,7 @@ set -uo pipefail
 S=${1:-ipa}; mkdir -p "$S"; S=$(cd "$S" && pwd)
 cd "$(dirname "$0")/.."
 XG=${XCODEGEN_BIN:-/tmp/xcodegen/bin/xcodegen}
-rm -rf build/python build/Galeria.xcarchive
+rm -rf build/python build/Galeria.xcarchive; mkdir -p build/python
 python3 Guiones/python_zip.py build/Python.xcframework build/python > "$S/motor.log" 2>&1 || { tail -5 "$S/motor.log"; exit 1; }
 "$XG" generate > "$S/xcodegen.log" 2>&1 || { cat "$S/xcodegen.log"; exit 1; }
 xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -destination 'generic/platform=iOS' \

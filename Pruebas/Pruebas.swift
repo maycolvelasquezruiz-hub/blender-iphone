@@ -92,8 +92,6 @@ final class Pruebas: XCTestCase {
             b.last?.tap()
             return
         }
-        // Lo muestra otro programa: se contesta por el aviso de interrupciones.
-        punto(0.5, 0.2).tap()
     }
 
     private func esperar(_ s: TimeInterval, _ si: () -> Bool) -> Bool {
@@ -247,8 +245,7 @@ final class Pruebas: XCTestCase {
                 sleep(6)
                 foto("e15b pregunta")
                 contestar()
-                let r = leerAviso(40, ["original", "No se pudo"])
-                revisar(r.contains("Puedes volver"), "reemplaza la original (\(r))")
+                revisar(esperar(40) { !guardar.exists }, "reemplaza la original")
                 sleep(3)
                 foto("e16 reemplazada")
                 tocar(app.buttons["masVisor"], "Más opciones")
@@ -256,8 +253,12 @@ final class Pruebas: XCTestCase {
                     sleep(3)
                     foto("e17 pregunta")
                     contestar()
-                    let o = leerAviso(20, ["Volvió", "No se pudo"])
-                    revisar(o.contains("Volvió"), "vuelve a la original (\(o))")
+                    sleep(4)
+                    tocar(app.buttons["masVisor"], "Más opciones")
+                    sleep(1)
+                    revisar(!app.buttons["Volver a la original"].exists, "vuelve a la original")
+                    foto("e18 original")
+                    punto(0.5, 0.6).tap()
                 }
             }
         }
@@ -404,6 +405,38 @@ final class Pruebas: XCTestCase {
         abrir()
         revisar(app.buttons["elegir"].exists && app.collectionViews["cuadricula"].firstMatch.isHittable, "al volver a abrir empieza en las fotos")
         foto("b08 abre otra vez en fotos")
+    }
+
+    /// Desde otra app: Compartir › Bajar abre la vista previa.
+    func testCompartir() {
+        abrir()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launch()
+        sleep(3)
+        safari.open(URL(string: "https://example.com/?v=https://www.pinterest.com/pin/664281013778109217/")!)
+        sleep(7)
+        foto("s01 safari")
+        func apretar(_ nombres: [String]) -> Bool {
+            for n in nombres where safari.buttons[n].firstMatch.exists {
+                safari.buttons[n].firstMatch.tap()
+                sleep(2)
+                return true
+            }
+            return false
+        }
+        if !apretar(["ShareButton", "Compartir", "Share"]) {
+            _ = apretar(["MoreMenuButton", "More", "Más", "PageFormatMenuButton", "Page Menu"])
+            foto("s02 menu")
+            if !apretar(["ShareButton", "Compartir", "Share", "Compartir…", "Share…"]) { decir("Safari: \(safari.buttons.allElementsBoundByIndex.prefix(40).map { "\($0.identifier)|\($0.label)" })") }
+        }
+        sleep(3)
+        foto("s03 compartir")
+        let b = safari.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Bajar', 'Galería'}")).firstMatch
+        if tocar(b, "Bajar, en el menú de compartir", espera: 10) {
+            revisar(app.wait(for: .runningForeground, timeout: 20), "compartir abre la app")
+            revisar(app.buttons["bajar"].firstMatch.waitForExistence(timeout: 60) || app.buttons["cerrar"].firstMatch.exists, "sale la vista previa del enlace")
+            foto("s04 vista previa")
+        }
     }
 
     /// Cuánto demora en abrir y qué tan parejo se desliza.
