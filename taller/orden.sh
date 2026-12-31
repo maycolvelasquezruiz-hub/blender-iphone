@@ -1,5 +1,4 @@
 source taller/cosas.sh
 compilar || exit 1
 instalar || exit 1
-mirar 700 abrir borrador pelicula musica
-salidas
+mirar 1500 inicio tiktok facebook instagram otras sesion pantallas buscar navegador copiar claro
