@@ -62,6 +62,7 @@ class Cuerpo:
         for s in "lr":
             self.largo[s] = ((e.cab("ante_" + s) - e.cab("brazo_" + s)).length, (e.cab("mano_" + s) - e.cab("ante_" + s)).length,
                              r["largo_muslo_" + s], r["largo_pierna_" + s])
+        self._anchos = None
         medio = "medio1_l" if "medio1_l" in e.m else None
         self.palma = (e.cab(medio) - e.cab("mano_l")).length if medio else .105 * self.k
         self.grueso = self._grueso_mano()
@@ -206,20 +207,69 @@ class Cuerpo:
         """El brazo suelto al costado. columpio: grados hacia adelante, para caminar."""
         r, sg = self.esq.r, SIG[s]
 
-        def f(c):
-            g = c.pec.to_euler("ZYX").z                      # cuelga derecho aunque el pecho se incline un poco
-            v = mezclar(rz(g), c.pec, .35)
-            ut = v @ (rx(-G(columpio - atras)) @ (ry(-sg * G(abre)) @ Vector((0, 0, -1))))
+        def brazo(v, ab):
+            ut = v @ (rx(-G(columpio - atras)) @ (ry(-sg * G(ab)) @ Vector((0, 0, -1))))
             ej = nor(v @ Vector((-1, sg * .12, 0)))          # el codo dobla hacia adelante
             ej = nor(ej - ut * ej.dot(ut))
             ft = Quaternion(ej, G(dobla + max(0.0, columpio) * .55)).to_matrix() @ ut
-            ft = nor(ft + v @ Vector((-sg * .10, 0, 0)))
+            return ut, ej, nor(ft + v @ Vector((-sg * .10, 0, 0)))
+
+        def f(c):
+            g = c.pec.to_euler("ZYX").z                      # cuelga derecho aunque el pecho se incline un poco
+            v = mezclar(rz(g), c.pec, .35)
+            ab = abre
+            ut, ej, ft = brazo(v, ab)
+            for _ in range(3):                               # la mano cae por fuera de la falda o de la cadera
+                falta = self._dentro_de_la_ropa(c, s, ut, ft)
+                if falta <= 0:
+                    break
+                ab = min(42.0, ab + math.degrees(falta))
+                ut, ej, ft = brazo(v, ab)
             ej2 = nor(ut.cross(ft), ej)
             U, F = giro_entre(r["brazo_" + s], r["codo_" + s], ut, ej2), giro_entre(r["ante_" + s], r["codo_" + s], ft, ej2)
             H = self.giro_mano(s, nor(ft + Vector((0, 0, -.25))), v @ (rz(sg * G(-14 + gira)) @ Vector((-sg, 0, 0))))
             F2, H2 = self._repartir(s, F, H)
             return U, F2, H2, self._sube_hombro(s, c.pec, ut)
         return f
+
+    def _ancho(self):
+        """Hasta dónde llegan de costado la cadera y la ropa a cada altura (desde la cadera, de abajo hacia arriba)."""
+        if self._anchos is None:
+            e, k = self.esq, self.k
+            c, z = e.cab("pelvis"), np.arange(-.46, .10, .02) * k
+            w = np.zeros(len(z))
+            brazos = []
+            for s in "lr":                                   # los brazos no cuentan
+                m = e.cab("mano_" + s)
+                brazos += [(e.cab("ante_" + s) - c, m - c), (m - c, m + e.r["mano_" + s] * self.palma * 2 - c)]
+            for o in self.rig.children_recursive:
+                if o.type != "MESH" or o.hide_get() or not o.vertex_groups:
+                    continue
+                p = np.empty(len(o.data.vertices) * 3, np.float32)
+                o.data.vertices.foreach_get("co", p)
+                T = np.array(self.Mi @ o.matrix_world)
+                p = p.reshape(-1, 3) @ T[:3, :3].T + T[:3, 3] - np.array(c)
+                p = p[(p[:, 2] > z[0] - .01 * k) & (p[:, 2] < z[-1] + .01 * k)]
+                for a, b in brazos:
+                    a, u = np.array(a), np.array(b) - np.array(a)
+                    q = p - a
+                    q -= np.clip(q @ u / max(1e-9, u @ u), 0, 1)[:, None] * u
+                    p = p[(q * q).sum(1) > (.10 * k) ** 2]
+                np.maximum.at(w, np.clip(np.rint((p[:, 2] - z[0]) / (.02 * k)).astype(int), 0, len(z) - 1), np.abs(p[:, 0]))
+            self._anchos = z, w
+        return self._anchos
+
+    def _dentro_de_la_ropa(self, c, s, ut, ft):
+        """Cuánto (en radianes de brazo) le falta a una mano colgada para quedar por fuera de la ropa."""
+        z, w = self._ancho()
+        S, a, b = c.P[self.i["brazo_" + s]], *self.largo[s][:2]
+        W, h, R = S + ut * a + ft * b, nor(ft + Vector((0, 0, -.25))), c.pel.transposed()
+        falta = -1.0
+        for d in (0, 1.0, 1.9):
+            p = W + h * self.palma * d
+            q = R @ (p - c.P[self.i["pelvis"]])
+            falta = max(falta, (float(np.interp(q.z, z, w)) + .034 * self.k - SIG[s] * q.x) / max(.1, (S - p).length))
+        return falta
 
     def _repartir(self, s, base, H):
         """La muñeca casi no gira sola: giran los huesos del antebrazo. Devuelve antebrazo y mano posibles."""

@@ -140,6 +140,7 @@
   double _grabandoDesde;
   double _ultimaBuena;
   BOOL _despierto, _dormiaAntes;
+  BOOL _conChat; /* con el chat abierto la ventanita se esconde: ese lado queda para ver la escena */
 }
 
 + (instancetype)uno
@@ -435,7 +436,7 @@
                        v.alpha = 1;
                      }];
   }
-  _previa.hidden = !AMSi(@"previa");
+  _previa.hidden = !AMSi(@"previa") || _conChat;
   [_previa decir:@"Abriendo la cámara…" color:UIColor.whiteColor];
   AMOrden(@{@"que" : @"abrir"});
   [self prenderCamara];
@@ -472,6 +473,7 @@
   AMOrden(@{@"que" : @"cerrar"});
   [self quitarElegir];
   _chat.hidden = YES;
+  _conChat = NO;
   [_chat endEditing:YES];
   [self marcar:_bIA si:NO];
   for (UIView *v in @[ _barra, _previa ]) {
@@ -516,7 +518,7 @@
 
 - (void)verLectura:(const ActorLectura &)l foto:(id)foto
 {
-  _previa.hidden = !AMSi(@"previa");
+  _previa.hidden = !AMSi(@"previa") || _conChat;
   [_previa ver:foto lectura:l espejo:l.fuente != AMFuenteAtras];
   /* Qué se ve, en palabras. */
   NSString *t;
@@ -729,6 +731,8 @@
     };
   }
   const BOOL ver = _chat.hidden;
+  _conChat = ver;
+  _previa.hidden = !AMSi(@"previa") || ver || !_abierto;
   _chat.hidden = NO;
   [_capa bringSubviewToFront:_chat];
   _chat.alpha = ver ? 0 : 1;

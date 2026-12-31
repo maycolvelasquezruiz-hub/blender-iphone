@@ -270,6 +270,7 @@ def camara(encuadre="medio_cuerpo", lado=0.0, altura=0.0, lente=None, personaje=
         k = vivo.contexto_3d()
         if k:
             k["space_data"].region_3d.view_perspective = "CAMERA"
+            vivo.acomodar_camara()
             vivo.redibujar()
     return {"camara": cam.name, "distancia_m": round(dist, 2), "lente_mm": lente}
 

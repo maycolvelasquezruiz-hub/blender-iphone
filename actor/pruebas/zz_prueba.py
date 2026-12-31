@@ -160,6 +160,20 @@ def prueba():
         while os.path.exists(p) and time.time() - t < 60:
             yield .2
         anotar("pantalla", n, "(%.1f s)" % (time.time() - t))
+    def marco(chat):
+        """Dónde quedó en la pantalla el cuadro de la cámara: tiene que caber donde nada lo tapa."""
+        from bpy_extras.view3d_utils import location_3d_to_region_2d as a2d
+        c, s = vivo.contexto_3d(), vivo.escena()
+        r, v = c["region"], c["space_data"].region_3d
+        P, H = max(a.x + a.width for a in c["screen"].areas), max(a.y + a.height for a in c["screen"].areas)
+        e = [a2d(r, v, s.camera.matrix_world @ (p * 3)) for p in s.camera.data.view_frame(scene=s)]
+        if v.view_perspective != "CAMERA" or None in e:
+            anotar("MAL: no está mirando por la cámara", v.view_perspective)
+            return
+        q = min((p.x + r.x) / P for p in e), 1 - max((p.y + r.y) / H for p in e), max((p.x + r.x) / P for p in e), 1 - min((p.y + r.y) / H for p in e)
+        h = vivo.HUECO_CHAT if chat else vivo.HUECO
+        bien = q[0] > h[0] - .01 and q[1] > h[1] - .01 and q[2] < h[2] + .01 and q[3] < h[3] + .01 and max((q[2] - q[0]) / (h[2] - h[0]), (q[3] - q[1]) / (h[3] - h[1])) > .95
+        anotar("bien:" if bien else "MAL:", "el cuadro de la cámara entra donde nada lo tapa", [round(x, 3) for x in q], "hueco", h, "vista", r.width, r.height)
     yield 6
     ventanas()
     yield from foto("01_boton")
@@ -224,6 +238,7 @@ def prueba():
     yield 2
     yield from foto("11_ia_escena")
     anotar("caben en la cámara:", dentro())
+    marco(True)
     # ............ la IA arma un lugar y hace actuar al personaje
     def pide(texto, guion, tope=90):
         GUION[:] = guion
@@ -272,6 +287,13 @@ def prueba():
     yield from pide("Su cara de cerca", [responde("", usar("camara", encuadre="primer_plano", personaje="Valeria", lado=12, altura=2)), responde("Listo.")])
     yield 1
     yield from foto("11f_cara")
+    marco(True)
+    tocar("alternarChat")  # sin el chat, la escena se agranda
+    yield 1.5
+    yield from foto("11g_sin_chat")
+    marco(False)
+    tocar("alternarChat")
+    yield 1.5
     yield from pide("Quita a Valeria y sigue con Sondra", [responde("", usar("personaje", accion="borrar", nombre="Valeria"), usar("personaje", accion="actuar_con", nombre="Sondra")), responde("Listo.")])
     vivo.aplicar_toma(vivo.guardadas("toma")[0])
     yield 1
@@ -324,6 +346,7 @@ def prueba():
     tocar("cerrar")
     yield 2
     yield from foto("17_cerrado")
+    anotar("la cámara volvió a su sitio:", V.marco is None)
     # el seguro de las luces: como si la app se hubiera cerrado mientras las mostraba
     open(os.path.join(lib.CARPETA, "probando_luces"), "w").close()
     tocar("cuidarPruebas")

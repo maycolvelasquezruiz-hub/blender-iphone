@@ -480,6 +480,8 @@ class Agente:
                 t = HACIENDO.get(nombre, "")
                 if t:
                     q = a.get("personaje") or a.get("nombre") or a.get("que") or a.get("objeto") or ("tu personaje" if nombre == "actuar" else "lo que falta")
+                    if nombre == "crear_personaje" and ficha.llano(str(q)) in self.en_principal(lambda: [ficha.llano(n) for n in vivo.personajes()]):
+                        t = "Cambiando a %s…"
                     self._paso(t % str(q).replace("_", " ") if "%s" in t else t, paso)
                 res = self._usar(nombre, a, paso)
                 fallas = fallas + 1 if isinstance(res, dict) and res.get("error") else 0

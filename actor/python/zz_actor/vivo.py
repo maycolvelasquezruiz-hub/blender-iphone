@@ -41,6 +41,8 @@ class Vivo:
         self.zona = "cuerpo"          # qué parte del personaje se ve al actuar
         self.vista = None             # cómo dejó la vista encuadrar(), para saber si la persona la movió
         self.chat = False             # el chat de la IA está abierto
+        self.marco = None             # lo mismo con el cuadro de la cámara (acercamiento y corrimiento), y cómo estaba antes
+        self.marco_antes = (0.0, 0.0, 0.0)
         self.adornos = None           # lo que se escondió de la vista mientras se actúa, para devolverlo
         self.por_volver = False
 
@@ -210,7 +212,10 @@ def vista_con_texturas():
 # Dónde se para el personaje en la pantalla (a lo ancho, cabeza, pies; de 0 a 1): a la derecha de la ventanita de la
 # cámara, con la cabeza en el hueco que dejan los botones de la app y los pies encima de la barra del Modo Actor.
 SITIO = (.65, .105, .8)
-SITIO_CHAT = (.485, .235, .8)  # con el chat de la IA abierto, a su izquierda
+SITIO_CHAT = (.32, .235, .8)  # con el chat de la IA abierto la ventanita se esconde: el centro de lo que queda libre
+# Mirando por la cámara, en qué hueco entra su cuadro completo (izquierda, arriba, derecha, abajo).
+HUECO = (.4, .115, .985, .8)
+HUECO_CHAT = (.075, .235, .562, .8)
 ZONAS = {"cuerpo": (0, 1.0), "medio": (.47, 1.0), "cara": (.79, 1.0)}
 
 
@@ -252,6 +257,48 @@ def encuadrar(rig=None, zona=None):
     redibujar()
 
 
+def _marco():
+    v = contexto_3d()["space_data"].region_3d
+    return v.view_camera_zoom, v.view_camera_offset[0], v.view_camera_offset[1]
+
+
+def acomodar_camara(solo_si_es_mio=False):
+    """Mirando por la cámara, deja su cuadro entero donde ni el chat ni los botones lo tapan. solo_si_es_mio: si la
+    persona ya lo movió o lo acercó con los dedos, no se toca."""
+    c, s = contexto_3d(), escena()
+    if not c or s.camera is None or c["space_data"].region_3d.view_perspective != "CAMERA":
+        return
+    if solo_si_es_mio and (V.marco is None or max(abs(a - b) for a, b in zip(_marco(), V.marco)) > 1e-3):
+        return
+    r, v, e = c["region"], c["space_data"].region_3d, s.render
+    W, H = r.width, r.height
+    if min(W, H) < 50:                                          # todavía no hay pantalla
+        return
+    if V.marco is None:
+        V.marco_antes = _marco()
+    ancho_p, alto_p = max(a.x + a.width for a in c["screen"].areas), max(a.y + a.height for a in c["screen"].areas)
+    x0, x1, y0, y1 = .04 * W, .96 * W, .06 * H, .94 * H         # en puntos de la vista, desde abajo
+    if ancho_p > alto_p and W > .85 * ancho_p and H > .85 * alto_p:
+        a, b, x, y = HUECO_CHAT if V.chat else HUECO
+        x0, x1, y0, y1 = a * ancho_p - r.x, x * ancho_p - r.x, (1 - y) * alto_p - r.y, (1 - b) * alto_p - r.y
+    asp = e.resolution_x * e.pixel_aspect_x / max(1, e.resolution_y * e.pixel_aspect_y)
+    ancho = min(x1 - x0, (y1 - y0) * asp)
+    f = max(ancho, ancho / asp) / max(W, H)                     # el lado largo del cuadro respecto al de la vista
+    v.view_camera_zoom = max(-30, min(600, 50 * (2 * math.sqrt(f) - math.sqrt(2))))
+    v.view_camera_offset = [max(-1, min(1, (.5 - (a + b) / 2 / t) / (2 * f))) for a, b, t in ((x0, x1, W), (y0, y1, H))]
+    V.marco = _marco()
+    redibujar()
+
+
+def soltar_camara():
+    """Al salir, el cuadro de la cámara vuelve a como lo tenía la persona."""
+    c = contexto_3d()
+    if c and V.marco is not None and max(abs(a - b) for a, b in zip(_marco(), V.marco)) < 1e-3:
+        v = c["space_data"].region_3d
+        v.view_camera_zoom, v.view_camera_offset = V.marco_antes[0], V.marco_antes[1:]
+    V.marco = None
+
+
 ADORNOS = ("show_bones", "show_outline_selected", "show_object_origins", "show_cursor", "show_relationship_lines", "show_extras")
 
 
@@ -291,7 +338,7 @@ def tras_deshacer(*_):
 @bpy.app.handlers.persistent
 def otro_archivo(*_):
     """Se abrió otro proyecto: nada de lo de antes sirve."""
-    V.esq = V.q = V.meta = V.vista = V.adornos = V.pendiente = None
+    V.esq = V.q = V.meta = V.vista = V.marco = V.adornos = V.pendiente = None
     V.suya, V.toma = {}, []
     if V.abierto:
         V.modo = "vivo"
@@ -519,6 +566,7 @@ def cerrar():
         deshacer_hasta_aqui("Modo Actor")
     V.abierto = False
     V.meta = None
+    soltar_camara()
     vista_limpia(False)
     redibujar()
     mandar_estado()
@@ -746,6 +794,7 @@ def atender(o):
         V.chat = bool(o.get("abierto"))
         if vista_mia():
             encuadrar()
+        acomodar_camara(True)
     elif que == "traer":
         traer(o.get("cual", ""))
     else:
