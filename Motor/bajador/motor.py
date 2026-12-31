@@ -763,7 +763,10 @@ def etiquetas(p):
 
         def uno(*claves):
             for c in claves:
-                v = t.get(c)
+                try:   # cada formato acepta solo sus propios nombres
+                    v = t.get(c)
+                except (KeyError, ValueError):
+                    continue
                 v = getattr(v, "text", v)
                 if v:
                     return str(v[0] if isinstance(v, (list, tuple)) else v).strip()
