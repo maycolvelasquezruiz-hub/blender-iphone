@@ -43,6 +43,14 @@ final class Pestanas: UITabBarController, UITabBarControllerDelegate {
         cambioDePestana()
     }
 
+    /// Deja una pantalla armada sin mostrarla.
+    func calentar(_ c: Cual) {
+        guard let v = tab(forIdentifier: c.rawValue)?.viewController, v.viewIfLoaded?.window == nil else { return }
+        v.view.frame = view.bounds
+        (v as? Alojada).map { _ = $0.sizeThatFits(in: view.bounds.size) }
+        v.view.layoutIfNeeded()
+    }
+
     var donde: Cual { selectedTab.flatMap { Cual(rawValue: $0.identifier) } ?? .fotos }
 
     func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) { cambioDePestana() }
