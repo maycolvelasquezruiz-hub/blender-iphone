@@ -131,8 +131,10 @@ struct Receta: Equatable {
     var adornos: [Adorno] = []
     /// Cuántas veces se borró algo.
     var borrados = 0
+    /// En los videos: corte, velocidad y sonido.
+    var tiempo = Tiempo()
 
     func intacta(_ foto: CGSize) -> Bool {
-        luz.quieta && filtro == 0 && !espejo && corte.esEntera(foto) && dibujo.strokes.isEmpty && adornos.isEmpty && borrados == 0
+        luz.quieta && filtro == 0 && !espejo && corte.esEntera(foto) && dibujo.strokes.isEmpty && adornos.isEmpty && borrados == 0 && tiempo.intacto
     }
 }

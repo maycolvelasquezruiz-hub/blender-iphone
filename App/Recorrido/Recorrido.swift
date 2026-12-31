@@ -190,6 +190,40 @@ enum Recorrido {
     }
 
     static weak var editor: EditorVC?
+    static weak var creador: Creador?
+
+    private static func primeras(_ n: Int, desde: Int = 0, videos: Bool = false) -> [PHAsset] {
+        let o = PHFetchOptions()
+        o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        if !videos { o.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue) }
+        let r = PHAsset.fetchAssets(with: o)
+        return (desde..<min(r.count, desde + n)).map { r.object(at: $0) }
+    }
+
+    /// Abre un creador, le toma una foto y guarda.
+    private static func crear(_ c: Creacion, _ nombre: String, _ a: [PHAsset], espera: Double = 4, guardar: Bool = true) async {
+        guard let v = Ventana.arriba else { return }
+        var nuevo: String?
+        let t = Date()
+        Crear.empezar(c, con: a, desde: v) { nuevo = $0 }
+        await esperar(espera)
+        await foto("k-\(nombre)")
+        guard guardar else { return await cerrarTodo() }
+        NotificationCenter.default.post(name: .init("recorrido-guardar"), object: nil)
+        _ = await hasta(150) { nuevo != nil }
+        await esperar(1.5)
+        guard let nuevo, let x = PHAsset.fetchAssets(withLocalIdentifiers: [nuevo], options: nil).firstObject else { return di("crear \(nombre): NO GUARDÓ") }
+        let peso = PHAssetResource.assetResources(for: x).first?.value(forKey: "fileSize") as? Int ?? 0
+        di("crear \(nombre): guardó en \(String(format: "%.1f", Date().timeIntervalSince(t) - espera - 1.5)) s, \(x.pixelWidth)×\(x.pixelHeight), \(String(format: "%.1f", x.duration)) s, \(Medida.peso(peso)), animada \(x.playbackStyle == .imageAnimated)")
+        await cerrarTodo()
+        let r = PHAsset.fetchAssets(withLocalIdentifiers: [nuevo], options: nil)
+        let vv = VisorVC(r, indice: 0, album: nil)
+        vv.modalPresentationStyle = .fullScreen
+        Ventana.arriba?.present(vv, animated: false)
+        await esperar(4)
+        await foto("k-\(nombre)-listo")
+        await cerrarTodo()
+    }
 
     /// Edita una foto como lo haría una persona y mira cómo queda.
     private static func editar(_ nombre: String, _ n: Int, _ pasos: [(String, @MainActor (Taller) -> Void)], guardar: Bool = false) async {
@@ -290,6 +324,15 @@ enum Recorrido {
                 ("7-sticker", { $0.modo = .sticker; $0.poner(.emoji("🦑"), ancho: 0.4) }),
                 ("8-dibujar", { $0.modo = .dibujar }),
             ], guardar: true)
+        case "crear":
+            await crear(.collage, "collage3", primeras(3, desde: 5))
+            await crear(.collage, "collage6", primeras(6, desde: 1))
+            await crear(.gif, "gif", primeras(6, desde: 6))
+            if let v = primeras(200, videos: true).first(where: { $0.mediaType == .video }) { await crear(.gif, "gif-video", [v]) }
+            await crear(.pelicula, "pelicula", primeras(4, desde: 5) + primeras(200, videos: true).filter { $0.mediaType == .video && $0.duration < 15 }.prefix(1), espera: 6)
+        case "video":
+            let v = primeras(200, videos: true).filter { $0.mediaType == .video }
+            for (i, a) in v.enumerated() { di("video \(i): \(a.pixelWidth)×\(a.pixelHeight) \(String(format: "%.1f", a.duration)) s") }
         case "borrador":
             await editar("borrar", 3, [
                 ("0-abre", { $0.modo = .borrar }),

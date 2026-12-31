@@ -34,7 +34,7 @@ struct BarraEditor: View {
     @ViewBuilder private var guardar: some View {
         let cara = ZStack {
             Text("Guardar").font(.system(size: 16, weight: .semibold)).opacity(t.guardando ? 0 : 1)
-            if t.guardando { ProgressView().tint(.black) }
+            if t.guardando { if let a = t.avance { Text("\(Int(a * 100)) %").font(.system(size: 16, weight: .semibold)).monospacedDigit() } else { ProgressView().tint(.black) } }
         }
         .foregroundStyle(.black).padding(.horizontal, 17).frame(height: 44)
         .background(.white.opacity(t.tocada ? 1 : 0.45), in: .capsule).contentShape(.capsule)
@@ -65,6 +65,8 @@ struct MandosEditor: View {
         VStack(spacing: 12) {
             Group {
                 switch t.modo {
+                case .cortar: PanelCortar()
+                case .sonido: PanelSonido()
                 case .girar: PanelGirar()
                 case .luz: PanelLuz()
                 case .filtros: PanelFiltros()
@@ -88,7 +90,7 @@ struct MandosEditor: View {
 
     private var modos: some View {
         HStack(spacing: 0) {
-            ForEach(Taller.Modo.allCases) { m in
+            ForEach(t.modos) { m in
                 let si = t.modo == m
                 Button { withAnimation(.snappy(duration: 0.3)) { t.modo = m } } label: {
                     VStack(spacing: 4) {
@@ -110,7 +112,13 @@ struct MandosEditor: View {
 
     /// Mantener presionado para ver cómo era.
     @ViewBuilder private var comparar: some View {
-        if t.tocada, [.luz, .filtros, .borrar].contains(t.modo) {
+        if t.video != nil {
+            Button { t.alJugar?() } label: {
+                Image(systemName: t.andando ? "pause.fill" : "play.fill").font(.system(size: 18, weight: .bold)).contentTransition(.symbolEffect(.replace)).frame(width: 46, height: 46).contentShape(.circle)
+            }
+            .glassEffect(.regular.interactive(), in: .circle).padding(.trailing, 14)
+            .accessibilityLabel(t.andando ? "Pausar" : "Reproducir").accessibilityIdentifier("jugarEditor")
+        } else if t.tocada, [.luz, .filtros, .borrar].contains(t.modo) {
             Image(systemName: "square.split.2x1").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44).contentShape(.circle)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .onLongPressGesture(minimumDuration: 60, maximumDistance: 200) {} onPressingChanged: { t.comparando = $0 }
@@ -240,6 +248,213 @@ private struct BotonBlanco: View {
                 .background(.white.opacity(vale || ocupado ? 1 : 0.4), in: .capsule).contentShape(.capsule)
         }
         .glassEffect(.clear.interactive(), in: .capsule)
+    }
+}
+
+// MARK: - Cortar y sonido (videos)
+
+private struct PanelCortar: View {
+    @Environment(Taller.self) private var t
+    private static let velocidades: [(String, Double)] = [("0.25×", 0.25), ("0.5×", 0.5), ("0.75×", 0.75), ("1×", 1), ("1.25×", 1.25), ("1.5×", 1.5), ("2×", 2), ("3×", 3), ("4×", 4)]
+
+    var body: some View {
+        let x = t.receta.tiempo
+        VStack(spacing: 13) {
+            HStack {
+                Text(Fecha.duracion(x.desde) + " – " + Fecha.duracion(x.hasta)).opacity(0.75)
+                Spacer()
+                Text("Queda de \(reloj(x.dura))")
+            }
+            .font(.system(size: 13, weight: .semibold)).monospacedDigit().padding(.horizontal, 20)
+            TiraCorte().frame(height: 56).padding(.horizontal, 14)
+            ScrollViewReader { sv in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "speedometer").font(.system(size: 17, weight: .semibold)).opacity(0.8).padding(.trailing, 2)
+                        ForEach(Self.velocidades, id: \.1) { v in
+                            Pastilla(texto: v.0, activa: x.velocidad == v.1) { withAnimation(.snappy(duration: 0.2)) { t.hacer { $0.tiempo.velocidad = v.1 } } }.id(v.1)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .scrollClipDisabled()
+                .onAppear { sv.scrollTo(x.velocidad, anchor: .center) }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: x.velocidad)
+    }
+
+    private func reloj(_ s: Double) -> String { s < 60 ? String(format: "%.1f s", s) : Fecha.duracion(s) }
+}
+
+/// Los cuadros del video con una manija en cada punta.
+private struct TiraCorte: View {
+    @Environment(Taller.self) private var t
+    @State private var inicio: Double?
+
+    var body: some View {
+        GeometryReader { g in
+            let x = t.receta.tiempo, m: CGFloat = 18, w = g.size.width - m * 2, h = g.size.height
+            let px: (Double) -> CGFloat = { m + CGFloat($0 / max(x.total, 0.01)) * w }
+            let a = px(x.desde), b = px(x.hasta)
+            ZStack(alignment: .topLeading) {
+                HStack(spacing: 0) {
+                    ForEach(0..<10, id: \.self) { i in
+                        Group { if t.cuadros.indices.contains(i) { Image(uiImage: t.cuadros[i]).resizable().scaledToFill() } else { Color.white.opacity(0.1) } }
+                            .frame(width: w / 10, height: h - 8).clipped()
+                    }
+                }
+                .clipShape(.rect(cornerRadius: 9, style: .continuous))
+                .offset(x: m, y: 4)
+                Color.black.opacity(0.6).frame(width: max(0, a - m), height: h - 8).offset(x: m, y: 4)
+                Color.black.opacity(0.6).frame(width: max(0, m + w - b), height: h - 8).offset(x: b, y: 4)
+                // El marco blanco con sus manijas
+                RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(.white, lineWidth: 4).frame(width: b - a + m * 2, height: h).offset(x: a - m)
+                    .allowsHitTesting(false)
+                manija("chevron.compact.left", redonda: .leading).offset(x: a - m)
+                    .gesture(arrastre(w, x.total, { x.desde }) { s in t.cambiar { $0.tiempo.desde = min(max(0, s), $0.tiempo.hasta - minimo($0.tiempo)) }; t.alIr?(t.receta.tiempo.desde, false) })
+                    .accessibilityIdentifier("manijaInicio")
+                manija("chevron.compact.right", redonda: .trailing).offset(x: b)
+                    .gesture(arrastre(w, x.total, { x.hasta }) { s in t.cambiar { $0.tiempo.hasta = max(min($0.tiempo.total, s), $0.tiempo.desde + minimo($0.tiempo)) }; t.alIr?(t.receta.tiempo.hasta, false) })
+                    .accessibilityIdentifier("manijaFin")
+                Capsule().fill(.white).frame(width: 4, height: h + 8).shadow(color: .black.opacity(0.5), radius: 2)
+                    .offset(x: min(max(px(t.va), a), b) - 2, y: -4).allowsHitTesting(false)
+            }
+            .contentShape(.rect)
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { d in
+                    if t.andando { t.alJugar?() }
+                    t.alIr?(min(max(Double((d.location.x - m) / w) * x.total, x.desde), x.hasta), false)
+                }
+                .onEnded { d in t.alIr?(min(max(Double((d.location.x - m) / w) * x.total, x.desde), x.hasta), true) })
+        }
+    }
+
+    private func minimo(_ x: Tiempo) -> Double { min(0.3, x.total) }
+
+    private func manija(_ i: String, redonda: HorizontalEdge) -> some View {
+        UnevenRoundedRectangle(cornerRadii: redonda == .leading ? .init(topLeading: 13, bottomLeading: 13) : .init(bottomTrailing: 13, topTrailing: 13), style: .continuous).fill(.white)
+            .overlay { Image(systemName: i).font(.system(size: 20, weight: .heavy)).foregroundStyle(.black.opacity(0.7)) }
+            .frame(width: 18).contentShape(.rect.inset(by: -12))
+    }
+
+    private func arrastre(_ w: CGFloat, _ total: Double, _ de: @escaping () -> Double, _ mover: @escaping (Double) -> Void) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { d in
+                if inicio == nil {
+                    inicio = de()
+                    if t.andando { t.alJugar?() }
+                }
+                mover((inicio ?? 0) + Double(d.translation.width / w) * total)
+            }
+            .onEnded { _ in
+                inicio = nil
+                t.anotar()
+                t.alIr?(t.receta.tiempo.desde, true)
+                if !t.andando { t.alJugar?() }
+            }
+    }
+}
+
+private struct PanelSonido: View {
+    @Environment(Taller.self) private var t
+
+    var body: some View {
+        let x = t.receta.tiempo, c = x.cancion.flatMap { id in Musica.uno.canciones.first { $0.id == id } }
+        VStack(spacing: 11) {
+            Button { t.alPedirMusica?() } label: {
+                HStack(spacing: 12) {
+                    if let c {
+                        Caratula(cancion: c, lado: 38)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(c.titulo).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                            Text("Toca para cambiarla").font(.caption).opacity(0.7)
+                        }
+                    } else {
+                        Image(systemName: "music.note").font(.system(size: 18, weight: .semibold))
+                        Text("Ponerle una canción de tu música").font(.system(size: 15.5, weight: .semibold))
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).opacity(0.6)
+                }
+                .padding(.leading, c == nil ? 18 : 9).padding(.trailing, 18).frame(height: 54).contentShape(.capsule)
+            }
+            .glassEffect(.regular.interactive(), in: .capsule).accessibilityIdentifier("elegirMusica")
+            if let c {
+                volumen("Canción", "music.note", x.volumenCancion) { v in t.cambiar { $0.tiempo.volumenCancion = v } }
+                if c.duracion > 5 {
+                    HStack(spacing: 12) {
+                        Text("Empieza en").font(.system(size: 14, weight: .semibold))
+                        Desliza(valor: x.desdeCancion / c.duracion) { v in t.cambiar { $0.tiempo.desdeCancion = min(v * c.duracion, c.duracion - 2) } } fin: { t.anotar() }
+                        Text(Fecha.duracion(x.desdeCancion)).font(.system(size: 13, weight: .semibold)).monospacedDigit().frame(width: 40, alignment: .trailing)
+                    }
+                    .padding(.horizontal, 18).frame(height: 48).glassEffect(.regular, in: .capsule)
+                }
+            }
+            volumen("Video", x.volumen == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill", x.volumen) { v in t.cambiar { $0.tiempo.volumen = v < 0.03 ? 0 : v } }
+        }
+        .padding(.horizontal, 14)
+    }
+
+    private func volumen(_ n: String, _ i: String, _ v: Float, _ mover: @escaping (Float) -> Void) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: i).font(.system(size: 15, weight: .semibold)).frame(width: 24)
+            Text(n).font(.system(size: 14, weight: .semibold)).frame(width: 62, alignment: .leading)
+            Desliza(valor: Double(v)) { mover(Float($0)) } fin: { t.anotar() }
+            Text("\(Int((v * 100).rounded()))").font(.system(size: 13, weight: .semibold)).monospacedDigit().frame(width: 30, alignment: .trailing)
+        }
+        .padding(.horizontal, 18).frame(height: 48).glassEffect(.regular, in: .capsule)
+    }
+}
+
+/// Un deslizador que recién avisa al soltar: rearmar el sonido a cada rato lo cortaría.
+private struct Desliza: View {
+    var valor: Double
+    var mover: (Double) -> Void
+    var fin: () -> Void
+    @State private var moviendo: Double?
+    var body: some View {
+        Slider(value: Binding(get: { moviendo ?? valor }, set: { moviendo = $0 }), in: 0...1) { tocando in
+            guard !tocando, let m = moviendo else { return }
+            mover(m)
+            fin()
+            moviendo = nil
+        }
+        .tint(.white)
+    }
+}
+
+/// La lista de tu música, para ponerle una al video.
+struct ElegirMusica: View {
+    @Environment(Musica.self) private var musica
+    var elegir: (Cancion?) -> Void
+    var body: some View {
+        NavigationStack {
+            List {
+                Button { elegir(nil) } label: { Label("Sin música", systemImage: "speaker.slash").frame(height: 40) }
+                ForEach(musica.canciones) { c in
+                    Button { elegir(c) } label: {
+                        HStack(spacing: 13) {
+                            Caratula(cancion: c, lado: 46)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(c.titulo).lineLimit(1)
+                                Text(c.autor).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Text(Medida.tiempo(c.duracion)).font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .accessibilityIdentifier("cancionVideo")
+                }
+                if musica.canciones.isEmpty { Text("Todavía no tienes canciones. En Bajar, elige «Solo música» y aparecerán aquí.").foregroundStyle(.secondary) }
+            }
+            .buttonStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .navigationTitle("Tu música")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .task { await musica.reconocer() }
     }
 }
 

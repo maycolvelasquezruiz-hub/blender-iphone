@@ -6,15 +6,19 @@ import UIKit
 @MainActor @Observable
 final class Taller {
     enum Modo: Int, CaseIterable, Identifiable {
-        case girar, luz, filtros, dibujar, texto, sticker, borrar
+        case cortar, sonido, girar, luz, filtros, dibujar, texto, sticker, borrar
         var id: Int { rawValue }
-        var nombre: String { ["Girar", "Luz", "Filtros", "Dibujar", "Texto", "Sticker", "Borrar"][rawValue] }
-        var icono: String { ["crop.rotate", "sun.max", "camera.filters", "scribble.variable", "textformat", "face.smiling", "eraser"][rawValue] }
+        var nombre: String { ["Cortar", "Sonido", "Girar", "Luz", "Filtros", "Dibujar", "Texto", "Sticker", "Borrar"][rawValue] }
+        var icono: String { ["scissors", "music.note", "crop.rotate", "sun.max", "camera.filters", "scribble.variable", "textformat", "face.smiling", "eraser"][rawValue] }
+        static let deFoto: [Modo] = [.girar, .luz, .filtros, .dibujar, .texto, .sticker, .borrar]
+        static let deVideo: [Modo] = [.cortar, .sonido, .girar, .luz, .filtros, .dibujar, .texto, .sticker]
     }
     enum Pluma: Int, CaseIterable { case lapicero, marcador, resaltador, lapiz, goma }
     enum Marcador: Int, CaseIterable { case tocar, pincel, lazo }
 
     @ObservationIgnored let foto: FotoEditable
+    @ObservationIgnored let video: VideoEditable?
+    var modos: [Modo] { video == nil ? Modo.deFoto : Modo.deVideo }
     @ObservationIgnored var estudio: Cocina.Estudio?
     private(set) var receta: Receta
     private(set) var pasos: [Receta]
@@ -38,6 +42,18 @@ final class Taller {
     var hayMarca = false
     var borrando = false
 
+    // Video
+    var cuadros: [UIImage] = []
+    /// Por dónde va, en segundos del original.
+    var va = 0.0
+    var andando = false
+    /// Cuánto falta para terminar de guardar.
+    var avance: Double?
+    @ObservationIgnored var alIr: ((Double, _ exacto: Bool) -> Void)?
+    @ObservationIgnored var alJugar: (() -> Void)?
+    @ObservationIgnored var alTiempo: ((Tiempo) -> Void)?
+    @ObservationIgnored var alPedirMusica: (() -> Void)?
+
     var comparando = false { didSet { if comparando != oldValue { alPintar?() } } }
     var guardando = false
     var cargando = true
@@ -56,12 +72,18 @@ final class Taller {
     @ObservationIgnored var alCancelar: (() -> Void)?
     @ObservationIgnored var alMedir: ((CGFloat) -> Void)?
 
-    init(_ f: FotoEditable) {
+    init(_ f: FotoEditable, video v: VideoEditable? = nil) {
         foto = f
+        video = v
         var r = Receta()
         r.corte = Corte(entera: f.tam)
+        if let v {
+            r.tiempo.total = v.dura
+            r.tiempo.hasta = v.dura
+        }
         receta = r
         pasos = [r]
+        if v != nil { modo = .cortar }
     }
 
     var tocada: Bool { !receta.intacta(foto.tam) }
@@ -107,6 +129,7 @@ final class Taller {
 
     private func avisar(_ antes: Receta, animado: Bool = false) {
         if antes.corte != receta.corte { alMover?(animado) }
+        if antes.tiempo != receta.tiempo { alTiempo?(antes.tiempo) }
         if antes.dibujo != receta.dibujo || antes.adornos != receta.adornos { alAdornar?() }
         if antes.luz != receta.luz || antes.filtro != receta.filtro || antes.fuerza != receta.fuerza || antes.espejo != receta.espejo || antes.borrados != receta.borrados
             || (receta.luz[.vineta] != 0 && antes.corte != receta.corte) { alPintar?() }

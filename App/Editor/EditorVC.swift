@@ -1,3 +1,4 @@
+import AVFoundation
 import PencilKit
 import Photos
 import PhotosUI
@@ -5,7 +6,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// El editor de fotos: girar, luz, filtros, dibujar, texto, stickers y borrar objetos.
+/// El editor de fotos y videos: cortar, girar, luz, filtros, dibujar, texto, stickers, música y borrar objetos.
 final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelegate, UIGestureRecognizerDelegate, PHPickerViewControllerDelegate {
     private let asset: PHAsset
     /// Llega cuando se guardó: la copia nueva, o nada si se reemplazó la original.
@@ -92,6 +93,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
     }
 
     private func traer() {
+        if asset.mediaType == .video { return traerVideo() }
         let o = PHContentEditingInputRequestOptions()
         o.isNetworkAccessAllowed = true
         o.canHandleAdjustmentData = { _ in false }
@@ -126,6 +128,35 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
     }
     private var entrada: PHContentEditingInput?
 
+    private func traerVideo() {
+        let o = PHVideoRequestOptions()
+        o.isNetworkAccessAllowed = true
+        o.deliveryMode = .highQualityFormat
+        o.progressHandler = { [weak self] p, _, _, _ in
+            DispatchQueue.main.async {
+                guard let self, self.taller == nil else { return }
+                self.aviso.text = "Trayendo el video original… \(Int(p * 100)) %"
+                self.aviso.alpha = 1
+            }
+        }
+        PHImageManager.default().requestAVAsset(forVideo: asset, options: o) { [weak self] a, _, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                guard let a, let v = await VideoEditable(a), let c = await v.cuadro(en: min(0.05, v.dura / 2)) else { return self.noSePudo() }
+                let f = FotoEditable(c, asset: self.asset)
+                self.trabajo.async {
+                    let k = min(1, 1600 / max(f.tam.width, f.tam.height)), t = CGSize(width: (f.tam.width * k).rounded(), height: (f.tam.height * k).rounded())
+                    guard let g = Cocina.unica.fijar(Cocina.unica.escalar(f.base(0, hdr: false), a: t), ancho: Int(t.width), alto: Int(t.height)) else { return }
+                    let e = Cocina.unica.estudiar(g).map { Cocina.Estudio(mapa: Cocina.mapaGlobal, auto: $0.auto) }
+                    DispatchQueue.main.async {
+                        self.video = v
+                        self.armar(f, g, e)
+                    }
+                }
+            }
+        }
+    }
+
     private func noSePudo() {
         espera.stopAnimating()
         let a = UIAlertController(title: "No pude abrir esta foto", message: "Puede que esté en iCloud y no haya internet.", preferredStyle: .alert)
@@ -137,10 +168,10 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
     private func armar(_ f: FotoEditable, _ grande: CIImage, _ estudio: Cocina.Estudio?) {
         foto = f
         previaGrande = grande
-        taller = Taller(f)
+        taller = Taller(f, video: video)
         taller.estudio = estudio
         marca = Marca(f.tam)
-        lienzo = LienzoMetal(brilla: f.brilla, transparente: f.transparente)
+        lienzo = LienzoMetal(brilla: f.brilla || video?.brilla == true, transparente: f.transparente)
 
         rollo.frame = view.bounds
         rollo.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -209,9 +240,176 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
         UIView.animate(withDuration: 0.3) { for v in [self.rollo, self.arriba.view!, self.abajo.view!] as [UIView] { v.alpha = 1 } }
         taller.cargando = false
         hacerMiniaturas()
+        if video != nil { prenderVideo() }
         #if DEBUG
         Recorrido.editor = self
         #endif
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed { apagarVideo() }
+    }
+
+    // MARK: Video
+
+    private var video: VideoEditable?
+    private var jugador: AVPlayer?
+    private var salida: AVPlayerItemVideoOutput?
+    private var reloj: CADisplayLink?
+    private var cuadro: CIImage?
+    private var armado = 0
+    private var arrastrando = false
+    private var buscando = false
+    private var porBuscar: (Double, Bool)?
+
+    private func prenderVideo() {
+        taller.alIr = { [weak self] s, exacto in self?.ir(s, exacto: exacto) }
+        taller.alJugar = { [weak self] in self?.alternar() }
+        taller.alTiempo = { [weak self] antes in self?.cambioDeTiempo(antes) }
+        taller.alPedirMusica = { [weak self] in self?.elegirMusica() }
+        let j = AVPlayer()
+        j.actionAtItemEnd = .pause
+        j.isMuted = false
+        jugador = j
+        let r = CADisplayLink(target: self, selector: #selector(tic))
+        r.add(to: .main, forMode: .common)
+        reloj = r
+        Musica.callar()
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        rearmar(andar: true)
+        NotificationCenter.default.addObserver(self, selector: #selector(seFue), name: UIApplication.willResignActiveNotification, object: nil)
+        guard let v = video else { return }
+        Task { [weak self] in
+            for i in 0..<10 {
+                guard let c = await v.cuadro(en: v.dura * (Double(i) + 0.5) / 10, lado: 180) else { continue }
+                self?.taller.cuadros.append(UIImage(cgImage: c))
+            }
+        }
+    }
+
+    private func apagarVideo() {
+        reloj?.invalidate()
+        reloj = nil
+        jugador?.pause()
+        jugador?.replaceCurrentItem(with: nil)
+        jugador = nil
+        if video != nil { Sonido.soltar() }
+    }
+
+    @objc private func seFue() { jugador?.pause(); taller?.andando = false }
+
+    /// Vuelve a armar el video cuando cambia la velocidad, el volumen o la música.
+    private func rearmar(andar: Bool? = nil) {
+        guard let v = video else { return }
+        armado += 1
+        let n = armado, t = taller.receta.tiempo, corria = andar ?? taller.andando, donde = taller.va
+        Task { [weak self] in
+            guard let a = try? await v.armar(t, entero: true), let self, self.armado == n, let j = self.jugador else { return }
+            let i = AVPlayerItem(asset: a.mezcla)
+            i.audioMix = a.sonido
+            i.audioTimePitchAlgorithm = .spectral
+            let s = AVPlayerItemVideoOutput(pixelBufferAttributes: [
+                kCVPixelBufferPixelFormatTypeKey as String: v.brilla ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                kCVPixelBufferMetalCompatibilityKey as String: true,
+                kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+            ])
+            i.add(s)
+            self.salida = s
+            self.buscando = false
+            self.porBuscar = nil
+            j.replaceCurrentItem(with: i)
+            await j.seek(to: CMTime(seconds: min(max(donde, t.desde), t.hasta) / t.velocidad, preferredTimescale: 90000), toleranceBefore: .zero, toleranceAfter: .zero)
+            if corria { j.play(); self.taller.andando = true }
+        }
+    }
+
+    private func cambioDeTiempo(_ antes: Tiempo) {
+        let t = taller.receta.tiempo
+        if t.velocidad != antes.velocidad || t.cancion != antes.cancion || t.volumen != antes.volumen || t.volumenCancion != antes.volumenCancion || t.desdeCancion != antes.desdeCancion
+            || (t.cancion != nil && !arrastrando) { rearmar() }
+    }
+
+    private func alternar() {
+        guard let j = jugador else { return }
+        if taller.andando {
+            j.pause()
+            taller.andando = false
+        } else {
+            let t = taller.receta.tiempo
+            if taller.va >= t.hasta - 0.06 || taller.va < t.desde - 0.02 { ir(t.desde, exacto: true) }
+            j.play()
+            taller.andando = true
+        }
+    }
+
+    /// Salta a un momento del original. Mientras el dedo se mueve no se amontonan los pedidos.
+    private func ir(_ s: Double, exacto: Bool) {
+        taller.va = s
+        guard let j = jugador else { return }
+        guard !buscando || exacto else {
+            porBuscar = (s, exacto)
+            return
+        }
+        buscando = true
+        porBuscar = nil
+        let m = exacto ? CMTime.zero : CMTime(value: 1, timescale: 20), n = armado
+        j.seek(to: CMTime(seconds: s / taller.receta.tiempo.velocidad, preferredTimescale: 90000), toleranceBefore: m, toleranceAfter: m) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self, self.armado == n else { return }
+                self.buscando = false
+                if let p = self.porBuscar { self.ir(p.0, exacto: p.1) }
+            }
+        }
+    }
+
+    @objc private func tic() {
+        guard let s = salida, let j = jugador else { return }
+        let ahora = s.itemTime(forHostTime: CACurrentMediaTime())
+        if s.hasNewPixelBuffer(forItemTime: ahora), let b = s.copyPixelBuffer(forItemTime: ahora, itemTimeForDisplay: nil) {
+            cuadro = CIImage(cvPixelBuffer: b)
+            pintar()
+        }
+        guard taller.andando, !buscando else { return }
+        let t = taller.receta.tiempo, va = j.currentTime().seconds * t.velocidad
+        if va >= t.hasta - 0.01 || (j.rate == 0 && va >= t.total - 0.1) {
+            ir(t.desde, exacto: true)
+            j.play()
+        } else if abs(va - taller.va) > 0.02 { taller.va = va }
+    }
+
+    private func elegirMusica() {
+        let v = UIHostingController(rootView: ElegirMusica { [weak self] c in
+            guard let self else { return }
+            self.dismiss(animated: true)
+            guard let c else { return self.taller.hacer { $0.tiempo.cancion = nil } }
+            self.avisar("Preparando la canción…", "music.note", dura: 0)
+            Task {
+                let bien = await self.video?.alistar(c) == true
+                Aviso.quitar()
+                guard bien else { return self.avisar("No pude usar esa canción", "exclamationmark.triangle.fill") }
+                self.taller.hacer {
+                    $0.tiempo.cancion = c.id
+                    $0.tiempo.desdeCancion = 0
+                }
+                if !self.taller.andando { self.alternar() }
+            }
+        }.environment(Musica.uno))
+        v.overrideUserInterfaceStyle = .dark
+        v.sheetPresentationController?.detents = [.medium(), .large()]
+        v.sheetPresentationController?.prefersGrabberVisible = true
+        present(v, animated: true)
+    }
+
+    /// El cuadro que se está viendo, derecho y del tamaño de la pantalla.
+    private func cuadroChico() -> CIImage? {
+        guard let c = cuadro, let v = video else { return nil }
+        let i = v.enderezar(c), w = min(i.extent.width, max(320, (escala * foto.tam.width * view.traitCollection.displayScale * min(max(rollo.zoomScale, 1), 3)).rounded()))
+        let k = w / i.extent.width
+        guard k < 0.98 else { return i }
+        let h = (i.extent.height * k).rounded()
+        return i.transformed(by: CGAffineTransform(scaleX: k, y: h / i.extent.height), highQualityDownsample: true).cropped(to: CGRect(x: 0, y: 0, width: w, height: h))
     }
 
     private func enlazarTaller() {
@@ -300,7 +498,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
 
     /// Ajusta la vista previa a los puntos que de verdad se ven.
     private func afinar() {
-        guard previaGrande != nil else { return }
+        guard previaGrande != nil, video == nil else { return }
         let quiere = min(previaGrande.extent.width, (escala * foto.tam.width * view.traitCollection.displayScale * min(max(rollo.zoomScale, 1), 4)).rounded())
         guard previa == nil || abs(quiere - anchoPrevia) / max(anchoPrevia, 1) > 0.12, !preparando else { return }
         let grande = previaGrande!, alto = (quiere * foto.tam.height / foto.tam.width).rounded()
@@ -320,7 +518,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
     }
 
     private func pintar() {
-        guard let p = previa ?? previaGrande else { return }
+        guard let p = cuadroChico() ?? previa ?? previaGrande else { return }
         let r = taller.receta
         let sin = taller.comparando
         var i = sin ? p : Cocina.unica.colorear(p, r, mapa: taller.estudio?.mapa, entero: foto.tam)
@@ -328,7 +526,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
         lienzo.mostrar(i)
         capaDibujo.isHidden = sin
         for v in vistas.values { v.isHidden = sin }
-        if r.borrados != borradosVistos { cambioDeBase() }
+        if video == nil, r.borrados != borradosVistos { cambioDeBase() }
     }
     private var borradosVistos = 0
 
@@ -478,6 +676,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
         rollo.isUserInteractionEnabled = m != .girar && m != .dibujar
         cajaGuardada = nil
         if m == .borrar { Borrador.unico.preparar() }
+        if m == .dibujar, taller.andando { alternar() }
         medirArea()
         colocar(animado: true)
         if m == .dibujar { ponerPlumas() }
@@ -912,7 +1111,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
     }
 
     private func cerrar() {
-        if let m = taller?.estudio?.mapa { Cocina.unica.olvidar(m) }
+        if let m = taller?.estudio?.mapa, m != Cocina.mapaGlobal { Cocina.unica.olvidar(m) }
         dismiss(animated: true)
     }
 
@@ -922,6 +1121,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
         guard taller.tocada else { return cerrar() }
         taller.guardando = true
         taller.elegido = nil
+        if video != nil { return guardarVideo(copia: copia) }
         let r = taller.receta, f = foto!, e = taller.estudio, a = asset, entrada = entrada
         let tarea = UIApplication.shared.beginBackgroundTask(withName: "guardar foto")
         let fin: (Bool, String?) -> Void = { [weak self] bien, id in
@@ -956,6 +1156,46 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
                     DispatchQueue.main.async { fin(false, nil) }
                 }
             }
+        }
+    }
+
+    private func guardarVideo(copia: Bool) {
+        guard let v = video else { return }
+        if taller.andando { alternar() }
+        taller.avance = 0
+        let r = taller.receta, a = asset
+        let tarea = UIApplication.shared.beginBackgroundTask(withName: "guardar video")
+        UIApplication.shared.isIdleTimerDisabled = true
+        Task { [weak self] in
+            var bien = false, id: String?
+            do {
+                let paso: (Double) -> Void = { p in Task { @MainActor in self?.taller.avance = p } }
+                if copia {
+                    let u = Compartir.nuevo("Editado.mov")
+                    try await v.exportar(r, a: u, avance: paso)
+                    id = await withCheckedContinuation { c in Biblioteca.unica.guardarCopia(u, de: a, video: true) { c.resume(returning: $0) } }
+                    bien = id != nil
+                } else {
+                    let o = PHContentEditingInputRequestOptions()
+                    o.isNetworkAccessAllowed = true
+                    o.canHandleAdjustmentData = { _ in false }
+                    let e: PHContentEditingInput? = await withCheckedContinuation { c in a.requestContentEditingInput(with: o) { e, _ in c.resume(returning: e) } }
+                    guard let e else { throw FotoEditable.Falla.noSePudo }
+                    let s = PHContentEditingOutput(contentEditingInput: e)
+                    try await v.exportar(r, a: s.renderedContentURL, avance: paso)
+                    s.adjustmentData = PHAdjustmentData(formatIdentifier: "com.jairo.galeria.editor", formatVersion: "1", data: Data("1".utf8))
+                    bien = await withCheckedContinuation { c in Biblioteca.unica.reemplazar(a, con: s) { c.resume(returning: $0) } }
+                }
+            } catch { NSLog("editor: no se pudo guardar el video \(error)") }
+            UIApplication.shared.endBackgroundTask(tarea)
+            UIApplication.shared.isIdleTimerDisabled = false
+            guard let self else { return }
+            self.taller.guardando = false
+            self.taller.avance = nil
+            guard bien else { return self.avisar("No se pudo guardar", "exclamationmark.triangle.fill") }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            self.alTerminar?(id)
+            self.cerrar()
         }
     }
 

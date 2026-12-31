@@ -30,6 +30,14 @@ final class Cocina {
             } catch { NSLog("editor: el color no compila \(error)") }
         }
         programa = p
+        // Un mapa que no separa zonas: para los videos.
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg16Float, width: 1, height: 1, mipmapped: false)
+        d.usage = .shaderRead
+        if let t = aparato.makeTexture(descriptor: d) {
+            var uno: [Float16] = [1, 0]
+            t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &uno, bytesPerRow: 4)
+            texturas[Cocina.mapaGlobal] = t
+        }
     }
 
     // MARK: Texturas que usa el color

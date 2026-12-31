@@ -611,8 +611,9 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
     private func accionesElegidas() -> [Accion] {
         [
             Accion(id: "compartirElegidas", titulo: "Compartir", icono: "square.and.arrow.up") { [weak self] in self?.compartirElegidas() },
-            Accion(id: "favoritoElegidas", titulo: "Favorito", icono: "heart") { [weak self] in self?.favoritoElegidas() },
+            Accion(id: "crearElegidas", titulo: "Crear", icono: "sparkles") { [weak self] in self?.crearElegidas() },
             Accion(id: "albumElegidas", titulo: "Álbum", icono: "rectangle.stack.badge.plus") { [weak self] in self?.albumElegidas() },
+            Accion(id: "favoritoElegidas", titulo: "Favorito", icono: "heart") { [weak self] in self?.favoritoElegidas() },
             Accion(id: "borrarElegidas", titulo: "Borrar", icono: "trash") { [weak self] in self?.borrarElegidas() },
         ]
     }
@@ -628,7 +629,8 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
             navigationItem.subtitle = nil
         }
         if !eligiendo { actualizarTitulo() }
-        for id in ["compartirElegidas", "favoritoElegidas", "albumElegidas", "borrarElegidas"] { barra.activar(id, n > 0) }
+        for id in ["compartirElegidas", "crearElegidas", "favoritoElegidas", "albumElegidas", "borrarElegidas"] { barra.activar(id, n > 0) }
+        if n == 0 { Burbujas.quitar() }
     }
 
     private func renumerar() {
@@ -742,6 +744,30 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
 
     private func compartirElegidas() {
         Compartir.fotos(fotosElegidas(), desde: self, vista: barra.vista("compartirElegidas") ?? view)
+    }
+
+    private func crearElegidas() {
+        guard let b = barra.vista("crearElegidas") else { return }
+        Burbujas.alternar(en: view, desde: b) { [weak self] c in
+            guard let self else { return }
+            Crear.empezar(c, con: self.fotosElegidas(), desde: self) { [weak self] id in
+                self?.elegir(false)
+                self?.mostrarNueva(id)
+            }
+        }
+    }
+
+    /// Lo recién creado se abre apenas aparece en la lista.
+    private func mostrarNueva(_ id: String, _ intento: Int = 0) {
+        guard let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { return }
+        let i = contenido.fotos.index(of: a)
+        guard i != NSNotFound, presentedViewController == nil else {
+            if intento < 25 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in self?.mostrarNueva(id, intento + 1) } }
+            return
+        }
+        lista.setContentOffset(CGPoint(x: 0, y: -lista.adjustedContentInset.top), animated: false)
+        lista.layoutIfNeeded()
+        abrir(i)
     }
 
     private func favoritoElegidas() {

@@ -442,7 +442,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         barra.poner([
             Accion(id: "favorito", titulo: "Favorito", icono: "heart") { [weak self] in self?.favorito() },
             Accion(id: "editar", titulo: "Editar", icono: "pencil") { [weak self] in self?.editar() },
-            Accion(id: "crear", titulo: "Crear", icono: "sparkles", activa: false) {},
+            Accion(id: "crear", titulo: "Crear", icono: "sparkles") { [weak self] in self?.crear() },
             Accion(id: "compartir", titulo: "Compartir", icono: "square.and.arrow.up") { [weak self] in
                 guard let self, let a = self.actual else { return }
                 Compartir.fotos([a], desde: self, vista: self.barra.vista("compartir") ?? self.view)
@@ -594,6 +594,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
 
     private func ocultar(_ si: Bool) {
         ocultas = si
+        Burbujas.quitar()
         mostrarMandos(!si)
     }
 
@@ -977,10 +978,24 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         guard let a = actual, presentedViewController == nil else { return }
         terminarLento(ofrecer: false)
         pagina?.pausar()
-        guard a.mediaType == .image else { return }
         let e = EditorVC(a, previa: pagina?.imagen.image)
         e.alTerminar = { [weak self] id in self?.editada(id, album: self?.album) }
         present(e, animated: true)
+    }
+
+    private func crear() {
+        guard let a = actual, let b = barra.vista("crear") else { return }
+        terminarLento(ofrecer: false)
+        pagina?.pausar()
+        Burbujas.alternar(en: view, desde: b) { [weak self] c in
+            guard let self else { return }
+            Crear.empezar(c, con: [a], desde: self) { [weak self] id in
+                guard let self else { return }
+                self.porVer = id
+                Aviso.mostrar("\(c.nombre) en tus fotos", icono: "checkmark.circle.fill", en: self.view)
+                self.irAPorVer()
+            }
+        }
     }
 
     /// Se guardó lo editado: si es una copia, se pasa a verla.
