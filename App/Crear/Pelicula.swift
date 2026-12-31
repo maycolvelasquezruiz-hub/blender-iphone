@@ -66,7 +66,7 @@ final class Pelicula {
                         c.cara = UIImage(cgImage: i)
                     }
                 }
-            } else if let i = await Traer.foto(c.asset, lado: 1200)?.derecha() {
+            } else if let i = await Traer.foto(c.asset, lado: cosas.count > 24 ? 800 : 1200)?.derecha() {
                 c.chica = CIImage(cgImage: i)
                 c.cara = UIImage(cgImage: i).preparingThumbnail(of: CGSize(width: 160, height: 160 * CGFloat(i.height) / CGFloat(i.width)))
             }
@@ -215,27 +215,22 @@ extension Pelicula {
         let t = f >= 1 ? CGSize(width: largo, height: par(largo / f)) : CGSize(width: par(largo * f), height: largo)
         var pintor = pintor
         pintor.tam = t
-        // Las fotos, en grande.
-        var grandes: [CIImage?] = [], videos: [VideoEditable?] = []
-        for (i, c) in cosas.enumerated() {
-            if c.esVideo {
-                grandes.append(nil)
-                if let v = c.video { videos.append(await VideoEditable(v)) } else { videos.append(nil) }
-            } else {
-                let w = CGFloat(c.asset.pixelWidth), h = CGFloat(c.asset.pixelHeight)
-                let im = await Traer.foto(c.asset, lado: min(3400, max(t.width / w, t.height / h) * max(w, h) * 1.12))?.derecha()
-                grandes.append(im.flatMap { g in Cocina.unica.fijar(CIImage(cgImage: g), ancho: g.width, alto: g.height) } ?? c.chica)
-                videos.append(nil)
-            }
-            avance = Double(i + 1) / Double(cosas.count) * 0.12
+        var videos: [VideoEditable?] = []
+        for c in cosas { videos.append(c.esVideo ? await c.video.asyncMap { await VideoEditable($0) } ?? nil : nil) }
+        // Las fotos, en grande, se traen recién cuando les toca: con muchas a la vez no alcanzaría la memoria.
+        let lista = cosas.map { ($0.asset, $0.chica) }
+        let traer: @Sendable (Int) async -> CIImage? = { n in
+            let (a, chica) = lista[n], w = CGFloat(a.pixelWidth), h = CGFloat(a.pixelHeight)
+            let im = await Traer.foto(a, lado: min(3400, max(t.width / w, t.height / h) * max(w, h) * 1.12))?.derecha()
+            return im.flatMap { g in Cocina.unica.fijar(CIImage(cgImage: g), ancho: g.width, alto: g.height) } ?? chica
         }
         let mudo = Compartir.nuevo("muda.mov"), total = dura
-        let avisar: @Sendable (Double) -> Void = { p in Task { @MainActor in self.avance = 0.12 + p * 0.78 } }
-        let p = pintor, fotos = grandes, clips = videos
+        let avisar: @Sendable (Double) -> Void = { p in Task { @MainActor in self.avance = p * 0.9 } }
+        let p = pintor, clips = videos
         do {
             return try await Insistir.hasta {
                 try? FileManager.default.removeItem(at: mudo)
-                let bien = await Task.detached(priority: .userInitiated) { await Self.filmar(p, total: total, fotos: fotos, videos: clips, en: mudo, avance: avisar) }.value
+                let bien = await Task.detached(priority: .userInitiated) { await Self.filmar(p, total: total, traer: traer, videos: clips, en: mudo, avance: avisar) }.value
                 guard bien else { throw FotoEditable.Falla.noSePudo }
                 return try await self.sonorizar(mudo, p.turnos, clips, total)
             }
@@ -311,7 +306,7 @@ extension Pelicula {
         return fin
     }
 
-    nonisolated private static func filmar(_ p: Pintor, total: Double, fotos: [CIImage?], videos: [VideoEditable?], en u: URL, avance: (Double) -> Void) async -> Bool {
+    nonisolated private static func filmar(_ p: Pintor, total: Double, traer: @Sendable (Int) async -> CIImage?, videos: [VideoEditable?], en u: URL, avance: (Double) -> Void) async -> Bool {
         guard let e = try? AVAssetWriter(outputURL: u, fileType: .mov) else { return false }
         let w = Int(p.tam.width), h = Int(p.tam.height), ritmo = 30
         #if targetEnvironment(simulator)
@@ -333,7 +328,7 @@ extension Pelicula {
         e.add(i)
         guard e.startWriting() else { return false }
         e.startSession(atSourceTime: .zero)
-        var proyectores: [Int: Proyector] = [:]
+        var proyectores: [Int: Proyector] = [:], fotos: [Int: CIImage] = [:]
         let n = max(1, Int((total * Double(ritmo)).rounded())), color = CGColorSpace(name: CGColorSpace.itur_709)!
         for k in 0..<n {
             while !i.isReadyForMoreMediaData {
@@ -341,6 +336,9 @@ extension Pelicula {
                 try? await Task.sleep(for: .milliseconds(4))
             }
             let t = Double(k) / Double(ritmo)
+            for u in p.turnos where !p.videos[u.i] {
+                if u.sale < t { fotos[u.i] = nil } else if u.entra <= t, fotos[u.i] == nil { fotos[u.i] = await traer(u.i) }
+            }
             let bien = autoreleasepool { () -> Bool in
                 // Los videos que ya pasaron se sueltan.
                 for u in p.turnos where u.sale < t { proyectores[u.i] = nil }
@@ -367,5 +365,12 @@ extension Pelicula {
         e.endSession(atSourceTime: CMTime(value: CMTimeValue(n), timescale: CMTimeScale(ritmo)))
         await e.finishWriting()
         return e.status == .completed
+    }
+}
+
+private extension Optional {
+    func asyncMap<T>(_ f: (Wrapped) async -> T) async -> T? {
+        guard let self else { return nil }
+        return await f(self)
     }
 }

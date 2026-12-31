@@ -238,6 +238,13 @@ enum Recorrido {
     }
 
     /// Edita una foto como lo haría una persona y mira cómo queda.
+    /// Los megas que está usando la app.
+    static func memoria() -> Int {
+        var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        _ = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
+        return Int(i.phys_footprint / 1_048_576)
+    }
+
     /// Una galería grande de mentira: 2400 fotos repartidas en tres años.
     private static func llenar() async {
         let t = Date()
@@ -431,6 +438,32 @@ enum Recorrido {
             await pelicula()
         case "pelicula":
             await pelicula()
+        case "memoria":
+            // Lo más pesado que alguien puede pedir: 40 fotos grandes en una película, y un GIF grande y largo.
+            let todas = PHAsset.fetchAssets(with: .image, options: nil)
+            var g: [PHAsset] = []
+            todas.enumerateObjects { a, _, p in if a.pixelWidth * a.pixelHeight > 1_500_000 { g.append(a) }; if g.count == 40 { p.pointee = true } }
+            di("memoria al empezar: \(Self.memoria()) MB, \(g.count) fotos")
+            Task { @MainActor in
+                _ = await hasta(20) { Pelicula.paraProbar != nil }
+                Pelicula.paraProbar?.segundos = 1
+            }
+            var tope = 0
+            let mira = Task { @MainActor in while !Task.isCancelled { tope = max(tope, Self.memoria()); await esperar(0.1) } }
+            await crear(.pelicula, "muchas", g, espera: 14)
+            di("memoria con 40 fotos en película: llegó a \(tope) MB")
+            tope = 0
+            if let v = primeras(400, videos: true).first(where: { $0.mediaType == .video && $0.duration > 20 }) {
+                Task { @MainActor in
+                    _ = await hasta(20) { Gif.paraProbar != nil }
+                    Gif.paraProbar?.dura = 10
+                    Gif.paraProbar?.ritmo = 25
+                    Gif.paraProbar?.lado = 1080
+                }
+                await crear(.gif, "enorme", [v], espera: 20)
+                di("memoria con un GIF grande de 10 s: llegó a \(tope) MB")
+            }
+            mira.cancel()
         case "abrir":
             // Cuánto tarda en abrir el lápiz: la primera vez y las demás.
             for (i, n) in [2, 3, 4].enumerated() {

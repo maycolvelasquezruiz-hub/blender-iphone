@@ -47,9 +47,17 @@ final class Gif {
     }
     var proporcion: CGFloat { forma ?? natural }
 
+    /// Cuántos cuadros por segundo salen de verdad. Con videos largos se sacan menos, para que no se corte ni falte memoria.
+    var ritmoReal: Double { ritmo(para: CGSize(width: 640, height: 640)) }
+    private func ritmo(para t: CGSize) -> Double {
+        guard video != nil else { return ritmo }
+        let caben = min(150, max(24, Int(3e8 / (t.width * t.height * 4))))
+        return min(ritmo, Double(caben) / max(0.1, dura))
+    }
+
     /// El orden en que se ven.
-    var orden: [Int] {
-        let n = cuadros.count
+    var orden: [Int] { Self.orden(cuadros.count, sentido) }
+    nonisolated private static func orden(_ n: Int, _ sentido: Sentido) -> [Int] {
         switch sentido {
         case .normal: return Array(0..<n)
         case .reves: return Array((0..<n).reversed())
@@ -57,7 +65,14 @@ final class Gif {
         }
     }
 
+    #if DEBUG
+    static weak var paraProbar: Gif?
+    #endif
+
     func cargar() async {
+        #if DEBUG
+        Gif.paraProbar = self
+        #endif
         vuelta += 1
         let v = vuelta
         cargando = true
@@ -65,7 +80,7 @@ final class Gif {
         if let video {
             if origen == nil { origen = await Traer.video(video) }
             guard let origen else { cargando = false; return }
-            r = await Self.sacar(origen, desde: desde, dura: dura, ritmo: ritmo, lado: 640)
+            r = await Self.sacar(origen, desde: desde, dura: dura, ritmo: ritmoReal, lado: 640) { $0 }
         } else {
             for f in fotos {
                 if let c = await Traer.foto(f, lado: 760)?.derecha() { r.append(c) }
@@ -77,16 +92,16 @@ final class Gif {
         cargando = false
     }
 
-    nonisolated private static func sacar(_ a: AVAsset, desde: Double, dura: Double, ritmo: Double, lado: CGFloat) async -> [CGImage] {
+    nonisolated private static func sacar(_ a: AVAsset, desde: Double, dura: Double, ritmo: Double, lado: CGFloat, dejar: @Sendable (CGImage) -> CGImage?) async -> [CGImage] {
         let g = AVAssetImageGenerator(asset: a)
         g.appliesPreferredTrackTransform = true
         g.maximumSize = CGSize(width: lado, height: lado)
         g.requestedTimeToleranceBefore = CMTime(value: 1, timescale: 60)
         g.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 60)
-        let n = max(2, min(150, Int((dura * ritmo).rounded())))
+        let n = max(2, Int((dura * ritmo).rounded()))
         var r: [CGImage] = []
         for await x in g.images(for: (0..<n).map { CMTime(seconds: desde + Double($0) / ritmo, preferredTimescale: 600) }) {
-            if let i = try? x.image { r.append(i) }
+            if let i = try? x.image, let c = autoreleasepool(invoking: { dejar(i) }) { r.append(c) }
         }
         return r
     }
@@ -95,30 +110,26 @@ final class Gif {
     func hacer() async -> URL? {
         let f = proporcion, l = CGFloat(lado)
         let t = f >= 1 ? CGSize(width: l, height: (l / f).rounded()) : CGSize(width: (l * f).rounded(), height: l)
-        var grandes: [CGImage] = []
+        // Cada cuadro se deja de una vez en su tamaño final: así entran muchos sin llenar la memoria.
+        var listos: [CGImage] = []
+        let ritmo = ritmo(para: t)
         if let origen, video != nil {
-            grandes = await Self.sacar(origen, desde: desde, dura: dura, ritmo: ritmo, lado: max(t.width, t.height) * 1.2)
+            listos = await Self.sacar(origen, desde: desde, dura: dura, ritmo: ritmo, lado: max(t.width, t.height) * 1.2) { Self.recortar($0, a: t) }
         } else {
             for (i, a) in fotos.enumerated() {
-                if let c = await Traer.foto(a, lado: max(t.width, t.height) * 1.6)?.derecha() { grandes.append(c) }
+                if let c = await Traer.foto(a, lado: max(t.width, t.height) * 1.6)?.derecha(), let x = autoreleasepool(invoking: { Self.recortar(c, a: t) }) { listos.append(x) }
                 avance = Double(i + 1) / Double(fotos.count) * 0.5
             }
         }
-        guard grandes.count > 1 else { return nil }
-        if cuadros.count != grandes.count { cuadros = grandes }
-        let orden = orden, espera = 1 / ritmo
+        guard listos.count > 1 else { return nil }
+        let orden = Self.orden(listos.count, sentido), espera = 1 / ritmo, cuadros = listos
         let u = Compartir.nuevo("Animada.gif")
         let paso: @Sendable (Double) -> Void = { p in Task { @MainActor in self.avance = 0.5 + p * 0.5 } }
         return await Task.detached(priority: .userInitiated) { () -> URL? in
             guard let d = CGImageDestinationCreateWithURL(u as CFURL, UTType.gif.identifier as CFString, orden.count, nil) else { return nil }
             CGImageDestinationSetProperties(d, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
-            var listos: [Int: CGImage] = [:]
             for (n, i) in orden.enumerated() {
-                autoreleasepool {
-                    let c = listos[i] ?? Self.recortar(grandes[min(i, grandes.count - 1)], a: t)
-                    listos[i] = c
-                    if let c { CGImageDestinationAddImage(d, c, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFUnclampedDelayTime: espera, kCGImagePropertyGIFDelayTime: espera]] as CFDictionary) }
-                }
+                CGImageDestinationAddImage(d, cuadros[i], [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFUnclampedDelayTime: espera, kCGImagePropertyGIFDelayTime: espera]] as CFDictionary)
                 if n % 3 == 0 { paso(Double(n) / Double(orden.count)) }
             }
             return CGImageDestinationFinalize(d) ? u : nil
@@ -149,7 +160,7 @@ struct TallerGif: View {
                 ZStack {
                     if g.cuadros.isEmpty { ProgressView().controlSize(.large) } else {
                         TimelineView(.animation(minimumInterval: 1 / 60, paused: g.guardando)) { c in
-                            let o = g.orden, n = o.isEmpty ? 0 : o[Int(c.date.timeIntervalSinceReferenceDate * g.ritmo) % o.count]
+                            let o = g.orden, n = o.isEmpty ? 0 : o[Int(c.date.timeIntervalSinceReferenceDate * g.ritmoReal) % o.count]
                             if g.cuadros.indices.contains(n) { Image(decorative: g.cuadros[n], scale: 1).resizable().scaledToFill().frame(width: t.width, height: t.height).clipped() }
                         }
                         .opacity(g.cargando ? 0.5 : 1)

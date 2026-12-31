@@ -71,7 +71,7 @@ final class Pruebas: XCTestCase {
         if !lista.waitForExistence(timeout: 12) {
             let alerta = inicio.alerts.firstMatch
             if alerta.waitForExistence(timeout: 15) {
-                for b in alerta.buttons.allElementsBoundByIndex where ["full", "total"].contains(where: { b.label.localizedCaseInsensitiveContains($0) }) {
+                for b in alerta.buttons.allElementsBoundByIndex where ["full", "total", "completo"].contains(where: { b.label.localizedCaseInsensitiveContains($0) }) {
                     b.tap()
                     break
                 }
@@ -465,7 +465,7 @@ final class Pruebas: XCTestCase {
         revisar(hubo, "pide permiso al abrir")
         sleep(1)
         foto("01 permiso")
-        for b in alerta.buttons.allElementsBoundByIndex where ["full", "total"].contains(where: { b.label.localizedCaseInsensitiveContains($0) }) {
+        for b in alerta.buttons.allElementsBoundByIndex where ["full", "total", "completo"].contains(where: { b.label.localizedCaseInsensitiveContains($0) }) {
             b.tap()
             break
         }
@@ -647,7 +647,7 @@ final class Pruebas: XCTestCase {
         app.launch()
         let alerta = inicio.alerts.firstMatch
         if alerta.waitForExistence(timeout: 25) {
-            for b in alerta.buttons.allElementsBoundByIndex where ["full", "total"].contains(where: { b.label.localizedCaseInsensitiveContains($0) }) {
+            for b in alerta.buttons.allElementsBoundByIndex where ["full", "total", "completo"].contains(where: { b.label.localizedCaseInsensitiveContains($0) }) {
                 b.tap()
                 break
             }

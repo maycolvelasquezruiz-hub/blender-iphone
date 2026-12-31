@@ -31,7 +31,7 @@ final class Funcion: NSObject {
         }
         func ver() -> CIImage? {
             let t = salida.itemTime(forHostTime: CACurrentMediaTime())
-            if salida.hasNewPixelBuffer(forItemTime: t), let b = salida.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil), let e = editable { cuadro = e.enderezar(CIImage(cvPixelBuffer: b)) }
+            if salida.hasNewPixelBuffer(forItemTime: t), let b = salida.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil), let e = editable { cuadro = e.enderezar(CIImage(cvPixelBuffer: b, options: e.brilla ? [.toneMapHDRtoSDR: true] : nil)) }
             return cuadro
         }
     }

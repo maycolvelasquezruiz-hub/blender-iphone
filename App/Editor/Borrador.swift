@@ -117,7 +117,7 @@ final class Borrador {
         #if targetEnvironment(simulator)
         c.computeUnits = .cpuOnly
         #else
-        c.computeUnits = .all
+        c.computeUnits = UserDefaults.standard.bool(forKey: "borradorSeguro") ? .cpuOnly : .all
         #endif
         let m = try MLModel(contentsOf: u, configuration: c)
         modelo = m
@@ -136,7 +136,7 @@ final class Borrador {
 
     private func hacer(_ marca: Marca, _ foto: FotoEditable, _ borrados: Int, _ espejo: Bool) throws -> FotoEditable.Parche? {
         guard let c = marca.caja, let mascara = marca.imagen else { return nil }
-        let modelo = try abrir()
+        var modelo = try abrir()
         let W = foto.tam.width, H = foto.tam.height
         // Lo marcado se ve en la foto ya volteada: se devuelve al derecho.
         var caja = CGRect(x: c.minX * W, y: c.minY * H, width: c.width * W, height: c.height * H)
@@ -172,8 +172,18 @@ final class Borrador {
 
         guard let queda = buffer(n, kCVPixelFormatType_OneComponent8) else { return nil }
         invertir(hueco, en: queda)
-        let r = try modelo.prediction(from: MLDictionaryFeatureProvider(dictionary: ["imagen": MLFeatureValue(pixelBuffer: entra), "mascara": MLFeatureValue(pixelBuffer: queda)]))
-        guard let sale = r.featureValue(for: "relleno")?.imageBufferValue else { return nil }
+        let datos = try MLDictionaryFeatureProvider(dictionary: ["imagen": MLFeatureValue(pixelBuffer: entra), "mascara": MLFeatureValue(pixelBuffer: queda)])
+        var r = try? modelo.prediction(from: datos)
+        let antes = compacto(entra, 4), donde = compacto(hueco, 1)
+        // El modelo también repinta lo que no se marcó: si eso no se parece a la foto, el procesador rápido se equivocó y se hace por el camino seguro.
+        if !UserDefaults.standard.bool(forKey: "borradorSeguro"), r?.featureValue(for: "relleno")?.imageBufferValue.map({ desvio(compacto($0, 4), antes, donde) > 0.24 }) ?? true {
+            NSLog("borrador: paso al camino seguro")
+            UserDefaults.standard.set(true, forKey: "borradorSeguro")
+            self.modelo = nil
+            modelo = try abrir()
+            r = try modelo.prediction(from: datos)
+        }
+        guard let sale = r?.featureValue(for: "relleno")?.imageBufferValue else { return nil }
 
         // Y ahora en grande, con textura de verdad.
         var grande = [Float](repeating: 0, count: t * t * 4)
@@ -184,7 +194,7 @@ final class Borrador {
 
         var nuevo = [Float](repeating: 0, count: t * t * 4)
         var nuevoHdr = [Float](repeating: 0, count: foto.brilla ? t * t * 4 : 0)
-        let hecho = compacto(sale, 4), antes = compacto(entra, 4), donde = compacto(hueco, 1)
+        let hecho = compacto(sale, 4)
         let bien: Int32 = hecho.withUnsafeBufferPointer { h in
             antes.withUnsafeBufferPointer { a in
                 donde.withUnsafeBufferPointer { d in
@@ -230,6 +240,16 @@ final class Borrador {
         guard let p = CVPixelBufferGetBaseAddress(b) else { return r }
         r.withUnsafeMutableBytes { d in for y in 0..<h { memcpy(d.baseAddress! + y * w * canales, p + y * f, w * canales) } }
         return r
+    }
+
+    /// Qué tan distinto quedó lo que no estaba marcado, de 0 a 1.
+    private func desvio(_ a: [UInt8], _ b: [UInt8], _ hueco: [UInt8]) -> Double {
+        var s = 0, n = 0
+        for i in hueco.indices where hueco[i] == 0 {
+            for c in 0..<3 { s += abs(Int(a[i * 4 + c]) - Int(b[i * 4 + c])) }
+            n += 3
+        }
+        return n == 0 ? 0 : Double(s) / Double(n) / 255
     }
 
     private func umbral(_ b: CVPixelBuffer) {
