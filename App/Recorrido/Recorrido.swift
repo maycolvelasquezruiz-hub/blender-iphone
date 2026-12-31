@@ -495,6 +495,27 @@ enum Recorrido {
                     ("2-borrado", { $0.alBorrar?() }),
                 ], guardar: true)
             }
+        case "vistazo":
+            let a = primeras(4)
+            for (n, sinc, modo, res) in [("sinc rápida", true, PHImageRequestOptionsDeliveryMode.fastFormat, PHImageRequestOptionsResizeMode.fast), ("sinc alta", true, .highQualityFormat, .fast), ("sinc oport", true, .opportunistic, .fast), ("sinc rápida exacta", true, .fastFormat, .exact), ("asinc rápida", false, .fastFormat, .fast)] {
+                let o = PHImageRequestOptions()
+                o.isSynchronous = sinc
+                o.deliveryMode = modo
+                o.resizeMode = res
+                await withCheckedContinuation { c in
+                    DispatchQueue.global(qos: .utility).async {
+                        for x in a {
+                            PHImageManager.default().requestImage(for: x, targetSize: CGSize(width: 208, height: 208), contentMode: .aspectFill, options: o) { im, i in
+                                di("vistazo \(n): \(im.map { "\($0.size)" } ?? "NADA") \(i?.map { "\($0.key)=\($0.value)" }.joined(separator: " ").prefix(300) ?? "")")
+                            }
+                        }
+                        c.resume()
+                    }
+                }
+                await esperar(1.5)
+            }
+            Arranque.guardarVistazo()
+            await esperar(8)
         case "llenar":
             await llenar()
         case "fluidez":
