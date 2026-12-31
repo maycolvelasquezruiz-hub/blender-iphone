@@ -145,7 +145,7 @@ final class Celda: UICollectionViewCell {
 
     /// Se arma recién si alguien la pide: escribir la fecha de cada foto frenaría la lista.
     override var accessibilityLabel: String? {
-        get { asset.map { ($0.mediaType == .video ? "Video, " : "Foto, ") + Fecha.dia($0.creationDate ?? .distantPast) } }
+        get { asset.map { ($0.mediaType == .video ? "Video, " : "Foto, ") + Fecha.dia($0.creationDate ?? .distantPast) + ($0.mediaType == .video ? ", " + Fecha.duracion($0.duration) : "") } }
         set {}
     }
 

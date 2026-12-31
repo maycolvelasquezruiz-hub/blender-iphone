@@ -55,3 +55,12 @@ rapida() {   # la app como la de verdad (optimizada), pero contando lo que hace
   xcrun simctl install "$U" build/rap/Build/Products/Release-iphonesimulator/Galeria.app
   for p in photos photos-add; do xcrun simctl privacy "$U" grant $p $APP; done
 }
+ipa() { local t=$SECONDS; Guiones/armar.sh "$S/ipa"; local r=$?; rm -f "$S/ipa/armado.log.gz"; gzip -9 "$S/ipa/armado.log"; echo "ipa: $((SECONDS - t)) s"; return $r; }
+canciones() {   # las canciones de muestra, como si las hubiera traído de Archivos
+  local d; d="$(datos)/Documents/Música"; mkdir -p "$d"; cp Pruebas/sonidos/demo* "$d/"; ls "$d"
+}
+bonitas() {   # fotos de paisajes para las capturas
+  [ -f /tmp/bonitas.ok ] && return
+  mkdir -p /tmp/b; for i in 1084 1039 1003 1036 1016 1069 1043 1025 237 1018 1041 1074 1022 1011 1015; do curl -sSL -m 60 -o /tmp/b/p$i.jpg "https://picsum.photos/id/$i/4032/3024.jpg" || rm -f /tmp/b/p$i.jpg; done
+  ls -l /tmp/b | awk '{print $5, $9}'; for f in $(ls -tr /tmp/b/*.jpg); do xcrun simctl addmedia "$U" "$f"; done; touch /tmp/bonitas.ok
+}

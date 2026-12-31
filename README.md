@@ -11,7 +11,7 @@ Galería personal para iPhone con todo en una sola app: tus fotos y videos, un e
 
 ## Privacidad
 
-La app no tiene servidores, cuentas, anuncios ni estadísticas. Tus fotos no salen del iPhone: editar, recortar y borrar objetos se hace dentro del teléfono. Solo usa internet cuando tú bajas algo, buscas o abres su navegador, y habla directo con la página que elegiste. Las sesiones que inicias en su navegador se quedan en tu iPhone.
+La app no tiene servidores, cuentas, anuncios ni estadísticas. Tus fotos no salen del iPhone: editar, recortar y borrar objetos se hace dentro del teléfono. Solo usa internet cuando tú bajas algo, buscas o abres su navegador, y habla directo con la página que elegiste. La excepción es TikTok: para traer el video original y sin marca de agua, el enlace (y nada más) pasa por TikWM, una página externa. Las sesiones que inicias en su navegador se quedan en tu iPhone.
 
 ## Cómo está hecha
 

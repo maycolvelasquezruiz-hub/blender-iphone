@@ -65,6 +65,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
     private var fijo = false
     private var rangoLento: (id: String, video: AVAsset, rango: CMTimeRange)?
     private var guardando: GuardarLento?
+    private var acomodando = false
 
     // Recorte
     private var pidiendo = 0
@@ -388,6 +389,11 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
 
     func collectionView(_ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
         (cell as? Pagina)?.desactivar()
+    }
+
+    /// Cuando entra o sale otra foto, el carrusel no suelta la que se está viendo (si es un video, sigue corriendo).
+    func collectionView(_ collectionView: UICollectionView, targetContentOffsetForProposedContentOffset proposedContentOffset: CGPoint) -> CGPoint {
+        acomodando && collectionView === paginas ? CGPoint(x: CGFloat(indice) * paginas.bounds.width, y: 0) : proposedContentOffset
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -1109,7 +1115,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
 
     @objc private func cambio(_ n: Notification) {
         guard let c = n.object as? PHChange, let d = c.changeDetails(for: fotos) else { return }
-        let antes = actual
+        let antes = actual, prendida = pagina?.activa == true
         fotos = d.fetchResultAfterChanges
         let quitadas = d.removedIndexes ?? IndexSet(), puestas = d.insertedIndexes ?? IndexSet()
         guard !d.hasIncrementalChanges || !quitadas.isEmpty || !puestas.isEmpty || d.hasMoves else {
@@ -1138,6 +1144,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         }
         if sigue, d.hasIncrementalChanges, !d.hasMoves {
             // Entró o salió otra foto: lo que se está viendo ni se entera.
+            acomodando = true
             UIView.performWithoutAnimation {
                 paginas.performBatchUpdates {
                     paginas.deleteItems(at: quitadas.map { IndexPath(item: $0, section: 0) })
@@ -1145,7 +1152,14 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
                 }
                 irAlSitio()
             }
+            acomodando = false
             tira.poner(fotos, en: indice)
+            // Por si el carrusel igual cambió la página: se vuelve a prender, para que el video no se quede en una foto quieta.
+            if prendida, pagina?.activa != true {
+                terminarLento(ofrecer: false)
+                dejarDeMirar()
+                asentar()
+            }
             return
         }
         capaRecorte.cerrar(animado: false)

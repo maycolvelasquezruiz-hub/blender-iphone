@@ -62,7 +62,7 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
     private(set) var salida: AVPlayerItemVideoOutput?
     private(set) var cuadrosPorSegundo = 30.0
     private var mirones: [NSKeyValueObservation] = []
-    private var activa = false
+    private(set) var activa = false
     private(set) var termino = false
     private var buscando = false
     private var pendiente: Double?

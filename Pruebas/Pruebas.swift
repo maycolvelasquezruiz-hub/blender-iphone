@@ -41,6 +41,11 @@ final class Pruebas: XCTestCase {
         v.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", comienza))
     }
 
+    /// El video largo de muestra (los pedazos que guarda la prueba duran muy poco).
+    private func videoLargo(_ v: XCUIElement) -> XCUIElement {
+        v.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Video,' AND label ENDSWITH '0:40'")).firstMatch
+    }
+
     private func volver() {
         let b = app.buttons["volver"]
         if !b.isHittable { punto(0.5, 0.5).tap(); sleep(1) }
@@ -515,7 +520,7 @@ final class Pruebas: XCTestCase {
         }
 
         // 5. Video lento y guardar el pedazo
-        if tocar(videos.firstMatch, "primer video") {
+        if tocar(videoLargo(lista), "el video largo") {
             revisar(app.buttons["jugar"].waitForExistence(timeout: 12), "abre el video")
             sleep(3)
             foto("11 video")
@@ -658,7 +663,7 @@ final class Pruebas: XCTestCase {
         sleep(2)
         foto("c01 fotos")
 
-        if tocar(videos.firstMatch, "primer video") {
+        if tocar(videoLargo(lista), "el video largo") {
             // 1. Cada botón en su lugar
             let jugar = app.buttons["jugar"], capturar = app.buttons["capturar"], sonido = app.buttons["sonido"]
             revisar(jugar.waitForExistence(timeout: 12), "abre el video")
