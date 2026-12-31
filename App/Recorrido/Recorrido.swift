@@ -44,6 +44,7 @@ enum Recorrido {
     /// Pide una foto de la pantalla a quien mira desde afuera y espera a que la tome.
     static func foto(_ n: String) async {
         let ok = FileManager.default.temporaryDirectory.appending(path: "foto-\(n).ok")
+        try? FileManager.default.removeItem(at: ok)
         FileHandle.standardError.write(Data("PRUEBAFOTO \(n)\n".utf8))
         _ = await hasta(25) { FileManager.default.fileExists(atPath: ok.path) }
     }
