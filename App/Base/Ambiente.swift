@@ -50,12 +50,20 @@ final class Ambiente: UIView {
     func poner(_ a: PHAsset?) {
         guard let a, a.localIdentifier != cual else { return }
         cual = a.localIdentifier
+        pedir(a, .fastFormat)
+    }
+
+    private func pedir(_ a: PHAsset, _ modo: PHImageRequestOptionsDeliveryMode) {
         let o = PHImageRequestOptions()
-        o.deliveryMode = .fastFormat
+        o.deliveryMode = modo
         o.resizeMode = .fast
         o.isNetworkAccessAllowed = true
         Biblioteca.unica.imagenes.requestImage(for: a, targetSize: CGSize(width: 90, height: 90), contentMode: .aspectFill, options: o) { [weak self] im, _ in
-            guard let c = im?.derecha() else { return }
+            guard let c = im?.derecha() else {
+                // No todas las fotos tienen miniatura rápida.
+                if modo == .fastFormat { self?.pedir(a, .highQualityFormat) }
+                return
+            }
             DispatchQueue.global(qos: .utility).async {
                 let x = CIImage(cgImage: c)
                 let k = 48 / max(x.extent.width, 1)

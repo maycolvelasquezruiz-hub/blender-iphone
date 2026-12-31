@@ -16,6 +16,7 @@ final class Raiz: UIViewController {
     override var childForStatusBarStyle: UIViewController? { actual }
     override var childForStatusBarHidden: UIViewController? { actual }
     override var childForHomeIndicatorAutoHidden: UIViewController? { actual }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { actual?.supportedInterfaceOrientations ?? .allButUpsideDown }
 
     @objc private func volvio() {
         // Puede haber cambiado el permiso en Ajustes.
@@ -99,7 +100,7 @@ final class PermisoVC: UIViewController {
         let filas = UIStackView(arrangedSubviews: [
             fila("photo.on.rectangle.angled", "Tus fotos y videos, por día"),
             fila("rectangle.stack", "Tus álbumes"),
-            fila("square.and.arrow.down", "Guardar lo que recortes o pongas lento"),
+            fila("square.and.arrow.down", "Guardar lo que bajes, recortes o edites"),
         ])
         filas.axis = .vertical
         filas.spacing = 14
@@ -118,7 +119,7 @@ final class PermisoVC: UIViewController {
         view.addSubview(boton)
 
         let nota = UILabel()
-        nota.text = "Nada sale de tu iPhone: la app no usa internet."
+        nota.text = "Tus fotos no salen de tu iPhone. Internet solo se usa para bajar lo que tú pidas."
         nota.font = .systemFont(ofSize: 13)
         nota.textColor = UIColor.white.withAlphaComponent(0.6)
         nota.textAlignment = .center

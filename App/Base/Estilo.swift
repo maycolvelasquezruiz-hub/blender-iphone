@@ -242,9 +242,7 @@ final class Aviso {
     private static weak var actual: UIView?
 
     /// Para avisar cuando la pantalla que lo pidió ya se cerró.
-    static var ventana: UIView? {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-    }
+    static var ventana: UIView? { Ventana.clave }
 
     static func mostrar(_ texto: String, icono: String = "checkmark.circle.fill", en vista: UIView, abajo: CGFloat = 190, dura: TimeInterval = 1.9) {
         quitar()

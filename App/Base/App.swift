@@ -2,11 +2,17 @@ import UIKit
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+    override init() {
+        super.init()
+        // Las fotos se empiezan a leer antes de que exista la pantalla.
+        Arranque.empezar()
+    }
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        Compartir.limpiar()
-        // Deja lista la cámara lenta sin demorar la entrada.
-        DispatchQueue.global(qos: .utility).async { _ = MotorFlujo.unico }
+        #if DEBUG
+        Recorrido.preparar()
+        #endif
         return true
     }
 
@@ -29,7 +35,20 @@ final class Escena: UIResponder, UIWindowSceneDelegate {
         v.rootViewController = Raiz()
         v.makeKeyAndVisible()
         window = v
+        abrir(connectionOptions.urlContexts)
     }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) { abrir(URLContexts) }
+
+    /// Alguien compartió un enlace con la app: se abre su vista previa.
+    private func abrir(_ c: Set<UIOpenURLContext>) {
+        guard let u = c.first?.url else { return }
+        Central.uno.abrir(u)
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) { Arranque.activa() }
+
+    func sceneDidEnterBackground(_ scene: UIScene) { Arranque.guardarVistazo() }
 }
 
 /// Lo que la app recuerda entre una vez y otra.
@@ -58,5 +77,18 @@ enum Ajustes {
     static var vecesVisor: Int {
         get { d.integer(forKey: "vecesVisor") }
         set { d.set(newValue, forKey: "vecesVisor") }
+    }
+}
+
+/// La ventana y la pantalla que está encima de todas.
+enum Ventana {
+    static var clave: UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    }
+
+    static var arriba: UIViewController? {
+        var v = clave?.rootViewController
+        while let p = v?.presentedViewController, !p.isBeingDismissed { v = p }
+        return v
     }
 }

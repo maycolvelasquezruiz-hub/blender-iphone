@@ -62,7 +62,7 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
     private(set) var salida: AVPlayerItemVideoOutput?
     private(set) var cuadrosPorSegundo = 30.0
     private var mirones: [NSKeyValueObservation] = []
-    private var activa = false
+    private(set) var activa = false
     private(set) var termino = false
     private var buscando = false
     private var pendiente: Double?
@@ -195,6 +195,14 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
         }
     }
 
+    /// La foto se editó: se vuelve a pedir sin que parpadee.
+    func refrescar(_ a: PHAsset) {
+        let antes = imagen.image
+        asset = nil
+        poner(a)
+        if imagen.image == nil { imagen.image = antes }
+    }
+
     private func pedirGrande() {
         guard let a = asset, a.mediaType == .image, a.playbackStyle != .imageAnimated, completa, pedidoGrande == PHInvalidImageRequestID,
               let c = imagen.image?.cgImage, max(a.pixelWidth, a.pixelHeight) > max(c.width, c.height) * 11 / 10 else { return }
@@ -269,6 +277,7 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
         activa = true
         if a.playbackStyle == .imageAnimated { animar(a) }
         guard a.mediaType == .video, jugador == nil else { return }
+        DispatchQueue.global(qos: .utility).async { _ = MotorFlujo.unico }   // deja lista la cámara lenta
         let o = PHVideoRequestOptions()
         o.isNetworkAccessAllowed = true
         o.deliveryMode = .automatic
@@ -436,20 +445,23 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
     }
 }
 
-/// Sonido de los videos: apagado hasta que él lo prenda.
+/// Sonido de los videos: apagado hasta que él lo prenda. Si estaba sonando la música de la app, se calla y después sigue.
+@MainActor
 enum Sonido {
     static func aplicar(_ j: AVPlayer) {
         j.isMuted = !Ajustes.conSonido
         let s = AVAudioSession.sharedInstance()
         if Ajustes.conSonido {
+            Musica.callar()
             try? s.setCategory(.playback, mode: .moviePlayback)
             try? s.setActive(true)
-        } else {
+        } else if !Musica.suena {
             try? s.setCategory(.ambient, options: [.mixWithOthers])
         }
     }
 
     static func soltar() {
+        if Musica.hayAlgo { return Musica.devolver() }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
