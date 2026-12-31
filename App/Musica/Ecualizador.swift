@@ -6,7 +6,7 @@ import SwiftUI
 final class Ecualizacion {
     nonisolated static let frecuencias: [Float] = [60, 150, 400, 1000, 2400, 4500, 8000, 14000]
     static let nombres = ["60", "150", "400", "1k", "2.4k", "4.5k", "8k", "14k"]
-    static let alcance: Float = 9
+    nonisolated static let alcance: Float = 9
 
     struct Ajuste: Identifiable, Hashable {
         let id: String

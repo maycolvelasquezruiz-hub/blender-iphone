@@ -118,7 +118,7 @@ struct TituloIzquierda: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .title) { Text(verbatim: "") }
         ToolbarItem(placement: .topBarLeading) {
-            Text(texto).font(.system(size: 27, weight: .bold)).fixedSize().accessibilityAddTraits(.isHeader)
+            Text(texto).font(.system(size: 27, weight: .bold)).fixedSize().padding(.leading, 4).accessibilityAddTraits(.isHeader)
         }
         .sharedBackgroundVisibility(.hidden)
     }

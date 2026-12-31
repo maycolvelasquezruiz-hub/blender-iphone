@@ -94,7 +94,7 @@ enum Arranque {
                 fondo.setFill()
                 x.fill(CGRect(x: 0, y: 0, width: ancho, height: alto))
                 for (a, m) in pedazos {
-                    autoreleasepool {
+                    _ = autoreleasepool {
                         PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: m.width * 2, height: m.height * 2), contentMode: .aspectFill, options: o) { im, _ in
                             guard let im, im.size.width > 0, im.size.height > 0 else { return }
                             x.cgContext.saveGState()
