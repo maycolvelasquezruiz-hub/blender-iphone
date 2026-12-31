@@ -1,4 +1,5 @@
 #if DEBUG
+import CoreImage
 import AVFoundation
 import Photos
 import SwiftUI
@@ -495,6 +496,27 @@ enum Recorrido {
                     ("2-borrado", { $0.alBorrar?() }),
                 ], guardar: true)
             }
+        case let f where f.hasPrefix("falla-"):
+            // Qué pasa cuando el procesador gráfico no puede: ¿avisa o cierra la app?
+            let x = try! Rompe.apply(withExtent: CGRect(x: 0, y: 0, width: 64, height: 64), inputs: [CIImage(color: .red).cropped(to: CGRect(x: 0, y: 0, width: 64, height: 64))], arguments: nil)
+            let ctx = Cocina.unica.contexto, r = x.extent
+            di("\(f): empieza")
+            switch f {
+            case "falla-cg": di("\(f): createCGImage dio \(ctx.createCGImage(x, from: r) == nil ? "nada" : "algo")")
+            case "falla-cg2": di("\(f): createCGImage 2 dio \(ctx.createCGImage(x, from: r, format: .RGBA8, colorSpace: Cocina.p3) == nil ? "nada" : "algo")")
+            case "falla-heif": di("\(f): heif dio \(ctx.heifRepresentation(of: x, format: .RGBA8, colorSpace: Cocina.p3, options: [:])?.count ?? -1)")
+            case "falla-heif2":
+                do { try ctx.writeHEIFRepresentation(of: x, to: Compartir.nuevo("x.heic"), format: .RGBA8, colorSpace: Cocina.p3, options: [:]); di("\(f): bien?") } catch { di("\(f): avisó \(error)") }
+            case "falla-bitmap":
+                var d = [Float](repeating: 0, count: 64 * 64 * 4)
+                ctx.render(x, toBitmap: &d, rowBytes: 64 * 16, bounds: r, format: .RGBAf, colorSpace: Cocina.p3)
+                di("\(f): bitmap siguió")
+            default:
+                var b: CVPixelBuffer?
+                CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [String: Any](), kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary, &b)
+                do { try ctx.startTask(toRender: x, from: r, to: CIRenderDestination(pixelBuffer: b!), at: .zero).waitUntilCompleted(); di("\(f): bien?") } catch { di("\(f): avisó \(error)") }
+            }
+            await esperar(1)
         case "vistazo":
             let a = primeras(4)
             for (n, sinc, modo, res) in [("sinc rápida", true, PHImageRequestOptionsDeliveryMode.fastFormat, PHImageRequestOptionsResizeMode.fast), ("sinc alta", true, .highQualityFormat, .fast), ("sinc oport", true, .opportunistic, .fast), ("sinc rápida exacta", true, .fastFormat, .exact), ("asinc rápida", false, .fastFormat, .fast)] {
@@ -626,6 +648,12 @@ enum Recorrido {
             Ventana.clave?.overrideUserInterfaceStyle = .unspecified
         default: di("parte desconocida \(p)")
         }
+    }
+}
+
+private final class Rompe: CIImageProcessorKernel {
+    override class func process(with inputs: [any CIImageProcessorInput]?, arguments: [String: Any]?, output: any CIImageProcessorOutput) throws {
+        throw NSError(domain: "prueba", code: 7)
     }
 }
 #endif
