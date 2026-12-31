@@ -78,14 +78,15 @@ enum Arranque {
         let tarea = UIApplication.shared.beginBackgroundTask(withName: "vistazo")
         DispatchQueue.global(qos: .utility).async {
             defer { DispatchQueue.main.async { UIApplication.shared.endBackgroundTask(tarea) } }
-            guard !pedazos.isEmpty else {
-                UserDefaults.standard.removeObject(forKey: "vistazo")
-                return
+            guard !pedazos.isEmpty else { return UserDefaults.standard.removeObject(forKey: "vistazo") }
+            // Primero la miniatura buena; si esa foto está solo en iCloud, la chica que haya.
+            let modos: [PHImageRequestOptions] = [.opportunistic, .fastFormat].map { m in
+                let o = PHImageRequestOptions()
+                o.isSynchronous = true
+                o.deliveryMode = m
+                o.resizeMode = .fast
+                return o
             }
-            let o = PHImageRequestOptions()
-            o.isSynchronous = true
-            o.deliveryMode = .fastFormat
-            o.resizeMode = .fast
             var puestas = 0
             let f = UIGraphicsImageRendererFormat()
             f.scale = 2
@@ -95,19 +96,26 @@ enum Arranque {
                 fondo.setFill()
                 x.fill(CGRect(x: 0, y: 0, width: ancho, height: alto))
                 for (a, m) in pedazos {
-                    _ = autoreleasepool {
-                        PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: m.width * 2, height: m.height * 2), contentMode: .aspectFill, options: o) { im, _ in
-                            guard let im, im.size.width > 0, im.size.height > 0 else { return }
-                            puestas += 1
-                            x.cgContext.saveGState()
-                            UIBezierPath(roundedRect: m, cornerRadius: 6).addClip()
-                            let k = max(m.width / im.size.width, m.height / im.size.height)
-                            let t = CGSize(width: im.size.width * k, height: im.size.height * k)
-                            im.draw(in: CGRect(x: m.midX - t.width / 2, y: m.midY - t.height / 2, width: t.width, height: t.height))
-                            x.cgContext.restoreGState()
+                    autoreleasepool {
+                        var cara: UIImage?
+                        for o in modos where cara == nil {
+                            PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: m.width * 2, height: m.height * 2), contentMode: .aspectFill, options: o) { im, _ in cara = im }
                         }
+                        guard let cara, cara.size.width > 0, cara.size.height > 0 else { return }
+                        puestas += 1
+                        x.cgContext.saveGState()
+                        UIBezierPath(roundedRect: m, cornerRadius: 6).addClip()
+                        let k = max(m.width / cara.size.width, m.height / cara.size.height)
+                        let t = CGSize(width: cara.size.width * k, height: cara.size.height * k)
+                        cara.draw(in: CGRect(x: m.midX - t.width / 2, y: m.midY - t.height / 2, width: t.width, height: t.height))
+                        x.cgContext.restoreGState()
                     }
                 }
+            }
+            // Con huecos se vería peor que sin nada.
+            guard puestas * 10 >= pedazos.count * 9 else {
+                marcar("vistazo con huecos: \(puestas) de \(pedazos.count)")
+                return UserDefaults.standard.removeObject(forKey: "vistazo")
             }
             try? FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
             // Con el iPhone bloqueado, nadie la puede leer.
