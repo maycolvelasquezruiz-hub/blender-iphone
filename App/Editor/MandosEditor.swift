@@ -557,7 +557,7 @@ private struct PanelGirar: View {
 
     var body: some View {
         let c = t.receta.corte
-        VStack(spacing: 13) {
+        VStack(spacing: 24) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     Pastilla(texto: "Libre", activa: c.forma == nil) { withAnimation { t.forma(nil) } }

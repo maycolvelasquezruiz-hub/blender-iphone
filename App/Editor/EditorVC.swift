@@ -16,6 +16,8 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
     private var foto: FotoEditable!
     private let fondo = UIImageView()
     private let velo = UIView()
+    /// La foto que ya se estaba viendo, mientras se abre la original: así el editor aparece al instante.
+    private let adelanto = UIImageView()
     private let espera = UIActivityIndicatorView(style: .large)
     private let aviso = UILabel()
 
@@ -77,8 +79,13 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
             v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             view.addSubview(v)
         }
+        adelanto.image = chica
+        adelanto.contentMode = .scaleAspectFill
+        adelanto.clipsToBounds = true
+        view.addSubview(adelanto)
         espera.color = .white
-        espera.startAnimating()
+        espera.hidesWhenStopped = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + (chica == nil ? 0 : 0.6)) { [weak self] in if let self, self.taller == nil { self.espera.startAnimating() } }
         espera.center = view.center
         espera.autoresizingMask = [.flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin]
         view.addSubview(espera)
@@ -90,6 +97,15 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
         aviso.frame = CGRect(x: 40, y: view.bounds.midY + 34, width: view.bounds.width - 80, height: 50)
         view.addSubview(aviso)
         traer()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard taller == nil, let t = adelanto.image?.size, t.width > 0 else { return }
+        // El mismo lugar donde va a quedar la foto cuando estén los botones.
+        let y0 = max(view.safeAreaInsets.top, 20) + 62, y1 = view.bounds.height - max(view.safeAreaInsets.bottom - 12, 12) - 215 - 14
+        let k = min(view.bounds.width / t.width, (y1 - y0) / t.height), w = t.width * k, h = t.height * k
+        adelanto.frame = CGRect(x: (view.bounds.width - w) / 2, y: (y0 + y1 - h) / 2, width: w, height: h)
     }
 
     private func traer() {
@@ -236,8 +252,9 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
         pintar()
         espera.stopAnimating()
         aviso.alpha = 0
+        if fondo.image == nil { fondo.image = Cocina.unica.imagen(Cocina.unica.escalar(grande, a: CGSize(width: 240, height: 240))).flatMap { Imagenes.borrosa(UIImage(cgImage: $0)) } }
         for v in [rollo, arriba.view!, abajo.view!] as [UIView] { v.alpha = 0 }
-        UIView.animate(withDuration: 0.3) { for v in [self.rollo, self.arriba.view!, self.abajo.view!] as [UIView] { v.alpha = 1 } }
+        UIView.animate(withDuration: 0.25, animations: { for v in [self.rollo, self.arriba.view!, self.abajo.view!] as [UIView] { v.alpha = 1 } }, completion: { _ in self.adelanto.removeFromSuperview() })
         taller.cargando = false
         hacerMiniaturas()
         if video != nil { prenderVideo() }

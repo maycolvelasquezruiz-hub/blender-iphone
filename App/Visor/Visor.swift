@@ -54,6 +54,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
     private var postura: UIInterfaceOrientationMask?
     private var capturando = false
     private var turnoPista = 0
+    private static var editorListo = false
     /// Una copia recién guardada, hasta que la lista la tenga.
     private var porVer: String?
 
@@ -434,6 +435,11 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         }
         espera = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: w)
+        // El editor queda listo para abrir al toque.
+        if !VisorVC.editorListo {
+            VisorVC.editorListo = true
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1) { _ = Cocina.unica }
+        }
     }
 
     // MARK: Lo que dicen los botones

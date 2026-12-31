@@ -192,6 +192,16 @@ enum Recorrido {
     static weak var editor: EditorVC?
     static weak var creador: Creador?
 
+    /// Deja una copia del archivo guardado para revisarlo desde afuera.
+    private static func sacar(_ a: PHAsset, _ nombre: String) async {
+        guard let r = Compartir.recurso(a) else { return }
+        let d = URL.temporaryDirectory.appending(path: "salidas", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let u = d.appending(path: nombre + "." + (r.originalFilename as NSString).pathExtension)
+        try? FileManager.default.removeItem(at: u)
+        try? await PHAssetResourceManager.default().writeData(for: r, toFile: u, options: nil)
+    }
+
     private static func primeras(_ n: Int, desde: Int = 0, videos: Bool = false) -> [PHAsset] {
         let o = PHFetchOptions()
         o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
@@ -215,6 +225,7 @@ enum Recorrido {
         guard let nuevo, let x = PHAsset.fetchAssets(withLocalIdentifiers: [nuevo], options: nil).firstObject else { return di("crear \(nombre): NO GUARDÓ") }
         let peso = PHAssetResource.assetResources(for: x).first?.value(forKey: "fileSize") as? Int ?? 0
         di("crear \(nombre): guardó en \(String(format: "%.1f", Date().timeIntervalSince(t) - espera - 1.5)) s, \(x.pixelWidth)×\(x.pixelHeight), \(String(format: "%.1f", x.duration)) s, \(Medida.peso(peso)), animada \(x.playbackStyle == .imageAnimated)")
+        await sacar(x, "k-\(nombre)")
         await cerrarTodo()
         let r = PHAsset.fetchAssets(withLocalIdentifiers: [nuevo], options: nil)
         let vv = VisorVC(r, indice: 0, album: nil)
@@ -255,6 +266,7 @@ enum Recorrido {
             _ = await hasta(40) { listo }
             await esperar(1.5)
             let x = copia.flatMap { PHAsset.fetchAssets(withLocalIdentifiers: [$0], options: nil).firstObject }
+            if let x { await sacar(x, "e-\(nombre)") }
             di("editor \(nombre): \(listo ? "guardó" : "NO GUARDÓ") en \(String(format: "%.2f", Date().timeIntervalSince(g))) s, \(x.map { "\($0.pixelWidth)×\($0.pixelHeight), \(PHAssetResource.assetResources(for: $0).map(\.originalFilename))" } ?? "sin copia")")
         } else { await cerrarTodo() }
     }
@@ -332,7 +344,46 @@ enum Recorrido {
             await crear(.pelicula, "pelicula", primeras(4, desde: 5) + primeras(200, videos: true).filter { $0.mediaType == .video && $0.duration < 15 }.prefix(1), espera: 6)
         case "video":
             let v = primeras(200, videos: true).filter { $0.mediaType == .video }
-            for (i, a) in v.enumerated() { di("video \(i): \(a.pixelWidth)×\(a.pixelHeight) \(String(format: "%.1f", a.duration)) s") }
+            for (i, a) in v.enumerated() {
+                di("video \(i): \(a.pixelWidth)×\(a.pixelHeight) \(String(format: "%.1f", a.duration)) s")
+                editor = nil
+                let e = EditorVC(a, previa: nil)
+                var copia: String?, listo = false
+                e.alTerminar = { copia = $0; listo = true }
+                Ventana.arriba?.present(e, animated: true)
+                guard await hasta(25, { editor != nil && editor?.paraProbar?.cargando == false }), let t = editor?.paraProbar else { di("video \(i): NO ABRIÓ"); continue }
+                await esperar(3)
+                await foto("v\(i)-0-abre")
+                t.hacer { $0.tiempo.desde = $0.tiempo.total * 0.25; $0.tiempo.hasta = min($0.tiempo.total, $0.tiempo.desde + 3); $0.tiempo.velocidad = i == 0 ? 2 : i == 1 ? 0.5 : 1 }
+                await esperar(1.5)
+                await foto("v\(i)-1-corte")
+                if i < 2 {
+                    t.modo = .filtros
+                    t.hacer { $0.filtro = 5; $0.luz[.contraste] = 0.3 }
+                    await esperar(1.5)
+                    await foto("v\(i)-2-filtro")
+                    if i == 1 { t.modo = .girar; t.forma(1); t.hacer { $0.corte.inclinar(0.1, en: t.foto.tam) }; await esperar(1.2); await foto("v\(i)-3-girar") }
+                    t.modo = .texto
+                    var l = Letrero(); l.texto = "En video"; l.estilo = .borde
+                    t.poner(.texto(l), ancho: 0.6)
+                    t.modo = .sonido
+                    if let c = Musica.uno.canciones.first(where: { $0.tipo == "opus" }) ?? Musica.uno.canciones.first {
+                        let bien = await t.video?.alistar(c) ?? false
+                        di("video \(i): canción \(c.tipo) lista \(bien)")
+                        t.hacer { $0.tiempo.cancion = c.id; $0.tiempo.volumen = 0.5 }
+                        await esperar(1.5)
+                    }
+                    await foto("v\(i)-4-sonido")
+                }
+                let g = Date()
+                t.alGuardar?(true)
+                _ = await hasta(120) { listo }
+                await esperar(1)
+                let x = copia.flatMap { PHAsset.fetchAssets(withLocalIdentifiers: [$0], options: nil).firstObject }
+                if let x { await sacar(x, "v\(i)") }
+                di("video \(i): \(listo ? "guardó" : "NO GUARDÓ") en \(String(format: "%.1f", Date().timeIntervalSince(g) - 1)) s, \(x.map { "\($0.pixelWidth)×\($0.pixelHeight) \(String(format: "%.2f", $0.duration)) s" } ?? "")")
+                await cerrarTodo()
+            }
         case "borrador":
             await editar("borrar", 3, [
                 ("0-abre", { $0.modo = .borrar }),

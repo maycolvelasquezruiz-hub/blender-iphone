@@ -84,11 +84,13 @@ kernel void color(texture2d<float, access::read> entra [[texture(0)]],
         float2 ab = mapa.sample(liso, lugar / p.foto).rg;
         float zona = max(ab.x * x + ab.y, 0.0f), fina = x - zona;
         float z = min(zona, 1.0f), u = 1 - z;
-        float n = zona + p.sombras * (p.sombras > 0 ? 1.75f : 0.95f) * z * u * u * u;
+        float n = zona + p.sombras * (p.sombras > 0 ? 1.4f : 0.9f) * z * u * u * u;
         float alto = smoothstep(0.3f, 1.0f, zona);
         n += p.luces * (p.luces < 0 ? 0.2f : 0.15f) * alto;
         if (zona > 1 && p.luces < 0) n += (zona - 1) * 0.5f * p.luces;
-        x = max(n + fina * (1 + p.detalle * (p.detalle > 0 ? 1.3f : 0.75f)), 0.0f);
+        // El detalle crece con su zona: así las sombras se aclaran sin verse con neblina.
+        float crece = mix(1.0f, clamp(n / max(zona, 0.03f), 0.4f, 3.0f), 0.8f);
+        x = max(n + fina * crece * (1 + p.detalle * (p.detalle > 0 ? 1.3f : 0.75f)), 0.0f);
     }
     if (p.brillo != 0) x = aclarar(x, p.brillo);
     if (p.contraste != 0) x = contrastar(x, p.contraste);
@@ -99,7 +101,7 @@ kernel void color(texture2d<float, access::read> entra [[texture(0)]],
     if (x != x0) {
         float y2 = dec(x), k = min(y2 / max(y, 0.0004f), 14.0f);
         // Lo que sube mucho en lo oscuro sube con menos color: ahí vive el ruido.
-        float viva = 1 / (1 + 0.035f * max(k - 1, 0.0f));
+        float viva = 1 / (1 + 0.016f * max(k - 1, 0.0f));
         c = c * k;
         float m = dot(c, W);
         c = max(y2 + (c - m) * viva, 0.0f);

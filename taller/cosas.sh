@@ -26,3 +26,4 @@ instalar() {
 mirar() { python3 -u Guiones/mirar.py "$U" "$S" "$@"; }   # mirar <segundos> <parte…>
 foto() { xcrun simctl io "$U" screenshot --type=jpeg "$S/fotos/$1.jpg" > /dev/null 2>&1; }
 datos() { xcrun simctl get_app_container "$U" $APP data; }
+salidas() { mkdir -p "$S/salidas"; cp "$(datos)"/tmp/salidas/* "$S/salidas/" 2>/dev/null; ls -l "$S/salidas"; }
