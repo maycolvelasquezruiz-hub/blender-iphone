@@ -1195,7 +1195,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
                 let paso: (Double) -> Void = { p in Task { @MainActor in self?.taller.avance = p } }
                 if copia {
                     let u = Compartir.nuevo("Editado.mov")
-                    try await v.exportar(r, a: u, avance: paso)
+                    try await Insistir.hasta { try await v.exportar(r, a: u, avance: paso) }
                     id = await withCheckedContinuation { c in Biblioteca.unica.guardarCopia(u, de: a, video: true) { c.resume(returning: $0) } }
                     bien = id != nil
                 } else {
@@ -1205,7 +1205,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
                     let e: PHContentEditingInput? = await withCheckedContinuation { c in a.requestContentEditingInput(with: o) { e, _ in c.resume(returning: e) } }
                     guard let e else { throw FotoEditable.Falla.noSePudo }
                     let s = PHContentEditingOutput(contentEditingInput: e)
-                    try await v.exportar(r, a: s.renderedContentURL, avance: paso)
+                    try await Insistir.hasta { try await v.exportar(r, a: s.renderedContentURL, avance: paso) }
                     s.adjustmentData = PHAdjustmentData(formatIdentifier: "com.jairo.galeria.editor", formatVersion: "1", data: Data("1".utf8))
                     bien = await withCheckedContinuation { c in Biblioteca.unica.reemplazar(a, con: s) { c.resume(returning: $0) } }
                 }
@@ -1215,7 +1215,10 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
             guard let self else { return }
             self.taller.guardando = false
             self.taller.avance = nil
-            guard bien else { return self.avisar("No se pudo guardar", "exclamationmark.triangle.fill") }
+            guard bien else {
+                if !Biblioteca.unica.dijoQueNo { self.avisar("No se pudo guardar", "exclamationmark.triangle.fill") }
+                return
+            }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             self.alTerminar?(id)
             self.cerrar()

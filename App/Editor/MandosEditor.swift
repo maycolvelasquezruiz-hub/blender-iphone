@@ -320,7 +320,9 @@ private struct TiraCorte: View {
                 Capsule().fill(.white).frame(width: 4, height: h + 8).shadow(color: .black.opacity(0.5), radius: 2)
                     .offset(x: min(max(px(t.va), a), b) - 2, y: -4).allowsHitTesting(false)
             }
-            .contentShape(.rect)
+            // Siempre del ancho entero: si no, al correr una manija la otra quedaba fuera de alcance.
+            .frame(width: g.size.width, height: h, alignment: .topLeading)
+            .contentShape(.rect.inset(by: -14))
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { d in
                     if t.andando { t.alJugar?() }

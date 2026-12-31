@@ -103,9 +103,25 @@ final class Cocina {
         let atributos: [CFString: Any] = [kCVPixelBufferIOSurfacePropertiesKey: [String: Any](), kCVPixelBufferMetalCompatibilityKey: true]
         var b: CVPixelBuffer?
         CVPixelBufferCreate(nil, ancho, alto, kCVPixelFormatType_64RGBAHalf, atributos as CFDictionary, &b)
-        guard let b else { return nil }
-        contexto.render(i, to: b, bounds: CGRect(x: 0, y: 0, width: ancho, height: alto), colorSpace: Cocina.espacio)
+        guard let b, (try? pintar(i, en: b, color: Cocina.espacio)) != nil else { return nil }
         return CIImage(cvPixelBuffer: b, options: [.colorSpace: Cocina.espacio])
+    }
+
+    /// Pinta y avisa si algo falla. Con las otras formas de pintar, si el iPhone le quita el procesador gráfico
+    /// (por ejemplo, porque la app quedó atrás), la app se cierra sola.
+    func pintar(_ i: CIImage, en b: CVPixelBuffer, color: CGColorSpace?) throws {
+        let d = CIRenderDestination(pixelBuffer: b)
+        d.colorSpace = color
+        try contexto.startTask(toRender: i, from: CGRect(x: 0, y: 0, width: CVPixelBufferGetWidth(b), height: CVPixelBufferGetHeight(b)), to: d, at: .zero).waitUntilCompleted()
+    }
+
+    /// Lo mismo, pero deja los números a la vista: cuatro por punto.
+    func medir(_ i: CIImage, _ d: inout [Float], ancho: Int, alto: Int, color: CGColorSpace) throws {
+        try d.withUnsafeMutableBytes { p in
+            let x = CIRenderDestination(bitmapData: p.baseAddress!, width: ancho, height: alto, bytesPerRow: ancho * 16, format: .RGBAf)
+            x.colorSpace = color
+            try contexto.startTask(toRender: i, from: CGRect(x: 0, y: 0, width: ancho, height: alto), to: x, at: .zero).waitUntilCompleted()
+        }
     }
 
     /// La misma imagen a otro tamaño, bien achicada.
@@ -196,7 +212,7 @@ extension Cocina {
         let k = 320 / max(i.extent.width, i.extent.height)
         let w = max(8, Int((i.extent.width * k).rounded())), h = max(8, Int((i.extent.height * k).rounded()))
         var d = [Float](repeating: 0, count: w * h * 4)
-        contexto.render(escalar(i, a: CGSize(width: w, height: h)), toBitmap: &d, rowBytes: w * 16, bounds: CGRect(x: 0, y: 0, width: w, height: h), format: .RGBAf, colorSpace: Cocina.espacio)
+        guard (try? medir(escalar(i, a: CGSize(width: w, height: h)), &d, ancho: w, alto: h, color: Cocina.espacio)) != nil else { return nil }
         var x = [Float](repeating: 0, count: w * h)
         for n in 0..<(w * h) {
             let a = max(d[n * 4 + 3], 0.001)

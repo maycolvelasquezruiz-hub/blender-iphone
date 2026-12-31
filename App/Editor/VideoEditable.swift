@@ -182,11 +182,38 @@ final class VideoEditable {
                 return
             } catch { try? FileManager.default.removeItem(at: u) }   // algunos videos no se dejan cortar así: se vuelve a comprimir
         }
+        if soloTiempo, r.tiempo.velocidad == 1 {
+            do {
+                try await soloSonido(r.tiempo, u, avance)
+                return
+            } catch { try? FileManager.default.removeItem(at: u) }
+        }
         let a = try await armar(r.tiempo, entero: false)
         guard let x = AVAssetExportSession(asset: a.mezcla, presetName: brilla ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality) else { throw FotoEditable.Falla.noSePudo }
         x.audioMix = a.sonido
         x.audioTimePitchAlgorithm = .spectral
         if !soloTiempo { x.videoComposition = try await pintura(a.mezcla, r) }
+        try await exportar(x, u, avance)
+    }
+
+    /// Solo cambió el sonido: la imagen se copia tal cual, sin perder nada.
+    private func soloSonido(_ t: Tiempo, _ u: URL, _ avance: @escaping (Double) -> Void) async throws {
+        let a = try await armar(t, entero: false), j = AVMutableComposition()
+        let desde = CMTime(seconds: t.desde, preferredTimescale: 90000), hasta = CMTimeMinimum(CMTime(seconds: t.hasta, preferredTimescale: 90000), try await asset.load(.duration))
+        guard let v = j.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else { throw FotoEditable.Falla.noSePudo }
+        try v.insertTimeRange(CMTimeRange(start: desde, end: hasta), of: pista, at: .zero)
+        v.preferredTransform = giro
+        if !(try await a.mezcla.loadTracks(withMediaType: .audio)).isEmpty {
+            let son = Compartir.nuevo("sonido.m4a")
+            guard let x = AVAssetExportSession(asset: a.mezcla, presetName: AVAssetExportPresetAppleM4A) else { throw FotoEditable.Falla.noSePudo }
+            x.audioMix = a.sonido
+            try await x.export(to: son, as: .m4a)
+            let b = AVURLAsset(url: son, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+            if let p = try await b.loadTracks(withMediaType: .audio).first, let s = j.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+                try s.insertTimeRange(CMTimeRange(start: .zero, duration: CMTimeMinimum(hasta - desde, try await b.load(.duration))), of: p, at: .zero)
+            }
+        }
+        guard let x = AVAssetExportSession(asset: j, presetName: AVAssetExportPresetPassthrough) else { throw FotoEditable.Falla.noSePudo }
         try await exportar(x, u, avance)
     }
 
@@ -202,28 +229,110 @@ final class VideoEditable {
 
     /// Cada cuadro pasa por la misma cocina que las fotos.
     private func pintura(_ a: AVAsset, _ r: Receta) async throws -> AVVideoComposition {
-        let encima = FotoEditable.adornos(r, tam: tam), t = tam
-        let c = r.corte
+        guard let p = try await a.loadTracks(withMediaType: .video).first else { throw FotoEditable.Falla.noSePudo }
+        let encima = FotoEditable.adornos(r, tam: tam), t = tam, c = r.corte
         // Los videos solo aceptan medidas pares.
         let sale = CGSize(width: max(16, (c.tam.width / 2).rounded(.down) * 2), height: max(16, (c.tam.height / 2).rounded(.down) * 2))
-        let v = try await AVMutableVideoComposition.videoComposition(with: a, applyingCIFiltersWithHandler: { q in
-            let i = q.sourceImage
-            let derecha = i.extent.origin == .zero ? i : i.transformed(by: CGAffineTransform(translationX: -i.extent.minX, y: -i.extent.minY))
-            let x = FotoEditable.armar(derecha, r, mapa: Cocina.mapaGlobal, entero: t, encima: encima)
-            q.finish(with: x.cropped(to: CGRect(origin: .zero, size: sale)), context: Cocina.unica.contexto)
-        })
+        let v = AVMutableVideoComposition()
+        v.customVideoCompositorClass = brilla ? PintorVivo.self : PintorDeVideo.self
         v.renderSize = sale
         v.frameDuration = CMTime(value: 1, timescale: CMTimeScale(min(60, max(24, (ritmo * min(1, r.tiempo.velocidad)).rounded()))))
-        if brilla {
-            v.colorPrimaries = AVVideoColorPrimaries_ITU_R_2020
-            v.colorTransferFunction = AVVideoTransferFunction_ITU_R_2100_HLG
-            v.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_2020
-        } else {
-            v.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
-            v.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
-            v.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
-        }
+        v.colorPrimaries = brilla ? AVVideoColorPrimaries_ITU_R_2020 : AVVideoColorPrimaries_ITU_R_709_2
+        v.colorTransferFunction = brilla ? AVVideoTransferFunction_ITU_R_2100_HLG : AVVideoTransferFunction_ITU_R_709_2
+        v.colorYCbCrMatrix = brilla ? AVVideoYCbCrMatrix_ITU_R_2020 : AVVideoYCbCrMatrix_ITU_R_709_2
+        v.instructions = [OrdenDeVideo(rango: CMTimeRange(start: .zero, duration: try await a.load(.duration)), pista: p.trackID, color: CGColorSpace(name: brilla ? CGColorSpace.itur_2100_HLG : CGColorSpace.itur_709)!) { [self] b in
+            FotoEditable.armar(enderezar(CIImage(cvPixelBuffer: b)), r, mapa: Cocina.mapaGlobal, entero: t, encima: encima).cropped(to: CGRect(origin: .zero, size: sale))
+        }]
         return v
+    }
+}
+
+/// Qué hacer con cada cuadro.
+private final class OrdenDeVideo: NSObject, AVVideoCompositionInstructionProtocol {
+    let timeRange: CMTimeRange
+    let enablePostProcessing = false
+    let containsTweening = true
+    let requiredSourceTrackIDs: [NSValue]?
+    let passthroughTrackID = kCMPersistentTrackID_Invalid
+    let pista: CMPersistentTrackID
+    let color: CGColorSpace
+    let pintar: (CVPixelBuffer) -> CIImage
+
+    init(rango: CMTimeRange, pista: CMPersistentTrackID, color: CGColorSpace, pintar: @escaping (CVPixelBuffer) -> CIImage) {
+        timeRange = rango
+        self.pista = pista
+        self.color = color
+        self.pintar = pintar
+        requiredSourceTrackIDs = [NSNumber(value: pista)]
+    }
+}
+
+/// Pinta los cuadros uno por uno. Si el procesador gráfico falla, el guardado avisa; la app no se cierra.
+private class PintorDeVideo: NSObject, AVVideoCompositing {
+    class var formatos: [OSType] { [kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange] }
+    private let cola = DispatchQueue(label: "galeria.pintor", qos: .userInitiated)
+    private let llave = NSLock()
+    private var vuelta = 0
+
+    private var atributos: [String: Any] {
+        [kCVPixelBufferPixelFormatTypeKey as String: Self.formatos, kCVPixelBufferMetalCompatibilityKey as String: true, kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()]
+    }
+    var sourcePixelBufferAttributes: [String: Any]? { atributos }
+    var requiredPixelBufferAttributesForRenderContext: [String: Any] { atributos }
+    var supportsWideColorSourceFrames: Bool { true }
+    var supportsHDRSourceFrames: Bool { true }
+    func renderContextChanged(_ c: AVVideoCompositionRenderContext) {}
+
+    func startRequest(_ q: AVAsynchronousVideoCompositionRequest) {
+        let v = llave.withLock { vuelta }
+        cola.async {
+            guard self.llave.withLock({ self.vuelta }) == v else { return q.finishCancelledRequest() }
+            autoreleasepool {
+                guard let o = q.videoCompositionInstruction as? OrdenDeVideo, let de = q.sourceFrame(byTrackID: o.pista), let a = q.renderContext.newPixelBuffer() else {
+                    return q.finish(with: FotoEditable.Falla.noSePudo)
+                }
+                let i = o.pintar(de)
+                for intento in 0..<3 {
+                    do {
+                        try Cocina.unica.pintar(i, en: a, color: o.color)
+                        return q.finish(withComposedVideoFrame: a)
+                    } catch {
+                        // Con el teléfono muy ocupado puede fallar un cuadro: se intenta de nuevo.
+                        if intento == 2 { return q.finish(with: error) }
+                        Thread.sleep(forTimeInterval: 0.05)
+                    }
+                }
+            }
+        }
+    }
+
+    func cancelAllPendingVideoCompositionRequests() { llave.withLock { vuelta += 1 } }
+}
+
+/// Para los videos con brillo HDR: diez bits de principio a fin.
+private final class PintorVivo: PintorDeVideo {
+    override class var formatos: [OSType] { [kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange] }
+}
+
+/// Si la app queda atrás a medio guardar, el iPhone le quita el procesador gráfico y el video se corta: se espera a que vuelva y se empieza de nuevo.
+@MainActor
+enum Insistir {
+    private static var veces = 0
+    private static var mirando = false
+
+    static func hasta<T>(_ hacer: () async throws -> T) async throws -> T {
+        if !mirando {
+            mirando = true
+            NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { veces += 1 } }
+        }
+        for _ in 0..<4 {
+            let antes = veces
+            do { return try await hacer() } catch {
+                guard veces != antes else { throw error }
+                while UIApplication.shared.applicationState == .background { try await Task.sleep(for: .milliseconds(300)) }
+            }
+        }
+        return try await hacer()
     }
 }
 

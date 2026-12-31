@@ -476,6 +476,11 @@ enum Recorrido {
                     }
                     await foto("v\(i)-4-sonido")
                 }
+                if i == 3, let c = Musica.uno.canciones.first(where: { $0.tipo == "opus" }) ?? Musica.uno.canciones.first {
+                    // Solo música: la imagen tiene que salir idéntica.
+                    _ = await t.video?.alistar(c)
+                    t.hacer { $0.tiempo.cancion = c.id; $0.tiempo.volumen = 0.3 }
+                }
                 let g = Date()
                 t.alGuardar?(true)
                 _ = await hasta(120) { listo }

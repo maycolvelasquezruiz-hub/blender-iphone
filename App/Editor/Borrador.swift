@@ -150,7 +150,7 @@ final class Borrador {
         let y = q >= H ? ((H - q) / 2).rounded() : min(max(caja.midY - q / 2, 0), H - q).rounded()
         let zona = CGRect(x: x, y: H - y - q, width: q, height: q)   // en Core Image la altura crece hacia arriba
         let t = Int(min(q, 2048)), n = lado
-        let k = Cocina.unica, ctx = k.contexto
+        let k = Cocina.unica
         let color = Cocina.p3
 
         func sacar(_ i: CIImage, _ a: Int) -> CIImage {
@@ -160,14 +160,14 @@ final class Borrador {
 
         // La foto y la marca, en chico, para el modelo.
         guard let entra = buffer(n, kCVPixelFormatType_32BGRA), let hueco = buffer(n, kCVPixelFormatType_OneComponent8) else { return nil }
-        ctx.render(sacar(base, n), to: entra, bounds: CGRect(x: 0, y: 0, width: n, height: n), colorSpace: color)
+        try k.pintar(sacar(base, n), en: entra, color: color)
         var m = CIImage(cgImage: mascara, options: [.colorSpace: NSNull()])
         if espejo { m = m.transformed(by: CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: m.extent.width, ty: 0)) }
         m = m.transformed(by: CGAffineTransform(scaleX: W / m.extent.width, y: H / m.extent.height))
         let mz = m.cropped(to: zona).transformed(by: CGAffineTransform(translationX: -zona.minX, y: -zona.minY)).transformed(by: CGAffineTransform(scaleX: CGFloat(n) / q, y: CGFloat(n) / q))
         // Se agranda un poquito: el borde de las cosas siempre deja una sombra.
         let gorda = mz.applyingFilter("CIMorphologyMaximum", parameters: [kCIInputRadiusKey: 4.0]).composited(over: CIImage(color: .black)).cropped(to: CGRect(x: 0, y: 0, width: n, height: n))
-        ctx.render(gorda, to: hueco, bounds: CGRect(x: 0, y: 0, width: n, height: n), colorSpace: nil)
+        try k.pintar(gorda, en: hueco, color: nil)
         umbral(hueco)
 
         guard let queda = buffer(n, kCVPixelFormatType_OneComponent8) else { return nil }
@@ -177,10 +177,10 @@ final class Borrador {
 
         // Y ahora en grande, con textura de verdad.
         var grande = [Float](repeating: 0, count: t * t * 4)
-        ctx.render(sacar(base, t), toBitmap: &grande, rowBytes: t * 16, bounds: CGRect(x: 0, y: 0, width: t, height: t), format: .RGBAf, colorSpace: color)
+        try k.medir(sacar(base, t), &grande, ancho: t, alto: t, color: color)
         var brillo: [Float] = []
         let lb = 96
-        if foto.brilla { brillo = medirBrillo(sacar(base, lb), sacar(foto.base(borrados, hdr: true), lb), hueco, lb) }
+        if foto.brilla { brillo = try medirBrillo(sacar(base, lb), sacar(foto.base(borrados, hdr: true), lb), hueco, lb) }
 
         var nuevo = [Float](repeating: 0, count: t * t * 4)
         var nuevoHdr = [Float](repeating: 0, count: foto.brilla ? t * t * 4 : 0)
@@ -253,12 +253,10 @@ final class Borrador {
     }
 
     /// Cuánto más brilla la versión HDR en cada zona. En el hueco se continúa lo de alrededor.
-    private func medirBrillo(_ a: CIImage, _ b: CIImage, _ hueco: CVPixelBuffer, _ n: Int) -> [Float] {
-        let ctx = Cocina.unica.contexto
+    private func medirBrillo(_ a: CIImage, _ b: CIImage, _ hueco: CVPixelBuffer, _ n: Int) throws -> [Float] {
         var x = [Float](repeating: 0, count: n * n * 4), y = x
-        let r = CGRect(x: 0, y: 0, width: n, height: n)
-        ctx.render(a, toBitmap: &x, rowBytes: n * 16, bounds: r, format: .RGBAf, colorSpace: Cocina.espacio)
-        ctx.render(b, toBitmap: &y, rowBytes: n * 16, bounds: r, format: .RGBAf, colorSpace: Cocina.espacio)
+        try Cocina.unica.medir(a, &x, ancho: n, alto: n, color: Cocina.espacio)
+        try Cocina.unica.medir(b, &y, ancho: n, alto: n, color: Cocina.espacio)
         let h = compacto(hueco, 1)
         var v = [Float](repeating: 1, count: n * n), sabe = [Bool](repeating: true, count: n * n)
         for j in 0..<n {

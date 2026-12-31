@@ -232,9 +232,14 @@ extension Pelicula {
         let mudo = Compartir.nuevo("muda.mov"), total = dura
         let avisar: @Sendable (Double) -> Void = { p in Task { @MainActor in self.avance = 0.12 + p * 0.78 } }
         let p = pintor, fotos = grandes, clips = videos
-        let bien = await Task.detached(priority: .userInitiated) { await Self.filmar(p, total: total, fotos: fotos, videos: clips, en: mudo, avance: avisar) }.value
-        guard bien else { return nil }
-        do { return try await sonorizar(mudo, pintor.turnos, videos, total) } catch {
+        do {
+            return try await Insistir.hasta {
+                try? FileManager.default.removeItem(at: mudo)
+                let bien = await Task.detached(priority: .userInitiated) { await Self.filmar(p, total: total, fotos: fotos, videos: clips, en: mudo, avance: avisar) }.value
+                guard bien else { throw FotoEditable.Falla.noSePudo }
+                return try await self.sonorizar(mudo, p.turnos, clips, total)
+            }
+        } catch {
             NSLog("película: \(error)")
             return nil
         }
@@ -329,7 +334,7 @@ extension Pelicula {
         guard e.startWriting() else { return false }
         e.startSession(atSourceTime: .zero)
         var proyectores: [Int: Proyector] = [:]
-        let n = max(1, Int((total * Double(ritmo)).rounded())), color = CGColorSpace(name: CGColorSpace.itur_709)!, ctx = Cocina.unica.contexto
+        let n = max(1, Int((total * Double(ritmo)).rounded())), color = CGColorSpace(name: CGColorSpace.itur_709)!
         for k in 0..<n {
             while !i.isReadyForMoreMediaData {
                 if e.status != .writing { return false }
@@ -349,7 +354,10 @@ extension Pelicula {
                 var b: CVPixelBuffer?
                 CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b)
                 guard let b else { return false }
-                ctx.render(c, to: b, bounds: CGRect(origin: .zero, size: p.tam), colorSpace: color)
+                do { try Cocina.unica.pintar(c, en: b, color: color) } catch {
+                    NSLog("película: \(error)")
+                    return false
+                }
                 return a.append(b, withPresentationTime: CMTime(value: CMTimeValue(k), timescale: CMTimeScale(ritmo)))
             }
             if !bien { NSLog("película: se cortó en \(k) \(String(describing: e.error))"); return false }
