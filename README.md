@@ -1,14 +1,26 @@
 # Galería
 
-Galería propia para iPhone, con vidrio líquido oficial de Apple.
+Galería personal para iPhone con todo en una sola app: tus fotos y videos, un editor, un bajador de videos y tu música. Usa el vidrio líquido oficial de Apple (iOS 26.1 o más nuevo).
 
-- Pide permiso para ver los álbumes, las fotos y los videos.
-- Mantener presionado sobre una persona, un animal o un objeto lo recorta de la foto.
-- Mantener presionado mientras corre un video lo pone lento, fluido y con su sonido. Subiendo el dedo al candado se queda en lento: se puede pausar, seguir y adelantar.
-- El botón de captura guarda el cuadro que se está viendo en la resolución completa del video.
+- **Fotos:** abre al instante en tus fotos. Cuadrícula, álbumes, colecciones y buscador.
+- **Visor:** mantener presionado recorta a una persona, un animal o un objeto. En un video, mantener presionado lo pone lento, fluido y con su sonido.
+- **Editor (el lápiz):** luz, filtros, girar y recortar, texto, stickers, dibujo y borrar objetos. También edita videos: cortar, velocidad, música y todo lo anterior. La original siempre se puede recuperar.
+- **Crear (las estrellas):** collage, GIF y película con música.
+- **Bajar:** pegas un enlace, ves la foto o el video antes de bajarlo y eliges la calidad, las fotos o solo la música.
+- **Música:** lo que bajas suena aquí, también con la pantalla apagada. Formato original (Opus o M4A), ALAC, MP3 320 y M4A, y un ecualizador con «Nítido».
 
-Esta rama es independiente: no comparte código con `main`, ni con Blender, ni con otras apps de galería.
+## Privacidad
 
-La app no se conecta a internet: las fotos y los videos se quedan en el iPhone.
+La app no tiene servidores, cuentas, anuncios ni estadísticas. Tus fotos no salen del iPhone: editar, recortar y borrar objetos se hace dentro del teléfono. Solo usa internet cuando tú bajas algo, buscas o abres su navegador, y habla directo con la página que elegiste. Las sesiones que inicias en su navegador se quedan en tu iPhone.
 
-Las fotos y videos de `Pruebas/medios` son de ejemplo: paisajes hechos por cálculo y fotos de uso libre (gato, taza, cohete y mapache, de las librerías scikit-image y SciPy).
+## Cómo está hecha
+
+- `App`: Swift, UIKit y SwiftUI. Los colores del editor y la cámara lenta usan Metal.
+- `Motor/bajador`: el motor de descargas, en Python, sobre yt-dlp y gallery-dl. Se carga recién cuando se usa, para no demorar la apertura.
+- `MotorNativo`: el puente con Python y el convertidor (FFmpeg y LAME).
+- `Compartir`: el botón «Bajar» en el menú de compartir de otras apps.
+- `Guiones/armar.sh`: arma el archivo para instalar y revisa lo que lleva dentro. GitHub lo hace solo con `.github/workflows/galeria.yml`.
+
+Las fotos y videos de `Pruebas/medios` son de ejemplo: paisajes hechos por cálculo y fotos de uso libre (de las librerías scikit-image y SciPy).
+
+Las piezas de otras personas y sus licencias están en [LICENCIAS.md](LICENCIAS.md).
