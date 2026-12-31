@@ -67,7 +67,7 @@ bonitas() {   # fotos de paisajes para las capturas
 verdadera() {   # verdadera <prueba…>: la app tal cual se instala (optimizada y sin nada de pruebas adentro), recorrida con toques
   local t=$SECONDS
   xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/ver \
-    ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build-for-testing > "$S/verdadera.log" 2>&1 || { grep -E "error:" "$S/verdadera.log" | sort -u | head -20; return 1; }
+    ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- ENABLE_TESTABILITY=YES build-for-testing > "$S/verdadera.log" 2>&1 || { grep -E "error:" "$S/verdadera.log" | sort -u | head -20; return 1; }
   echo "verdadera: $((SECONDS - t)) s"
   CONF=Release DD=build/ver toques "$@"
 }
