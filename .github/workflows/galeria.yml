@@ -1,7 +1,7 @@
 name: Armar Galería
 on:
   push:
-    branches: [galeria]
+    branches: [galeria, galeria-prueba]
   workflow_dispatch:
 concurrency:
   group: galeria-${{ github.ref }}
