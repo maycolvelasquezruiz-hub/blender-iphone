@@ -17,10 +17,32 @@ final class BuscarVC: UIViewController, UICollectionViewDataSource, UICollection
     private let cola = DispatchQueue(label: "galeria.buscar", qos: .userInitiated)
     private let vacio = UILabel()
 
+    /// La lupa que abre el buscador.
+    static func lupa(desde vc: UIViewController) -> UIBarButtonItem {
+        let b = UIBarButtonItem(image: Icono.de("magnifyingglass", 18), primaryAction: UIAction { [weak vc] _ in
+            vc?.navigationController?.pushViewController(BuscarVC(), animated: true)
+        })
+        b.accessibilityLabel = "Buscar"
+        b.accessibilityIdentifier = "buscarFotos"
+        b.tag = 7
+        return b
+    }
+
+    private var recien = true
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard recien else { return }
+        recien = false
+        navigationItem.searchController?.searchBar.becomeFirstResponder()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Tono.fondo
         navigationItem.title = "Buscar"
+        navigationItem.largeTitleDisplayMode = .never
+        navigationItem.hidesSearchBarWhenScrolling = false
         let b = UISearchController(searchResultsController: nil)
         b.searchResultsUpdater = self
         b.obscuresBackgroundDuringPresentation = false

@@ -269,6 +269,7 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
         activa = true
         if a.playbackStyle == .imageAnimated { animar(a) }
         guard a.mediaType == .video, jugador == nil else { return }
+        DispatchQueue.global(qos: .utility).async { _ = MotorFlujo.unico }   // deja lista la cámara lenta
         let o = PHVideoRequestOptions()
         o.isNetworkAccessAllowed = true
         o.deliveryMode = .automatic
@@ -436,20 +437,23 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
     }
 }
 
-/// Sonido de los videos: apagado hasta que él lo prenda.
+/// Sonido de los videos: apagado hasta que él lo prenda. Si estaba sonando la música de la app, se calla y después sigue.
+@MainActor
 enum Sonido {
     static func aplicar(_ j: AVPlayer) {
         j.isMuted = !Ajustes.conSonido
         let s = AVAudioSession.sharedInstance()
         if Ajustes.conSonido {
+            Musica.callar()
             try? s.setCategory(.playback, mode: .moviePlayback)
             try? s.setActive(true)
-        } else {
+        } else if !Musica.suena {
             try? s.setCategory(.ambient, options: [.mixWithOthers])
         }
     }
 
     static func soltar() {
+        if Musica.hayAlgo { return Musica.devolver() }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

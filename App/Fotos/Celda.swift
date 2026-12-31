@@ -39,15 +39,19 @@ final class Celda: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.layer.cornerRadius = 6
-        contentView.layer.cornerCurve = .continuous
-        contentView.clipsToBounds = true
-        contentView.backgroundColor = Tono.hueco
+        // Las esquinas van en la propia foto: así el iPhone la dibuja de una pasada y la lista corre más suave.
+        imagen.backgroundColor = Tono.hueco
         imagen.contentMode = .scaleAspectFill
         imagen.clipsToBounds = true
+        imagen.layer.cornerRadius = 6
+        imagen.layer.cornerCurve = .continuous
         contentView.addSubview(imagen)
 
         sombra.colors = [UIColor.clear.cgColor, UIColor.black.withAlphaComponent(0.55).cgColor]
+        sombra.cornerRadius = 6
+        sombra.cornerCurve = .continuous
+        sombra.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        sombra.masksToBounds = true
         contentView.layer.addSublayer(sombra)
 
         tiempo.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
@@ -114,7 +118,6 @@ final class Celda: UICollectionViewCell {
         simbolo.image = icono.flatMap { Icono.de($0, 12, .bold) }
         corazon.isHidden = !a.isFavorite
         sombra.isHidden = a.mediaType != .video && icono == nil
-        accessibilityLabel = (a.mediaType == .video ? "Video, " : "Foto, ") + Fecha.dia(a.creationDate ?? .distantPast)
         if !mismo {
             imagen.image = Celda.memoria.object(forKey: a.localIdentifier as NSString)
             tamPedido = 0
@@ -134,6 +137,12 @@ final class Celda: UICollectionViewCell {
             self.imagen.image = im
             Celda.memoria.setObject(im, forKey: id as NSString, cost: Int(im.size.width * im.size.height * im.scale * im.scale) * 4)
         }
+    }
+
+    /// Se arma recién si alguien la pide: escribir la fecha de cada foto frenaría la lista.
+    override var accessibilityLabel: String? {
+        get { asset.map { ($0.mediaType == .video ? "Video, " : "Foto, ") + Fecha.dia($0.creationDate ?? .distantPast) } }
+        set {}
     }
 
     override func prepareForReuse() {

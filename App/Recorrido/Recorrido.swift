@@ -1,0 +1,341 @@
+#if DEBUG
+import AVFoundation
+import Photos
+import SwiftUI
+
+/// Recorre la app sola para probarla en un iPhone simulado. No existe en la versión que se instala.
+@MainActor
+enum Recorrido {
+    static var leido: Result<Hallazgo, Fallo>?
+    static var video = ""
+    private static var espero = ""
+    static func llego(_ enlace: String, _ r: Result<Hallazgo, Fallo>) { if enlace == espero { leido = r } }
+    static let andando = ProcessInfo.processInfo.arguments.contains("-recorrido")
+
+    nonisolated static func preparar() { Task { @MainActor in empezar() } }
+
+    static func ir(_ c: Pestanas.Cual, _ s: Double = 1.2) async {
+        Pestanas.actual?.ir(c)
+        await esperar(s)
+    }
+
+    /// Cierra lo que esté encima de las pestañas.
+    static func cerrarTodo() async {
+        guard let r = Ventana.clave?.rootViewController, r.presentedViewController != nil else { return }
+        r.dismiss(animated: true)
+        await esperar(1)
+    }
+
+    private static func empezar() {
+        guard andando else { return }
+        Task {
+            let partes = ProcessInfo.processInfo.arguments.drop { $0 != "-recorrido" }.dropFirst().prefix { !$0.hasPrefix("-") }
+            _ = await hasta(20) { Pestanas.actual != nil }
+            await esperar(2)
+            for p in partes { await parte(p) }
+            di("FIN")
+        }
+    }
+
+    nonisolated static func di(_ t: String) { FileHandle.standardError.write(Data("PRUEBA \(t)\n".utf8)) }
+    static func esperar(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+
+    /// Pide una foto de la pantalla a quien mira desde afuera y espera a que la tome.
+    static func foto(_ n: String) async {
+        let ok = FileManager.default.temporaryDirectory.appending(path: "foto-\(n).ok")
+        FileHandle.standardError.write(Data("PRUEBAFOTO \(n)\n".utf8))
+        _ = await hasta(25) { FileManager.default.fileExists(atPath: ok.path) }
+    }
+
+    static func hasta(_ s: Double, _ si: () -> Bool) async -> Bool {
+        let fin = Date().addingTimeInterval(s)
+        while Date() < fin {
+            if si() { return true }
+            await esperar(0.1)
+        }
+        return si()
+    }
+
+    static func enlace(_ e: String, _ n: String, opcion: String? = nil, formato: String? = nil, bajar: Bool = true, espera: Double = 120) async {
+        leido = nil
+        video = ""
+        espero = e
+        let t = Date()
+        Central.uno.ver(e)
+        if n.hasPrefix("10") { await foto("\(n)-0-leyendo") }
+        guard await hasta(75, { leido != nil }), let l = leido else {
+            di("\(n): NO respondió")
+            if let r = try? await Motor.uno.pedir("probar_hilos", [:], como: Prueba.self) { di("   hilos: \(r.respuesta)") }
+            await foto("\(n)-nada")
+            return await cerrar()
+        }
+        let tardo = String(format: "%.1f s", Date().timeIntervalSince(t))
+        switch l {
+        case let .failure(f):
+            di("\(n): NO se pudo leer en \(tardo): \(f.texto) | sesión \(f.sesion ?? "no") | \(f.detalle.prefix(500))")
+            await esperar(1)
+            await foto("\(n)-fallo")
+        case let .success(h):
+            _ = await hasta(h.vista == nil && !h.elementos.contains { $0.movimiento != nil } ? 1 : 20) { video == "listo" || video == "falla" }
+            await esperar(1)
+            di("\(n): leído en \(tardo): \(h.tipo) «\(h.titulo.prefix(50))» de \(h.autor ?? "-"), \(h.opciones.map(\.nombre)), \(h.elementos.map(\.tipo)), video \(video.isEmpty ? "no hay" : video)")
+            await foto("\(n)-1-vista")
+            if bajar { await bajarlo(h, n, opcion, formato, espera) }
+        }
+        await cerrar()
+    }
+
+    private static func bajarlo(_ h: Hallazgo, _ n: String, _ opcion: String?, _ formato: String?, _ espera: Double) async {
+        let op = opcion ?? (h.opciones.isEmpty ? (h.tipo == "audio" ? "musica" : "fotos") : (h.elegida ?? h.opciones[0].id))
+        Gestor.uno.recien = nil
+        let b = Date()
+        let t = Gestor.uno.bajar(h, opcion: op, nombre: op, elementos: h.tipo == "fotos" && op != "musica" ? h.elementos.map(\.i) : nil,
+                                 formato: op == "musica" ? formato ?? "original" : nil)
+        await esperar(0.7)
+        if Gestor.uno.recien == nil { await foto("\(n)-2-bajando") }
+        _ = await hasta(espera) { Gestor.uno.recien != nil || t.fallada }
+        let cuanto = String(format: "%.1f s", Date().timeIntervalSince(b))
+        if let r = Gestor.uno.recien {
+            di("\(n): GUARDADO (\(op)) en \(cuanto): \(r.tipo) \(r.medida) \(Medida.peso(r.peso)), miniatura \(r.miniatura != nil)")
+            for a in Guardador.cosas(r.ids) {
+                let albumes = PHAssetCollection.fetchAssetCollectionsContaining(a, with: .album, options: nil)
+                var nombres: [String] = []
+                albumes.enumerateObjects { c, _, _ in nombres.append(c.localizedTitle ?? "?") }
+                di("   en Fotos: \(a.mediaType == .video ? "video" : a.mediaSubtypes.contains(.photoLive) ? "LIVE PHOTO" : "foto") \(a.pixelWidth)x\(a.pixelHeight) \(String(format: "%.1f", a.duration)) s, álbum \(nombres)")
+            }
+            if let c = Musica.uno.canciones.first(where: { $0.id == r.cancion }) { di("   en Música: \(c.titulo) - \(c.autor), \(Medida.tiempo(c.duracion)), portada \(c.portada != nil), \(c.tipo), \(c.archivo)") }
+        } else if case let .falla(texto, s) = t.estado {
+            di("\(n): NO SE GUARDÓ en \(cuanto): \(texto) | sesión \(s ?? "no")")
+        } else {
+            di("\(n): NO TERMINÓ en \(cuanto): \(t.texto) \(Int(t.fraccion * 100)) %")
+            Gestor.uno.cancelar(t)
+        }
+        await esperar(0.8)
+        await foto("\(n)-3-listo")
+    }
+
+    private static func cerrar() async {
+        Central.uno.dejarDeVer()
+        await esperar(1.2)
+    }
+
+    private static func cuatroLetras(_ t: FourCharCode) -> String {
+        let b: [UInt8] = [UInt8(truncatingIfNeeded: t >> 24), UInt8(truncatingIfNeeded: t >> 16), UInt8(truncatingIfNeeded: t >> 8), UInt8(truncatingIfNeeded: t)]
+        return String(bytes: b, encoding: .ascii) ?? "?"
+    }
+
+    private struct Prueba: Codable { var respuesta: String; var segundos: Double; var tamano: Int }
+
+    private static func motorSolo() async {
+        do {
+            let r = try await Motor.uno.pedir("probar_js", [
+                "jugador": "https://www.youtube.com/s/player/e03ac44d/player_ias.vflset/en_US/base.js", "n": ["ZdZIqFPQK-Ty8wId"],
+                "sig": ["gN7a-hudCuAuPH6fByOk1_GNXN0yNMHShjZXS2VOgsEItAJz0tipeavEOmNdYN-wUtcEqD3bCXjc0iyKfAyZxCBGgIARwsSdQfJ2CJtt"],
+            ], como: Prueba.self)
+            let bien = r.respuesta.contains("\"wFjKc-Yt70yK1M\"")
+                && r.respuesta.contains("\"ttJC2JfQdSswRAIgGBCxZyAfKyi0cjXCb3DqEctUw-NYdNmOEvaepit0zJAtIEsgOV2SXZjhSHMNy0NXNG_1kOyBf6HPuAuCauhgd\"")
+            di("reto de YouTube: \(bien ? "BIEN" : "MAL \(r.respuesta.prefix(400))") en \(String(format: "%.1f", r.segundos)) s, jugador de \(r.tamano / 1000) KB")
+        } catch { di("reto de YouTube: FALLÓ \(error) \((error as? Fallo)?.detalle ?? "")") }
+        for cual in ["vp9.webm", "vp9_10.webm"] {
+            do {
+                let r = try await Motor.uno.pedir("probar_convertir", ["cual": cual, "carpeta": FileManager.default.temporaryDirectory.path], como: Prueba.self)
+                let u = URL(filePath: r.respuesta), a = AVURLAsset(url: u)
+                var que: [String] = []
+                for p in try await a.load(.tracks) {
+                    let f = try await p.load(.formatDescriptions).first
+                    let m = try await p.load(.naturalSize)
+                    let tipo = f.map { cuatroLetras(CMFormatDescriptionGetMediaSubType($0)) } ?? "?"
+                    que.append("\(p.mediaType.rawValue) \(tipo) \(Int(m.width))x\(Int(m.height))")
+                }
+                let ids = try await Guardador.guardar([Archivo(tipo: "video", ruta: u.path, peso: 1)], album: "Prueba")
+                di("convertir \(cual): BIEN en \(String(format: "%.1f", r.segundos)) s, \(que), \(String(format: "%.2f", try await a.load(.duration).seconds)) s, entró a Fotos \(Guardador.cosas(ids).count == 1)")
+            } catch { di("convertir \(cual): FALLÓ \(error) \((error as? Fallo)?.detalle ?? "")") }
+        }
+    }
+
+    /// Lo que se ve en cada pantalla de la galería.
+    private static func galeria() async {
+        await ir(.fotos)
+        await foto("g1-fotos")
+        await ir(.albumes, 2)
+        await foto("g2-albumes")
+        await ir(.menu, 2)
+        await foto("g3-menu")
+        let nav = Pestanas.actual?.selectedViewController as? UINavigationController
+        nav?.pushViewController(ColeccionesVC(), animated: false)
+        await esperar(2)
+        await foto("g4-colecciones")
+        nav?.popViewController(animated: false)
+        await ir(.fotos)
+        let fotos = Pestanas.actual?.selectedViewController as? UINavigationController
+        fotos?.pushViewController(BuscarVC(), animated: false)
+        await esperar(2.5)
+        await foto("g5-buscar")
+        fotos?.popViewController(animated: false)
+        await esperar(1)
+    }
+
+    /// Prueba que el parlante lea cada formato, sepa cuánto dura y adelante bien.
+    private static func sonidos() async {
+        for u in ((try? FileManager.default.contentsOfDirectory(at: URL.temporaryDirectory.appending(path: "sonidos"), includingPropertiesForKeys: nil)) ?? []).sorted(by: { $0.path < $1.path }) {
+            do {
+                let a = try AVAudioFile(forReading: u)
+                let f = a.processingFormat
+                a.framePosition = a.length / 2
+                let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 4800)!
+                try a.read(into: b)
+                di("sonido \(u.lastPathComponent): dura \(String(format: "%.3f", Double(a.length) / f.sampleRate)) s, \(Int(f.sampleRate)) Hz, \(f.channelCount) canales, leyó \(b.frameLength) a la mitad")
+            } catch { di("sonido \(u.lastPathComponent): NO SE PUDO ABRIR \(error)") }
+        }
+    }
+
+    private static func musica() async {
+        let c = Central.uno, m = Musica.uno
+        await ir(.musica, 2)
+        await foto("33-musica")
+        guard let s = m.canciones.first else { return di("música: no hay canciones") }
+        m.tocar(s)
+        await esperar(3)
+        di("música: suena \(m.sonando), va \(String(format: "%.1f", m.va)) de \(String(format: "%.1f", m.dura)), \(s.tipo)")
+        m.ir(a: m.dura / 2)
+        await esperar(2)
+        di("música: a la mitad va \(String(format: "%.1f", m.va)) de \(String(format: "%.1f", m.dura))")
+        await foto("34-musica-barrita")
+        c.reproductor()
+        await esperar(2)
+        await foto("35-musica-sonando")
+        await cerrarTodo()
+        m.ecualizacion.elegir(Ecualizacion.listos[1])
+        NotificationCenter.default.post(name: .init("recorrido-ecualizador"), object: true)
+        await esperar(2)
+        await foto("36-ecualizador")
+        NotificationCenter.default.post(name: .init("recorrido-ecualizador"), object: false)
+        await esperar(1)
+        await ir(.fotos)
+        await foto("37-fotos-con-musica")
+        m.parar()
+        for f in [FormatoMusica.alac, .mp3, .m4a, .flac, .wav] {
+            let n = m.canciones.count
+            m.convertir(s, a: f)
+            let listo = await hasta(90) { m.canciones.count > n }
+            let x = m.canciones.first { $0.tipo == f.rawValue }
+            di("convertir a \(f.nombre): \(listo ? "BIEN" : "FALLÓ") \(x.map { "\(String(format: "%.2f", $0.duracion)) s de \(String(format: "%.2f", s.duracion)), \(Medida.peso($0.peso)), portada \($0.portada != nil)" } ?? "")")
+            if let x { m.borrar(x) }
+        }
+        await esperar(1)
+    }
+
+    private static func parte(_ p: String) async {
+        let c = Central.uno
+        switch p {
+        case "galeria":
+            await galeria()
+        case "sonidos":
+            await sonidos()
+        case "oscuro", "dia":
+            Ajustes.tema = p == "dia" ? .claro : .oscuro
+            Ventana.clave?.overrideUserInterfaceStyle = Ajustes.tema.estilo
+            await esperar(1)
+        case "motor":
+            await motorSolo()
+        case "inicio":
+            await ir(.bajar, 2)
+            await foto("00-inicio")
+            c.ajustes()
+            await esperar(5)
+            await foto("01-ajustes")
+            do {
+                let v = try await Motor.uno.pedir("versiones", [:], como: Versiones.self)
+                di("motor: Python \(v.python), yt-dlp \(v.yt_dlp), gallery-dl \(v.gallery_dl)")
+                let a = try await Motor.uno.pedir("actualizar", ["carpeta": Motor.piezas.path], como: Cambios.self)
+                di("poner al día: \(a.cambios.map { "\($0.pieza) \($0.antes) → \($0.ahora)" })")
+            } catch { di("motor: FALLÓ \(error) \((error as? Fallo)?.detalle ?? "")") }
+            await cerrarTodo()
+        case "tiktok":
+            await enlace("https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705", "10-tiktok-video")
+            await enlace("https://www.tiktok.com/@barbrusa_social/photo/7655373207515663639", "11-tiktok-vivas")
+            await enlace("https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705", "12-tiktok-musica", opcion: "musica")
+        case "facebook":
+            await enlace("https://www.facebook.com/cnn/videos/10155529876156509/", "20-facebook-720", opcion: "c1")
+            await enlace("https://www.facebook.com/joho.press.jp/posts/pfbid02mfFRpVkErLQxQ8cpD2f1hwXEVsFzK8kfNBKdK2Jndnx6AkmMQZuXhovwDgwvoDNil", "21-facebook-fotos")
+        case "largo":
+            await enlace("https://www.facebook.com/cnn/videos/10155529876156509/", "60-facebook-1080", espera: 900)
+        case "instagram":
+            await enlace("https://www.instagram.com/p/BtOvDOfhvRr/", "22-instagram-carrusel")
+            await enlace("https://www.instagram.com/p/DYhqaremniv/", "23-instagram-foto")
+        case "otras":
+            await enlace("https://twitter.com/captainamerica/status/719944021058060289", "24-x-video")
+            await enlace("https://twitter.com/i/web/status/1486373748911575046", "25-x-fotos")
+            await enlace("https://www.pinterest.com/pin/664281013778109217/", "26-pinterest-video")
+            await enlace("https://soundcloud.com/ethmusic/lostin-powers-she-so-heavy", "28-soundcloud")
+        case "youtube":
+            await enlace("https://www.youtube.com/shorts/BGQWPY4IigY", "27-youtube", espera: 240)
+        case "cancion":
+            UserDefaults.standard.set("musica", forKey: "recorridoOpcion")
+            await enlace("https://music.youtube.com/watch?v=lYBUbBu4W08", "28-cancion-original", opcion: "musica", espera: 240)
+            await enlace("https://music.youtube.com/watch?v=lYBUbBu4W08", "28-cancion-mp3", opcion: "musica", formato: "mp3", espera: 240)
+            UserDefaults.standard.removeObject(forKey: "recorridoOpcion")
+        case "sesion":
+            await enlace("https://www.instagram.com/stories/instagram/", "29-pide-sesion", bajar: false)
+        case "pantallas":
+            await ir(.bajar, 1.5)
+            await foto("30-inicio-lleno")
+            UserDefaults.standard.set(true, forKey: "fondoLiso")
+            await esperar(1)
+            await foto("30-inicio-negro")
+            UserDefaults.standard.set(false, forKey: "fondoLiso")
+            c.ruta = [.descargas]
+            await esperar(2)
+            await foto("31-descargas")
+            for h in Gestor.uno.hechas where h.tipo == "video" || h.tipo == "fotos" {
+                c.abrir(h)
+                await esperar(4)
+                await foto("32-visor-\(h.tipo)-\(h.sitio)")
+                await cerrarTodo()
+                if h.tipo == "video" { break }
+            }
+            c.ruta = []
+            await musica()
+        case "musica":
+            await musica()
+        case "buscar":
+            await ir(.bajar)
+            NotificationCenter.default.post(name: .init("recorrido-buscar"), object: "shakira")
+            await esperar(14)
+            await foto("40-buscar")
+            NotificationCenter.default.post(name: .init("recorrido-buscar"), object: "")
+        case "navegador":
+            c.navegar()
+            await esperar(2)
+            await foto("41-navegador-portada")
+            c.irA = URL(string: "https://www.pinterest.com/pin/664281013778109217/")
+            await esperar(14)
+            await foto("42-navegador")
+            di("navegador: \(Navegador.uno.direccion?.absoluteString ?? "-") → \(await Navegador.uno.enlaceDeAhora() ?? "nada"), error \(Navegador.uno.error ?? "ninguno")")
+            await cerrarTodo()
+        case "copiar":
+            await ir(.bajar)
+            leido = nil
+            UIPasteboard.general.string = "Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja"
+            c.mirarPortapapeles()
+            di("copiar enlace conocido: se abrió solo \(await hasta(8) { c.mirando != nil })")
+            await cerrar()
+            c.mirarPortapapeles()
+            await esperar(2)
+            di("el mismo no se abre dos veces: \(c.mirando == nil)")
+            UIPasteboard.general.string = "https://ejemplo.pe/noticia/123"
+            c.mirarPortapapeles()
+            di("copiar enlace desconocido: se ofrece \(await hasta(8) { c.copiado != nil }), sin abrirse \(c.mirando == nil)")
+            await foto("43-copiado-ofrecido")
+            c.copiado = nil
+        case "claro":
+            Ventana.clave?.overrideUserInterfaceStyle = .light
+            await ir(.bajar, 1.5)
+            await foto("50-claro-inicio")
+            await enlace("https://www.tiktok.com/@barbrusa_social/photo/7655373207515663639", "51-claro-fotos", bajar: false)
+            Ventana.clave?.overrideUserInterfaceStyle = .unspecified
+        default: di("parte desconocida \(p)")
+        }
+    }
+}
+#endif

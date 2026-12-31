@@ -17,7 +17,6 @@ final class ColeccionesVC: UIViewController, UICollectionViewDataSource, UIColle
         let historia: Bool
     }
 
-    private let titulo = TituloGrande("Colecciones")
     private var lista: UICollectionView!
     private var grupos: [Grupo] = []
     private let cola = DispatchQueue(label: "galeria.colecciones", qos: .userInitiated)
@@ -28,7 +27,8 @@ final class ColeccionesVC: UIViewController, UICollectionViewDataSource, UIColle
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Tono.fondo
-        titulo.colocar(en: navigationItem)
+        navigationItem.title = "Colecciones"
+        navigationItem.largeTitleDisplayMode = .never
         lista = UICollectionView(frame: view.bounds, collectionViewLayout: disposicion())
         lista.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         lista.backgroundColor = .clear

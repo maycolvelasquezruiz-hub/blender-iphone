@@ -4,6 +4,9 @@ import UIKit
 
 /// La cuadrícula de fotos. Sirve para todas las fotos, para un álbum o para cualquier grupo.
 final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDataSourcePrefetching, UIGestureRecognizerDelegate {
+    /// La de todas las fotos, la primera pantalla de la app.
+    private(set) static weak var principal: Cuadricula?
+
     private var fuente: Fuente
     private let esRaiz: Bool
     private var contenido = Contenido.vacio
@@ -19,6 +22,8 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
     private let cola = DispatchQueue(label: "galeria.leer", qos: .userInitiated)
     private var vuelta = 0
     private var cargado = false
+    /// Cómo quedó la galería la última vez: se ve hasta que llegan las fotos.
+    private var vistazo: UIImageView?
 
     private let titulo: TituloGrande
     private weak var visor: VisorVC?
@@ -114,7 +119,50 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
         }
         ponerBotones()
         NotificationCenter.default.addObserver(self, selector: #selector(cambio(_:)), name: Biblioteca.cambio, object: nil)
-        cargar()
+        guard esRaiz else { return cargar() }
+        Cuadricula.principal = self
+        ponerVistazo()
+        Arranque.tomar { [weak self] c in
+            guard let self else { return }
+            guard let c else { return self.cargar() }
+            self.cargado = true
+            self.aplicar(c)
+            self.quitarVistazo()
+            Arranque.marcar("cuadrícula lista")
+            if c.videos == nil { self.completar(c.fotos) }
+        }
+    }
+
+    private func ponerVistazo() {
+        let oscuro = (Ajustes.tema == .sistema ? UITraitCollection.current.userInterfaceStyle : Ajustes.tema.estilo) == .dark
+        guard let im = Arranque.vistazo(oscuro: oscuro, ancho: view.bounds.width) else { return }
+        let v = UIImageView(image: im)
+        v.frame = view.bounds
+        v.layer.zPosition = 10
+        lista.addSubview(v)
+        vistazo = v
+        Arranque.marcar("vistazo puesto")
+    }
+
+    /// Se va apenas las fotos de verdad están en su sitio.
+    private func quitarVistazo(_ intento: Int = 0) {
+        guard let v = vistazo else { return }
+        let faltan = lista.visibleCells.contains { ($0 as? Celda)?.imagen.image == nil }
+        guard !faltan || intento > 36 else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.016) { [weak self] in self?.quitarVistazo(intento + 1) }
+            return
+        }
+        vistazo = nil
+        Arranque.marcar("fotos en pantalla")
+        UIView.animate(withDuration: 0.14, delay: 0, options: [.allowUserInteraction], animations: { v.alpha = 0 }, completion: { _ in v.removeFromSuperview() })
+    }
+
+    /// Las fotos que se ven al abrir y dónde va cada una. Nada, si todavía no hay lista o está filtrada.
+    func paraVistazo() -> [(PHAsset, CGRect)]? {
+        guard cargado, fuente.filtro == nil, view.bounds.width < view.bounds.height else { return nil }
+        return (disposicion.layoutAttributesForElements(in: view.bounds.offsetBy(dx: -view.bounds.minX, dy: -view.bounds.minY)) ?? [])
+            .filter { $0.representedElementCategory == .cell }
+            .compactMap { x in foto(x.indexPath).map { ($0, x.frame) } }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -130,6 +178,20 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
     }
 
     // MARK: Datos
+
+    /// Ya se ven las primeras; aquí se ordena el resto.
+    private func completar(_ r: PHFetchResult<PHAsset>) {
+        vuelta += 1
+        let v = vuelta
+        cola.async { [weak self] in
+            let k = Contenido.separar(r)
+            DispatchQueue.main.async {
+                guard let self, self.vuelta == v else { return }
+                self.aplicar(k)
+                Arranque.marcar("todas ordenadas (\(r.count))")
+            }
+        }
+    }
 
     private func cargar() {
         vuelta += 1
@@ -439,7 +501,8 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
         mas.accessibilityLabel = "Más opciones"
         mas.accessibilityIdentifier = "mas"
         mas.tag = 7
-        navigationItem.setRightBarButtonItems([mas, marcar], animated: true)
+        guard esRaiz else { return navigationItem.setRightBarButtonItems([mas, marcar], animated: true) }
+        navigationItem.setRightBarButtonItems([mas, marcar, BuscarVC.lupa(desde: self)], animated: cargado)
     }
 
     private func menu() -> UIMenu {

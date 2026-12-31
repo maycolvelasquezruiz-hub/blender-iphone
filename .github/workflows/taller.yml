@@ -1,0 +1,55 @@
+name: Taller
+# Una máquina de Apple prendida un rato: compila y prueba cada cambio sin empezar de cero. Solo arranca cuando cambia taller/encender.txt.
+on:
+  push:
+    branches: [galeria-taller]
+    paths: [taller/encender.txt]
+concurrency:
+  group: taller
+  cancel-in-progress: true
+permissions:
+  contents: write
+env:
+  XCODEGEN: https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+  XCODEGEN_SHA: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+  PYTHON: https://github.com/beeware/Python-Apple-support/releases/download/3.13-b20/Python-3.13-iOS-support.b20.tar.gz
+  PYTHON_SHA: 817b564fc4cc89be39ae1b165c8e1840efcbbfa3dfdd4e66dc2937319ce229a5
+jobs:
+  taller:
+    runs-on: xcode-27
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Preparar
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
+          sw_vers -productVersion; xcodebuild -version; python3 --version; sysctl -n hw.ncpu hw.memsize
+          curl -sSfL -o /tmp/xg.zip "$XCODEGEN"; echo "$XCODEGEN_SHA  /tmp/xg.zip" | shasum -a 256 -c -; unzip -q /tmp/xg.zip -d /tmp
+          mkdir -p build/python
+          curl -sSfL --retry 3 -o /tmp/py.tgz "$PYTHON"; echo "$PYTHON_SHA  /tmp/py.tgz" | shasum -a 256 -c -
+          tar xzf /tmp/py.tgz -C build Python.xcframework
+      - name: Convertidor ya armado
+        id: ff
+        uses: actions/cache/restore@v5
+        with:
+          path: build/ffmpeg
+          key: ffmpeg-dos-${{ hashFiles('Guiones/ffmpeg.sh') }}
+      - name: Armar el convertidor
+        if: steps.ff.outputs.cache-hit != 'true'
+        run: |
+          OBRA=/tmp/ffs Guiones/ffmpeg.sh iphonesimulator build/ffmpeg/iphonesimulator
+          OBRA=/tmp/ffo Guiones/ffmpeg.sh iphoneos build/ffmpeg/iphoneos
+      - uses: actions/cache/save@v5
+        if: steps.ff.outputs.cache-hit != 'true'
+        with:
+          path: build/ffmpeg
+          key: ffmpeg-dos-${{ hashFiles('Guiones/ffmpeg.sh') }}
+      - name: iPhone simulado
+        run: bash taller/iphone.sh
+      - name: Trabajar
+        env:
+          MINUTOS: 320
+        run: python3 -u taller/bucle.py

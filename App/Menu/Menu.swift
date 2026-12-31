@@ -22,7 +22,7 @@ final class MenuVC: UIViewController, UICollectionViewDataSource, UICollectionVi
         super.viewDidLoad()
         view.backgroundColor = Tono.fondo
         titulo.colocar(en: navigationItem)
-        let a = UIBarButtonItem(image: Icono.de("gearshape", 18), menu: ajustes())
+        let a = UIBarButtonItem(image: Icono.de("gearshape", 18), primaryAction: UIAction { _ in Central.uno.ajustes() })
         a.accessibilityLabel = "Ajustes"
         a.accessibilityIdentifier = "ajustes"
         navigationItem.rightBarButtonItem = a
@@ -62,6 +62,8 @@ final class MenuVC: UIViewController, UICollectionViewDataSource, UICollectionVi
     private func cargar() {
         cola.async { [weak self] in
             var r: [Atajo] = []
+            r.append(Atajo(nombre: "Colecciones", detalle: "Historias y meses", icono: "sparkles.rectangle.stack.fill", portada: Fuente.todo.buscar().firstObject,
+                           abrir: { $0.navigationController?.pushViewController(ColeccionesVC(), animated: true) }))
             func ir(_ f: Fuente) -> (MenuVC) -> Void { { $0.navigationController?.pushViewController(Cuadricula(f), animated: true) } }
             let v = Fuente("Videos", .tipo(.video))
             let fv = v.buscar()
@@ -105,28 +107,6 @@ final class MenuVC: UIViewController, UICollectionViewDataSource, UICollectionVi
         }
         a.view.tintColor = Tono.relleno
         present(a, animated: true)
-    }
-
-    private func ajustes() -> UIMenu {
-        UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] listo in
-            let temas = Ajustes.Tema.allCases.map { t in
-                UIAction(title: t.nombre, state: Ajustes.tema == t ? .on : .off) { _ in
-                    Ajustes.tema = t
-                    UIView.animate(withDuration: 0.3) { self?.view.window?.overrideUserInterfaceStyle = t.estilo }
-                }
-            }
-            let sonido = UIAction(title: "Videos con sonido", image: UIImage(systemName: "speaker.wave.2"), state: Ajustes.conSonido ? .on : .off) { _ in Ajustes.conSonido.toggle() }
-            let permiso = UIAction(title: "Permiso de fotos", image: UIImage(systemName: "hand.raised")) { _ in
-                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
-            }
-            let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-            listo([
-                UIMenu(title: "Apariencia", image: UIImage(systemName: "circle.lefthalf.filled"), children: temas),
-                sonido,
-                permiso,
-                UIMenu(options: .displayInline, children: [UIAction(title: "Galería \(v), prueba", attributes: .disabled) { _ in }]),
-            ])
-        }])
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int { atajos.count }

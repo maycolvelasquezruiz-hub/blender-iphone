@@ -1,0 +1,28 @@
+# Piezas para las órdenes del taller. Se usa con: source taller/cosas.sh
+S=$PWD/sal; mkdir -p "$S/fotos"
+APP=com.jairo.galeria
+DD=build/sim
+motor() {   # vuelve a juntar el motor de descargas solo si cambió
+  local h; h=$(cat $(find Motor Pruebas/motor Guiones/python_zip.py Guiones/piezas.txt -type f | sort) | shasum | cut -c1-12)
+  [ "$(cat build/python/huella 2>/dev/null)" = "$h" ] && return
+  CON_PRUEBAS=1 python3 Guiones/python_zip.py build/Python.xcframework build/python > "$S/motor.log" 2>&1 || { tail -5 "$S/motor.log"; return 1; }
+  echo "$h" > build/python/huella
+}
+compilar() {
+  local t=$SECONDS
+  motor || return 1
+  /tmp/xcodegen/bin/xcodegen generate > "$S/xcodegen.log" 2>&1 || { cat "$S/xcodegen.log"; return 1; }
+  xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD \
+    ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- "$@" ${COMO:-build} > "$S/compilar.log" 2>&1; local r=$?
+  grep -E "error:|\*\* (TEST )?BUILD|Undefined|ld: " "$S/compilar.log" | sed "s#$PWD/##g" | sort -u | head -80
+  grep -E "warning:" "$S/compilar.log" | grep -v "MotorNativo\|xcframework\|AppIntents\|Run script" | sed "s#$PWD/##g" | sort -u | head -40 > "$S/avisos.txt"
+  echo "compilar: $((SECONDS - t)) s"
+  return $r
+}
+instalar() {
+  xcrun simctl install "$U" $DD/Build/Products/Debug-iphonesimulator/Galeria.app || return 1
+  for p in photos photos-add; do xcrun simctl privacy "$U" grant $p $APP; done
+}
+mirar() { python3 -u Guiones/mirar.py "$U" "$S" "$@"; }   # mirar <segundos> <parte…>
+foto() { xcrun simctl io "$U" screenshot --type=jpeg "$S/fotos/$1.jpg" > /dev/null 2>&1; }
+datos() { xcrun simctl get_app_container "$U" $APP data; }
