@@ -80,6 +80,9 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
     }
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Arma uno sin usarlo: así la primera foto abre tan rápido como las demás.
+    static func calentar() { VisorVC(PHAsset.fetchAssets(withLocalIdentifiers: [], options: nil), indice: 0, album: nil).loadViewIfNeeded() }
+
     var actual: PHAsset? { indice >= 0 && indice < fotos.count ? fotos.object(at: indice) : nil }
     private var pagina: Pagina? { paginas.cellForItem(at: IndexPath(item: indice, section: 0)) as? Pagina }
 

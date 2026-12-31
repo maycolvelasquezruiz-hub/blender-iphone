@@ -43,6 +43,12 @@ final class Pestanas: UITabBarController, UITabBarControllerDelegate {
         cambioDePestana()
     }
 
+    /// Se están mirando las fotos y nadie está tocando la pantalla.
+    var tranquila: Bool {
+        guard donde == .fotos, presentedViewController == nil, UIApplication.shared.applicationState == .active, let l = Cuadricula.principal?.lista else { return false }
+        return !l.isTracking && !l.isDragging && !l.isDecelerating
+    }
+
     /// Deja una pantalla armada sin mostrarla.
     func calentar(_ c: Cual) {
         guard let v = tab(forIdentifier: c.rawValue)?.viewController, v.viewIfLoaded?.window == nil else { return }

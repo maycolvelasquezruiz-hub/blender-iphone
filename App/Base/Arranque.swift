@@ -139,9 +139,25 @@ enum Arranque {
         if !ordenado {
             ordenado = true
             DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 3) { Compartir.limpiar() }
+            calentar(0, en: 1.5)
         }
         // Solo se fija si copiaste un enlace; no lo lee ni abre nada hasta que entres a Bajar.
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.8) { Copiado.fijarse() }
+    }
+
+    /// Con la galería a la vista y el dedo quieto se van dejando listas las otras pantallas, de a una: así abren al toque.
+    private static func calentar(_ paso: Int, en espera: Double) {
+        guard paso < 3 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + espera) {
+            guard let p = Pestanas.actual, p.tranquila else { return calentar(paso, en: 1.5) }
+            switch paso {
+            case 0: VisorVC.calentar()
+            case 1: p.calentar(.musica)
+            default: p.calentar(.bajar)
+            }
+            marcar("lista por adelantado \(["el visor", "Música", "Bajar"][paso])")
+            calentar(paso + 1, en: 0.5)
+        }
     }
 
     // MARK: Medir

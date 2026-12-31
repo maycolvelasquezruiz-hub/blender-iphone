@@ -616,9 +616,7 @@ enum Recorrido {
             await cuanto("Central.uno") { _ = Central.uno }
             await cuanto("Gestor.uno") { _ = Gestor.uno }
             await cuanto("Navegador.uno") { _ = Navegador.uno }
-            if CommandLine.arguments.contains("-caliente") {
-                for x in [Pestanas.Cual.musica, .bajar] { await cuanto("calentar \(x.rawValue)") { Pestanas.actual?.calentar(x) } }
-            }
+            await esperar(4)
             for v in 1...2 {
                 for x in [Pestanas.Cual.albumes, .musica, .menu, .bajar, .fotos] { await cuanto("\(x.rawValue) \(v)") { Pestanas.actual?.ir(x) } }
                 let r = PHAsset.fetchAssets(with: .image, options: nil)
