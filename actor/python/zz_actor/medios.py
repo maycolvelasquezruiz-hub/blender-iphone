@@ -31,6 +31,10 @@ class Problema(Exception):
     """Un error que se le puede contar al usuario tal cual."""
 
 
+class Ocupado(Problema):
+    """El modelo no está disponible ahora: se puede probar con otro."""
+
+
 class SinConexion(Problema):
     """Se cortó internet (o iOS durmió la app): lo pedido puede seguir en marcha allá."""
 
@@ -116,6 +120,12 @@ def venice_saldo(clave):
     return sum(v) if v else None
 
 
+# Los que mejor van para esto (diciembre de 2026), del más indicado al menos. Si alguno ya no está, se busca parecido.
+RAPIDOS = ("deepseek-v4-1-flash-1214-unrestricted", "deepseek-v4-1-flash-1017-uncensored", "deepseek-v4-1-flash-uncensored", "glm-5-3-flash-uncensored")
+FUERTES = ("obliteratus-kimi-k3-1-pro", "arlen-1", "kimi-k3-1-pro", "grok-4-7")
+APODOS = {"deepseek-v4-1-flash-1214-unrestricted": "DeepSeek V4.1 sin censura · rápido y barato", "obliteratus-kimi-k3-1-pro": "Kimi K3.1 Pro sin censura · el más listo"}
+
+
 def venice_modelos(clave):
     """Los modelos de texto que saben usar herramientas, del más indicado al menos."""
     st, b = pedir("GET", VENICE + "/models?type=text", _venice(clave), espera=30)
@@ -127,38 +137,66 @@ def venice_modelos(clave):
         if not c.get("supportsFunctionCalling") or e.get("offline"):
             continue
         p = e.get("pricing") or {}
-        sal = float((p.get("output") or {}).get("usd") or 0)
+        usd = lambda k: float((p.get(k) or {}).get("usd") or 0)
+        ent, sal, i = usd("input"), usd("output"), m.get("id", "")
         t = e.get("traits") or []
+        nombre = e.get("name") or i
+        libre = bool(m.get("uncensored") or e.get("uncensored")) or any(x in (i + nombre).lower() for x in ("uncensored", "unrestricted", "obliterat", "abliterat"))
+        ctx = float(m.get("context_length") or e.get("availableContextTokens") or 0)
         n = 3 * ("function_calling_default" in t) + 2 * ("most_intelligent" in t) + 1 * ("default" in t) + 2.5 * bool(c.get("supportsVision"))
         n -= 3 * bool(e.get("beta") or e.get("betaModel")) + 2 * bool(e.get("deprecation")) + max(0.0, sal - 3) * .5
-        n += .5 * bool(c.get("supportsReasoning")) + (float(m.get("context_length") or 0) >= 100000)
-        out.append({"id": m.get("id", ""), "nombre": e.get("name") or m.get("id", ""), "ve": bool(c.get("supportsVision")), "puntos": n,
-                    "entrada": float((p.get("input") or {}).get("usd") or 0), "salida": sal})
+        n += .5 * bool(c.get("supportsReasoning")) + (ctx >= 100000) + 3 * libre
+        if i in RAPIDOS:
+            n += 100 - 5 * RAPIDOS.index(i)
+        elif i in FUERTES:
+            n += 60 - 5 * FUERTES.index(i)
+        fuerzas = c.get("reasoningEffortOptions") or []
+        out.append({"id": i, "nombre": APODOS.get(i) or nombre + (" · sin censura" if libre and "nrestricted" not in nombre and "ncensored" not in nombre else ""), "ve": bool(c.get("supportsVision")),
+                    "puntos": n, "entrada": ent, "entrada_guardada": usd("cache_input") or ent * .25, "salida": sal, "fuerte": i in FUERTES, "libre": libre,
+                    "piensa": [x for x in fuerzas if isinstance(x, str)] if c.get("supportsReasoningEffort") else [], "tope": int(e.get("maxCompletionTokens") or c.get("maxCompletionTokens") or 0)})
     out.sort(key=lambda m: -m["puntos"])
     return out
 
 
 def venice_pensar(clave, modelo, mensajes, herramientas, parar=lambda: False):
-    """Una vuelta de conversación. Devuelve (mensaje, consumo)."""
-    cuerpo = {"model": modelo, "messages": mensajes, "tools": herramientas, "tool_choice": "auto", "max_completion_tokens": 4096,
-              "temperature": .4, "venice_parameters": {"include_venice_system_prompt": False}}
-    for intento in range(4):
+    """Una vuelta de conversación. modelo: uno de los de venice_modelos. Devuelve (mensaje, consumo)."""
+    cuerpo = {"model": modelo["id"], "messages": mensajes, "tools": herramientas, "tool_choice": "auto", "max_completion_tokens": min(16000, modelo["tope"] or 16000),
+              "temperature": .7, "prompt_cache_key": "modo-actor", "venice_parameters": {"include_venice_system_prompt": False}}
+    fuerza = next((x for x in (("medium", "low", "high") if modelo["fuerte"] else ("low", "medium", "high")) if x in modelo["piensa"]), None)
+    if fuerza:
+        cuerpo["reasoning_effort"] = fuerza
+    intento = quitados = 0
+    while True:
         try:
-            st, b = pedir("POST", VENICE + "/chat/completions", _venice(clave), cuerpo, espera=180)
+            st, b = pedir("POST", VENICE + "/chat/completions", _venice(clave), cuerpo, espera=300)
         except SinConexion:  # al volver de otra app la conexión vieja está cortada: se pide de nuevo
-            if intento > 1 or parar():
+            intento += 1
+            if intento > 2 or parar():
                 raise
             time.sleep(1.5)
             continue
         if parar():
-            return None, {}
-        if st == 400 and "temperature" in _detalle(b) and "temperature" in cuerpo:
-            cuerpo.pop("temperature")
-            continue
+            return {}, {}
+        d = _detalle(b).lower() if st == 400 else ""
+        if d and quitados < 5:  # algún modelo no acepta algún dato de más: se le quita y se pide de nuevo
+            sobra = next((k for k in ("reasoning_effort", "prompt_cache_key", "temperature") if k in cuerpo and k.split("_")[0] in d), None)
+            quitados += 1
+            if sobra:
+                cuerpo.pop(sobra)
+                continue
+            if any("reasoning_content" in m for m in cuerpo["messages"]):
+                cuerpo["messages"] = [{k: v for k, v in m.items() if k != "reasoning_content"} for m in cuerpo["messages"]]
+                continue
+            if "max" in d and "token" in d and cuerpo["max_completion_tokens"] > 4096:
+                cuerpo["max_completion_tokens"] = 4096
+                continue
         if st in (429, 500, 502, 503, 504, 529) and intento < 3:
-            time.sleep(2.5 * (intento + 1))
+            intento += 1
+            time.sleep(2.5 * intento)
             continue
         break
+    if st == 404 or st in (429, 500, 502, 503, 504, 529):
+        raise Ocupado("Venice no puede usar ese modelo en este momento (%d). Prueba en un rato o elige otro en Ajustes." % st)
     revisar("Venice", st, b)
     j = _json(b)
     try:

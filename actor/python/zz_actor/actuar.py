@@ -5,6 +5,7 @@ Cada parte del cuerpo tiene su pista en el tiempo (cadera, pecho, cabeza, manos,
 pistas a dónde hay que llegar; entre paso y paso se mezcla suave y las manos y los pies llegan exactos. Para una foto
 se usa solo el final; para un video, todos los cuadros quedan guardados como una toma, igual que las que se actúan.
 """
+import inspect
 import json
 import math
 
@@ -158,11 +159,13 @@ class Obra:
         self.rumbo = math.atan2(f.x, -f.y)
         self.lugar = Vector((c.cad.x, c.cad.y, 0)) if self.postura != "sentado" else (c.pies["l"][0] + c.pies["r"][0]) / 2
         self.tiene, self.mueble = {"l": None, "r": None}, ""
-        try:
-            g = json.loads(self.rig.get("actor_estado", "{}"))
-        except ValueError:
-            g = {}
-        self.mueble = g.get("mueble", "")
+        g = estado(self.rig)
+        self.mueble = g.get("mueble", "") if g.get("postura") == self.postura else ""
+        if g.get("postura") == self.postura and len(g.get("pecho", ())) == 4:   # se había inclinado para alcanzar algo: ya puede volver
+            base = c.pel @ Quaternion(g["pecho"]).to_matrix()
+            E = c.pec @ base.transposed()
+            if E.to_quaternion().angle < G(75):
+                self.p["pec"].inicial, self.p["extra"].inicial = fijo(base), fijo(E)
         for s in "lr":
             o = bpy.data.objects.get(g.get("tiene", {}).get(s) or "")
             if o is not None and (self.C.aca(o.matrix_world.translation) - c.manos[s][0]).length < .55:
@@ -396,12 +399,16 @@ class Obra:
         seg = d.pop("segundos", None)
         seg = max(.15, min(60.0, float(seg))) if seg else None
         self._antes = t
-        try:
-            dura = getattr(self, "p_" + nombre)(t, seg, **d)
-        except TypeError as e:
-            if "argument" in str(e):
-                raise ValueError("Al paso «%s» le sobra o le falta algo: %s" % (nombre, str(e).split(") ")[-1]))
-            raise
+        f = getattr(self, "p_" + nombre)
+        acepta = set(inspect.signature(f).parameters) - {"t", "seg"}
+        if "lado_grados" in d:
+            d["lado"] = d.pop("lado_grados")
+        for bueno, otros in (("en", ("a", "objeto", "sobre", "mueble")), ("a", ("en", "objeto", "hacia", "persona")), ("objeto", ("a", "en", "cosa")), ("como", ("postura", "pose", "posicion"))):
+            if bueno in acepta and bueno not in d:           # la IA a veces le pone otro nombre al mismo dato
+                q = next((x for x in otros if x in d and x not in acepta), None)
+                if q:
+                    d[bueno] = d.pop(q)
+        dura = f(t, seg, **{k: v for k, v in d.items() if k in acepta})
         self.t = max(self.t, t + (dura or 0))
         return dura
 
@@ -1200,6 +1207,8 @@ class Obra:
         if self.animar or not levantar:
             t += self._acercar(t, C.aca(M.translation), s, .50, .12)
         self.t = max(self.t, t)
+        if (self.animar or not levantar) and self.postura != "de_pie" and getattr(self, "previa", None) is None:
+            M = self._a_la_mano(o, s, M, t)
         M2, W, H, ded, forma = self._agarre(o, s, M)
         q.tramos[-1] = (q.tramos[-1][0], None, M2) if q.tramos[-1][1] is None else q.tramos[-1]
         self.orden = s + ("l" if s == "r" else "r")
@@ -1232,6 +1241,26 @@ class Obra:
         if self.animar and not getattr(self, "_mirando", False):
             self.p["cab"].poner(t, t + d, mira)
         return t + d - t0
+
+    def _a_la_mano(self, o, s, M, t):
+        """Sentado y con el objeto lejos en la mesa: se le acerca, como lo haría quien arma la escena."""
+        C, k = self.C, self.C.k
+        c = self.en(t)
+        if (C.aca(M.translation) - c.P[C.i["brazo_" + s]]).xy.length < .56 * k:
+            return M
+        r = lugares.rayo(M.translation + Vector((0, 0, .03)), (0, 0, -1), .4, [o])
+        if r is None or r[2] is None:
+            return M
+        lo, hi = medidas(o)
+        R = rz(self.rumbo)
+        ideal = C.alla(c.cad + R @ Vector((SIG[s] * .09, -.43, 0)) * k)
+        p = lugares.sitio(lugares.tapa(r[2]), ideal, max(hi.x - lo.x, hi.y - lo.y) / 2, [o])
+        if (p - ideal).xy.length + .05 > (M.translation - ideal).xy.length:
+            return M
+        M = M.copy()
+        M.translation = Vector((p.x, p.y, M.translation.z - r[0].z + p.z))
+        self.nota("acerqué «%s» para que lo alcance bien" % o.name)
+        return M
 
     def p_sujetar(self, t, seg=None, objeto="", mano=""):
         """La mano en el objeto, sin levantarlo: por ejemplo, alrededor de la taza sobre la mesa."""
@@ -1794,7 +1823,9 @@ class Obra:
 
     # .................................................. dejarlo en Blender
     def guardar_estado(self):
-        self.rig["actor_estado"] = json.dumps({"postura": self.postura, "mueble": self.mueble, "mira": getattr(self, "mira", estado(self.rig).get("mira", "")),
+        c = self.en(self.t + .02)
+        base = c.pel.transposed() @ self.p["pec"].en(self.t + .02, c)
+        self.rig["actor_estado"] = json.dumps({"postura": self.postura, "mueble": self.mueble, "pecho": [round(x, 5) for x in base.to_quaternion()], "mira": getattr(self, "mira", estado(self.rig).get("mira", "")),
                                                "tiene": {s: q.o.name for s, q in self.tiene.items() if q is not None}})
 
     def foto(self):

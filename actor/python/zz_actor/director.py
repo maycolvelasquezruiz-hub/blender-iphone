@@ -61,6 +61,12 @@ def ubicar(o, encima_de="", junto_a="", lado="", x=None, y=None, z=None, grados=
         d = R @ Vector({"izq": (-1, 0, 0), "der": (1, 0, 0), "ade": (0, -1, 0), "fre": (0, -1, 0), "atr": (0, 1, 0), "fon": (0, 1, 0)}.get(L[:3], (0, 0, 0)))
         if x is not None or y is not None:
             c = Vector((float(x) if x is not None else c.x, float(y) if y is not None else c.y, 0))
+        elif not L and o.get("actor_tipo") == "mano":         # cerca de quien se vaya a sentar ahí
+            a = [actuar.centro_de(bpy.data.objects[n]) for n in vivo.personajes()] + [actuar.centro_de(q) for q in lugares.cosas() if q.get("actor_cosa") in ("silla", "taburete") or "silla" in llano(q.name)]
+            a = [q for q in a if (q - c).xy.length < 1.5]
+            if a:
+                q = min(a, key=lambda v: (v - c).xy.length)
+                c = q.lerp(c, .52)
         p = lugares.sitio(T, c + d * 3, max(t.x, t.y) / 2 * .8, [o])
         lugares.apoyar(o, p)
         dicho.append("encima de " + m.name)
