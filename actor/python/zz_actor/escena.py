@@ -64,6 +64,8 @@ OTRAS_CARAS = {  # otras maneras de decir lo mismo
     "preocupado": "angustiado inquieto preocupacion", "nervioso": "ansioso tenso incomodo", "avergonzado": "verguenza apenada ruborizado", "tierno": "dulce carinoso enamorado ternura", "malicioso": "malvado maldad siniestro", "risa": "riendo carcajada riendose",
     "cansado": "agotado somnoliento sueno con_sueno", "confundido": "desconcertado perplejo", "desconfiado": "sospecha suspicaz receloso celoso", "desprecio": "despectivo burla burlon sarcastico ironico", "gritando": "gritar grito", "dolor": "adolorido sufriendo",
     "relajado": "tranquilo calmado sereno", "beso": "besando besar", "ojos_cerrados": "dormido durmiendo", "shock": "impactado en_shock", "neutral": "normal nada sin_expresion", "orgulloso": "arrogante altivo soberbio",
+    "concentrado": "decidido determinado atento resuelto enfocado", "decepcionado": "resignado frustrado derrotado desilusionado arrepentido culpable", "sorpresa_leve": "curioso intrigado interesado extranado", "asco": "asqueado repugnancia",
+    "aburrido": "indiferente fastidiado harto",
 }
 
 

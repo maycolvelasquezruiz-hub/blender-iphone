@@ -45,7 +45,7 @@ def tocar(sel):
     msg(panel(), sel, res=None)
     t = time.time() - t
     if t > .5:
-        anotar("%s%s tardó %.1f s" % ("MAL: " if t > 6 else "", sel, t))
+        anotar("%s%s tardó %.1f s" % ("MAL: " if t > 40 else "LENTO: " if t > 6 else "", sel, t))
 
 
 # ---------------------------------------------------------------- internet de mentira

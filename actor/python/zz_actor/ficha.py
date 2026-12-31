@@ -33,7 +33,7 @@ MENOS = r"chic|pequen|fin[oa]|delgad|estrech|angost|cort|plan[oa]|menud|hundid|s
 
 # (en qué parte, {adjetivo: cambios}). «m:» es de la mezcla general; lo demás, rasgos sueltos.
 CUERPO = (
-    (r"busto|pecho|senos|\btetas|escote", {MAS: {"m:busto": .33, "torso-muscle-pectoral": .5}, MENOS: {"m:busto": -.3, "torso-muscle-pectoral": -.4}}),
+    (r"\bbusto|pecho|senos|\btetas|escote", {MAS: {"m:busto": .33, "torso-muscle-pectoral": .5}, MENOS: {"m:busto": -.3, "torso-muscle-pectoral": -.4}}),
     (r"cintura", {r"avispa|" + MENOS + "|marcad": {"measure-waist-circ": -.7, "hip-scale-horiz": .12}, r"anch|grues|grand": {"measure-waist-circ": .6}}),
     (r"cadera", {MAS: {"hip-scale-horiz": .5, "measure-hips-circ": .35}, MENOS: {"hip-scale-horiz": -.45, "measure-hips-circ": -.35}}),
     (r"glute|traser|\bpoto|\bnalga|\bcola\b|\bpompis", {MAS + "|parad": {"buttocks-volume": .8}, MENOS: {"buttocks-volume": -.6}}),
@@ -138,7 +138,11 @@ def _pelo_estilo(t, sexo):
     cerquillo = tiene(r"cerquillo|flequillo|fleco|capul")
     largo = tiene(r"larg|media espalda|hasta la cintura|melena larga")
     corto = tiene(r"cort[oa]|cortit")
-    rizado = tiene(r"rizad|crespo|ondulad|enrulad|rulos|risos|chin[oa]")
+    rizado = tiene(r"rizad|crespo|ondulad|ondas|ondead|enrulad|rulos|rizos|chin[oa]")
+    if tiene(r"pixie|muy cort|a lo hombre|como hombre|varonil"):
+        return "corto" if sexo == MUJER else "corto_moderno"
+    if sexo == HOMBRE and tiene(r"melena|hombros|semi ?larg|mediano") and not rizado:
+        return "largo_natural"
     if tiene(r"\bbob\b|garcon|asimetric"):
         return "bob_largo" if largo else "bob"
     if tiene(r"hacia atras|para atras|engominad|gomina|relamid"):
@@ -189,6 +193,29 @@ def _prendas(t, s):
     """Las prendas que nombra un trozo de la descripción: [(pieza, extra)], y lo que se cambió por no tenerlo."""
     tiene = lambda r: re.search(r, t) is not None
     m = s == MUJER
+    c = _color(t)
+    if tiene(r"polic|seguridad|guardia|militar|soldad|sereno|vigilant"):
+        c = c or ("oliva" if tiene(r"milit|soldad") else "azul_marino")
+        return [("camisa_m" if m else "camisa_h", {"color": c}), ("pantalon_m" if m else "pantalon_h", {"color": c}), ("botines_m" if m else "botines_h", {"color": "negro"})], "No tengo ese uniforme: le puse camisa, pantalón y botines de ese color."
+    if tiene(r"meser|camarer|\bmozo|azafat|secretari|oficin|recepcion|bartender|cociner|\bchef|delantal"):
+        return [("camisa_m" if m else "camisa_h", {"color": "blanco"}), ("falda" if m and not tiene(r"pantalon|cociner|chef") else "pantalon_m" if m else "pantalon_h", {"color": "negro"})], \
+            "No tengo delantal ni uniforme: le puse blusa blanca y falda negra." if m else "No tengo delantal ni uniforme: le puse camisa blanca y pantalón negro."
+    if tiene(r"\bdoctor|enfermer|medic[oa]"):
+        return [("casaca", {"color": "blanco"}), ("pantalon_m" if m else "pantalon_h", {"color": "blanco"})], "No tengo uniforme médico: le puse casaca y pantalón blancos."
+    if tiene(r"pescador|obrer|mecanic|construccion|granjer|jardiner|agricult"):
+        return [("overol", {}), ("botines_m" if m else "botines_h", {})], None
+    if tiene(r"novia|\bboda|matrimonio") and m:
+        return [("vestido_gala", {"color": "blanco"})], None
+    if tiene(r"camison|ropa de dormir"):
+        return ([("vestido", {"color": c or "blanco"}), ("-calzado", {})] if m else [("tirantes", {}), ("buzo", {}), ("-calzado", {})]), "No tengo camisón: le puse un vestido suelto." if m else None
+    if tiene(r"(ropa|conjunto|look|atuendo|vestimenta|tenida|estilo)\b.*(deport|gimnas|entren|yoga)|^(deportiv|gimnasio)"):
+        return ([("top", {}), ("leggings", {})] if m else [("tirantes", {}), ("buzo", {})]) + [("zapatillas", {})], None
+    if tiene(r"(ropa|conjunto|look|atuendo|vestimenta|tenida|estilo)\b.*(elegant|formal|gala|noche|fiesta)|^(elegante|formal)$"):
+        return ([("vestido_largo", {})] if m else [("saco_h", {"corbata": True}), ("pantalon_h", {})]), None
+    if tiene(r"(ropa|conjunto|look|atuendo|vestimenta|tenida|estilo)\b.*(playa|verano|tropical)|^playera$"):
+        return ([("vestido_vuelo", {})] if m else [("tirantes", {}), ("bermuda", {}), ("-calzado", {})]), None
+    if tiene(r"(ropa|conjunto|look|atuendo|vestimenta|tenida|estilo)\b.*(casual|sencill|simple|normal|humilde|pobre|gastad|vieja|comod|diari)|^(casual|sencill[oa])$"):
+        return [("camiseta_m" if m else "camiseta_ancha", {}), ("jean_m" if m else "jean_h", {}), ("zapatillas", {})], None
     if tiene(r"desnud|sin ropa|sin nada"):
         return ([("top", {}), ("short", {})] if m else [("bermuda", {})]), "Siempre lleva algo de ropa: le puse " + ("top y short." if m else "un short.")
     if tiene(r"traje de bano|bikini|banador|ropa de bano|ropa interior|lencer|\bsosten|brasier|calzon|boxer|trusa|tanga"):
@@ -333,28 +360,37 @@ def _sumar(f, cambios, k, mas):
             f["detalles"][n] = round(max(-1.4, min(1.4, (f["detalles"].get(n, 0) if mas else 0) + v * k)), 3)
 
 
+EXPRESION = r"\bseri[oa]s?\b|sonris|sonrient|mirada (?!rasg|almend)|expresion|gesto|amable|simpatic|\btrist[eo]|alegre|enojad|seductor|coquet|misterios|carism|timid"
+
+
 def _describir(f, texto, tabla, general, no, que):
+    ultima = None                                                  # la parte de la que se venía hablando
     for t in trozos(texto):
         k, mas, hecho = fuerza(t), re.search(r"\bmas\b", t) is not None, False
         if re.search(r"\bmenos\b", t):
             k, mas = -k, True
-        for parte, adj in tabla:
-            if parte.endswith("|^") or re.search(parte, t):
-                for a, c in adj.items():
-                    if (a and re.search(a, t)) or (not a):
-                        _sumar(f, c, k, mas)
-                        hecho = True
-                        break
-                if hecho or not parte.endswith("|^") and re.search(parte, t):
-                    break
-        if not hecho:
-            for r, c in general:
-                if re.search(r, t):
+
+        def probar(adj):
+            for a, c in adj.items():
+                if not a or re.search(a, t):
                     _sumar(f, c, k, mas)
-                    hecho = True
-                    break
+                    return True
+            return False
+        nombrada = False
+        for parte, adj in tabla:
+            if not parte.endswith("|^") and re.search(parte, t):
+                nombrada, ultima = True, adj
+                hecho = probar(adj)
+                break
+        if not hecho and not nombrada:
+            if ultima is not None and len(t.split()) <= 3:
+                hecho = any(a and re.search(a, t) and (_sumar(f, c, k, mas) or True) for a, c in ultima.items())
+            if not hecho:
+                hecho = next((True for r, c in general if re.search(r, t) and (_sumar(f, c, k, mas) or True)), False)
+            if not hecho:
+                hecho = next((True for parte, adj in tabla if parte.endswith("|^") and any(a and re.search(a, t) and (_sumar(f, c, k, mas) or True) for a, c in adj.items())), False)
         if not hecho and len(t) > 2:
-            no.append("%s («%s»)" % (que, t))
+            no.append("expresión («%s»): esa se pone con «gesto» o «actuar»" % t if re.search(EXPRESION, t) else "%s («%s»)" % (que, t))
 
 
 def numero(x):
@@ -373,9 +409,17 @@ def leer(datos, antes=None):
     d = {k: v for k, v in datos.items() if v not in (None, "", [], {})}
     todo = " ".join(llano(d.get(k, "")) for k in ("cuerpo", "cara", "origen", "nombre"))
     edad = numero(d.get("edad"))
-    if (edad is not None and edad < 18) or re.search(r"\b(nin[oa]s?|bebe|adolescente|menor de edad|quincean|colegial|escolar)\b", todo + " " + llano(d.get("ropa", ""))):
+    crudo = " ".join(str(d.get(k, "")).lower() for k in ("cuerpo", "cara", "origen", "sexo"))
+    if (edad is not None and edad < 18) or re.search(r"\bniñ[oa]|\bbeb[eé]\b|adolescente|menor de edad|quinceañer|colegial|escolar|\bteen|infantil|aniñad", crudo) or \
+            re.search(r"colegial|escolar|de colegio|de niñ[oa]", str(d.get("ropa", "")).lower()):
         raise SoloAdultos("Aquí todos los personajes son adultos (18 años o más). Dime una edad de adulto.")
     avisos, no = [], []
+    for k in ("cara", "cuerpo"):                                   # «tez clara» dicho en la cara es la piel
+        ts = trozos(d.get(k, ""))
+        tez = [t for t in ts if re.search(r"\btez\b|\bpiel\b|\bcutis\b", t)]
+        if tez:
+            d.setdefault("piel", tez[0])
+            d[k] = ", ".join(t for t in ts if t not in tez)
     if antes is None:
         s = llano(d.get("sexo", ""))
         if not s:
@@ -436,18 +480,22 @@ def leer(datos, antes=None):
     ca = llano(d.get("cara", ""))
     if re.search(r"peca", ca):
         f["pecas"] = not re.search(r"sin peca", ca)
-    limpio = []
+    limpio, de_ojos = [], False
     for t in trozos(ca):
+        de_ojos = re.search(r"\bojos?\b", t) is not None or (de_ojos and not re.search(r"nariz|boca|labio|ceja|pomul|menton|barbilla|mandibul|quijada|mejilla|cachete|cara|rostro|frente|oreja|barba|bigote|pelo|pestan|papada|ojera|peca", t)
+                                                                and re.search(r"\bcolor|expresiv|rasgad|almendrad|grande|chico|pequen|" + "|".join(r for r, _ in OJOS), t))
+        if de_ojos and "ojo" not in t:
+            t = "ojos " + t                                        # «ojos grandes y de color verde»
         if re.search(r"peca", t):
             continue
         if re.search(r"lunar|cicatriz|tatuaj|piercing|arete", t):
             avisos.append("Lunares, cicatrices, tatuajes y aretes no los tengo.")
             continue
-        if re.search(r"\bojo", t):
+        if de_ojos:
             for r, x in OJOS:
                 if re.search(r, t):
                     f["ojos"] = list(x)
-                    t = re.sub(r, "", t)
+                    t = re.sub(r + r"\w*|esmeralda|de color|intens\w+|profund\w+", "", t)
                     if not re.search(r"grand|chic|rasg|almend|achin|caid|separ|junt|hund|expres|redond|pequen|alarg|salton|triste|abiert", t):
                         t = ""
                     break
@@ -530,7 +578,14 @@ def leer(datos, antes=None):
     # ropa
     _ropa(f, d, avisos, no)
     _base_piel(f)
-    return f, avisos, no
+    return f, list(dict.fromkeys(avisos)), no
+
+
+def _solo_adjetivos(t):
+    """«negro», «ajustado», «de cuero»: algo que se dice de la prenda anterior, no otra prenda."""
+    r = re.sub("|".join(r for r, _ in COLORES_ROPA) + "|" + ESTAMPADO, " ", t)
+    r = re.sub(r"\b(color|tono|muy|mas|oscur|clar|cort|larg|ajustad|cenid|suelt|elegante|sexy|gastad|rot|viej|entallad|liger|algodon|cuero|seda|encaje|lino|fin|gruesa?|ancha?|simple|sencill|nuev|lis|brillante|transparente)\w{0,3}\b", " ", r)
+    return all(len(x) <= 3 for x in r.split())
 
 
 def _ropa(f, d, avisos, no):
@@ -538,8 +593,13 @@ def _ropa(f, d, avisos, no):
     P = gente.info()["piezas"]
     t0 = llano(d.get("ropa", ""))
     if t0:
-        nuevas, quitar, ultimo = [], set(), None
-        for t in [x.strip() for x in re.split(r"[,;.\n]+|\s+y\s+|\s+con\s+(?!cuello|vuelo|flor|raya|estamp|manga|tirante|cerquillo|capucha|bolsillo|dibujo)", t0) if x.strip()]:
+        nuevas, quitar, partes = [], set(), []
+        for t in [x.strip() for x in re.split(r"[,;.\n]+|\s+y\s+|\s+con\s+(?!cuello|vuelo|flor|raya|estamp|manga|tirante|cerquillo|capucha|bolsillo|dibujo|falda|pantalon|corbata)", t0) if x.strip()]:
+            if partes and _solo_adjetivos(t):
+                partes[-1] += " " + t                                # «vestido negro corto» + «ajustado»
+            else:
+                partes.append(t)
+        for t in partes:
             acc = _accesorios(t)
             if acc:
                 d["accesorios"] = (llano(d.get("accesorios", "")) + ", " + t).strip(", ")
@@ -548,11 +608,7 @@ def _ropa(f, d, avisos, no):
             if aviso:
                 avisos.append(aviso)
             if q is None:
-                c = _color(t)
-                if ultimo is not None and c and len(t.split()) <= 3:   # «pantalón, negro»
-                    ultimo["color"] = c
-                else:
-                    no.append("ropa («%s»)" % t)
+                avisos.append("No tengo «%s»." % t)
                 continue
             c, dib = _color(t), bool(re.search(ESTAMPADO, t))
             for ide, mas in q:
@@ -575,15 +631,20 @@ def _ropa(f, d, avisos, no):
                 if "corbata" in mas:
                     r["corbata"] = mas["corbata"]
                 nuevas.append(r)
-                ultimo = r
         hay = {P[r["pieza"]]["clase"] for r in nuevas} | quitar
         if "entero" in hay:
             hay |= {"arriba", "abajo"}
         if hay & {"arriba", "abajo"}:
             hay.add("entero")
         por = {}
+        encima = next((r for r in nuevas if r["pieza"] in ("saco_h", "saco_m", "casaca")), None)
         for r in nuevas:                                            # si se repite una clase, manda la última
-            por[P[r["pieza"]]["clase"]] = r
+            c = P[r["pieza"]]["clase"]
+            if c == "arriba" and encima is not None and r is not encima:   # la camisa va debajo del saco o la casaca
+                if r.get("color"):
+                    encima.setdefault("zonas", {})["1"] = r["color"]
+                continue
+            por[c] = r
         if "entero" in por:
             por.pop("arriba", None), por.pop("abajo", None)
         eran = {P[r["pieza"]]["clase"]: r for r in f["ropa"]}
@@ -599,7 +660,7 @@ def _ropa(f, d, avisos, no):
                 final["arriba"] = nf[0]
         if "calzado" not in final and "calzado" not in quitar:
             formal = {"saco_h", "saco_m", "esmoquin", "pantalon_h"} & {r["pieza"] for r in final.values()}
-            vest = "entero" in final and f["sexo"] == MUJER
+            vest = f["sexo"] == MUJER and ("entero" in final or P[final["abajo"]["pieza"]].get("falda")) and final.get("entero", {}).get("pieza") != "overol"
             final["calzado"] = {"pieza": "zapatos_finos"} if formal else {"pieza": "balerinas"} if vest else nf[2]
         f["ropa"] = [final[c] for c in ("calzado", "abajo", "entero", "arriba") if c in final]
     a0 = llano(d.get("accesorios", ""))
@@ -642,7 +703,7 @@ def resumen(f):
 
 _R = dict(zip(RAZAS, (1.0, 0.0, 0.0)))
 INCLUIDOS = {
-    "Damian": {"nombre": "Damián", "sexo": HOMBRE, "edad": 25, "estatura": 1.65, "macro": {"sexo": 1.0, "edad": .5, "musculo": .42, "peso": .32, "proporcion": .6, "busto": .5, "firmeza": .5, "raza": _R}, "detalles": {},
+    "Damian": {"nombre": "Damián", "sexo": HOMBRE, "edad": 19, "estatura": 1.65, "macro": {"sexo": 1.0, "edad": .5, "musculo": .42, "peso": .32, "proporcion": .6, "busto": .5, "firmeza": .5, "raza": _R}, "detalles": {},
                "piel": {"base": "piel_y_c_h2", "tono": None}, "ojos": [.36, .21, .11], "cejas": 1, "pestanas": 1, "pelo": {"estilo": "corto", "color": [.05, .032, .022]}, "barba": {}, "maquillaje": {},
                "ropa": [{"pieza": "zapatos", "color": "negro"}, {"pieza": "jean_h"}, {"pieza": "camiseta_ancha", "color": "negro"}], "accesorios": []},
     "Sondra": {"nombre": "Sondra", "sexo": MUJER, "edad": 37, "estatura": 1.70, "macro": {"sexo": 0.0, "edad": .592, "musculo": .45, "peso": .56, "proporcion": .72, "busto": .62, "firmeza": .55, "raza": _R}, "detalles": {},

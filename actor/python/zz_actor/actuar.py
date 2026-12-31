@@ -168,7 +168,8 @@ class Obra:
                 self.p["pec"].inicial, self.p["extra"].inicial = fijo(base), fijo(E)
         for s in "lr":
             o = bpy.data.objects.get(g.get("tiene", {}).get(s) or "")
-            if o is not None and (self.C.aca(o.matrix_world.translation) - c.manos[s][0]).length < .55:
+            if o is not None and (any(x.name.startswith(AGARRE) and x.target == self.rig and x.subtarget == "hand_" + s for x in o.constraints)
+                                  or (self.C.aca(o.matrix_world.translation) - c.manos[s][0]).length < .55):
                 self.tiene[s] = q = self.cosa(o)
                 q.en_mano(0, s, self._mano_mundo(c, s).inverted() @ o.matrix_world)
         # Una mano que estaba en la cara, en la boca (bebiendo) o en la pierna sigue pegada ahí aunque eso se mueva.
@@ -2014,6 +2015,8 @@ def lugar_de(a, obra=None, ojos=False, piso=False):
     n = llano(a)
     if "camara" in n or n in ("nosotros", "jugador", "espectador"):
         s = vivo.escena()
+        if s.camera is None and obra is not None:             # todavía no hay cámara: mira hacia donde suele ir
+            return obra.C.alla(Vector((obra.lugar.x, obra.lugar.y, obra.piso + 1.5 * obra.C.k))) + Vector((0, -3, 0))
         return s.camera.matrix_world.translation.copy() if s.camera else None
     p = quien_es(n)
     if p is not None and (obra is None or p != obra.rig):
