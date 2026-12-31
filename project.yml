@@ -20,9 +20,16 @@ targets:
     platform: iOS
     sources:
     - path: App
-      excludes: ["**/*.msl"]
+      excludes: ["**/*.msl", "**/*.txt", "**/*.mlpackage"]
     - path: App/Lento/Flujo.msl
       buildPhase: resources
+    - path: App/Editor/Color.msl
+      buildPhase: resources
+    - path: App/Editor/LICENCIA-MI-GAN.txt
+      buildPhase: resources
+    # El borrador de objetos: una red chica que corre dentro del iPhone.
+    - path: App/Editor/Borrador.mlpackage
+      buildPhase: sources
     - Assets.xcassets
     dependencies:
     - target: Compartir
@@ -40,6 +47,7 @@ targets:
         TARGETED_DEVICE_FAMILY: '1'
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: App/Galeria-Bridging-Header.h
+        COREML_CODEGEN_LANGUAGE: None
     postBuildScripts:
     - name: Poner Python
       script: python3 "$SRCROOT/Guiones/poner_python.py"

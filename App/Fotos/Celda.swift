@@ -16,6 +16,7 @@ final class Celda: UICollectionViewCell {
     private var pedido = PHInvalidImageRequestID
     private var tamPedido: CGFloat = 0
     private(set) var asset: PHAsset?
+    private var version: Date?
 
     var eligiendo = false { didSet { if eligiendo != oldValue { pintar() } } }
     var orden: Int? { didSet { pintar() } }
@@ -122,7 +123,10 @@ final class Celda: UICollectionViewCell {
             imagen.image = Celda.memoria.object(forKey: a.localIdentifier as NSString)
             tamPedido = 0
         }
-        if bounds.width > 1, abs(bounds.width - tamPedido) > 12 || imagen.image == nil { pedir(a) }
+        // Si se editó, la miniatura es otra.
+        let otra = mismo && version != a.modificationDate
+        version = a.modificationDate
+        if bounds.width > 1, abs(bounds.width - tamPedido) > 12 || imagen.image == nil || otra { pedir(a) }
     }
 
     private func pedir(_ a: PHAsset) {

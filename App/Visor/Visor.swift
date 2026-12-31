@@ -54,6 +54,8 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
     private var postura: UIInterfaceOrientationMask?
     private var capturando = false
     private var turnoPista = 0
+    /// Una copia recién guardada, hasta que la lista la tenga.
+    private var porVer: String?
 
     // Cámara lenta
     private var lenta: CamaraLenta?
@@ -439,8 +441,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
     private func ponerAcciones() {
         barra.poner([
             Accion(id: "favorito", titulo: "Favorito", icono: "heart") { [weak self] in self?.favorito() },
-            // Estos dos esperan al editor.
-            Accion(id: "editar", titulo: "Editar", icono: "pencil", activa: false) {},
+            Accion(id: "editar", titulo: "Editar", icono: "pencil") { [weak self] in self?.editar() },
             Accion(id: "crear", titulo: "Crear", icono: "sparkles", activa: false) {},
             Accion(id: "compartir", titulo: "Compartir", icono: "square.and.arrow.up") { [weak self] in
                 guard let self, let a = self.actual else { return }
@@ -972,6 +973,45 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
 
     // MARK: Acciones
 
+    private func editar() {
+        guard let a = actual, presentedViewController == nil else { return }
+        terminarLento(ofrecer: false)
+        pagina?.pausar()
+        guard a.mediaType == .image else { return }
+        let e = EditorVC(a, previa: pagina?.imagen.image)
+        e.alTerminar = { [weak self] id in self?.editada(id, album: self?.album) }
+        present(e, animated: true)
+    }
+
+    /// Se guardó lo editado: si es una copia, se pasa a verla.
+    private func editada(_ id: String?, album: PHAssetCollection?) {
+        guard let id else {
+            Aviso.mostrar("Guardada. Puedes volver a la original cuando quieras", icono: "checkmark.circle.fill", en: view, dura: 2.6)
+            return
+        }
+        porVer = id
+        if let album, album.canPerform(.addContent), let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject { Biblioteca.unica.agregar([a], a: album) }
+        Aviso.mostrar("Copia guardada", icono: "checkmark.circle.fill", en: view)
+        irAPorVer()
+    }
+
+    /// La copia nueva puede tardar un instante en aparecer en la lista.
+    private func irAPorVer() {
+        guard let id = porVer, let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { return }
+        let i = fotos.index(of: a)
+        guard i != NSNotFound else { return }
+        porVer = nil
+        saltar(i)
+        tira.poner(fotos, en: i)
+    }
+
+    private func volverALaOriginal(_ a: PHAsset) {
+        Biblioteca.unica.volverAlOriginal(a) { [weak self] bien in
+            guard let self else { return }
+            Aviso.mostrar(bien ? "Volvió a ser la original" : "No se pudo", icono: bien ? "arrow.uturn.backward.circle.fill" : "exclamationmark.triangle.fill", en: self.view)
+        }
+    }
+
     private func favorito() {
         guard let a = actual else { return }
         let si = !a.isFavorite
@@ -1010,6 +1050,9 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
                 Aviso.mostrar("Copiada", en: self.view)
             })
         }
+        if a.hasAdjustments, a.canPerform(.content) {
+            r.append(UIAction(title: "Volver a la original", image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in self?.volverALaOriginal(a) })
+        }
         r.append(UIAction(title: "Presentación", image: UIImage(systemName: "play.rectangle")) { [weak self] _ in
             guard let self else { return }
             self.pagina?.pausar()
@@ -1046,10 +1089,13 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         fotos = d.fetchResultAfterChanges
         let quitadas = d.removedIndexes ?? IndexSet(), puestas = d.insertedIndexes ?? IndexSet()
         guard !d.hasIncrementalChanges || !quitadas.isEmpty || !puestas.isEmpty || d.hasMoves else {
-            if let p = pagina, let a = actual { p.poner(a) }
+            if let p = pagina, let a = actual {
+                if c.changeDetails(for: antes ?? a)?.assetContentChanged == true { p.refrescar(a) } else { p.poner(a) }
+            }
             pintarFavorito()
             return
         }
+        defer { DispatchQueue.main.async { [weak self] in self?.irAPorVer() } }
         guard fotos.count > 0 else {
             dismiss(animated: true)
             return

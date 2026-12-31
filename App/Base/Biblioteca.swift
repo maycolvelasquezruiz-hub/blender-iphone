@@ -73,6 +73,31 @@ final class Biblioteca: NSObject, PHPhotoLibraryChangeObserver {
         }, fin)
     }
 
+    /// Una foto o un video editado, como copia: queda junto al original, con su misma fecha y lugar. Devuelve cuál es.
+    func guardarCopia(_ archivo: URL, de a: PHAsset?, video: Bool = false, nombre: String? = nil, fin: @escaping (String?) -> Void) {
+        var id: String?
+        cambiar({
+            let o = PHAssetResourceCreationOptions()
+            o.originalFilename = nombre ?? archivo.lastPathComponent
+            o.shouldMoveFile = true
+            let r = PHAssetCreationRequest.forAsset()
+            r.addResource(with: video ? .video : .photo, fileURL: archivo, options: o)
+            // Un segundo después: así sale justo al lado.
+            r.creationDate = a?.creationDate.map { $0.addingTimeInterval(1) } ?? Date()
+            r.location = a?.location
+            id = r.placeholderForCreatedAsset?.localIdentifier
+        }) { bien in fin(bien ? id : nil) }
+    }
+
+    /// Cambia la foto por la editada. El iPhone guarda la original: siempre se puede volver.
+    func reemplazar(_ a: PHAsset, con s: PHContentEditingOutput, fin: @escaping (Bool) -> Void) {
+        cambiar({ PHAssetChangeRequest(for: a).contentEditingOutput = s }, fin)
+    }
+
+    func volverAlOriginal(_ a: PHAsset, fin: @escaping (Bool) -> Void) {
+        cambiar({ PHAssetChangeRequest(for: a).revertAssetContentToOriginal() }, fin)
+    }
+
     func guardarVideo(_ archivo: URL, nombre: String, fin: @escaping (Bool) -> Void) {
         cambiar({
             let o = PHAssetResourceCreationOptions()

@@ -1,0 +1,133 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// Todo el color de una foto en una sola pasada. Trabaja con luz de verdad (lineal) y respeta lo que brilla más que el blanco (HDR).
+struct Perillas {
+    float brillo, contraste, sombras, color, calidez, luces, exposicion, negros, tono, nitidez, detalle, suave, vineta, grano;
+    float fuerza, escala;
+    float2 centro, medio;      // para los bordes: el centro y la mitad del recorte
+    float2 origen;             // a qué lugar de la foto corresponde el primer punto de lo que se pinta
+    float2 foto;               // tamaño de la foto
+    int2 corre;                // lo que se corre la imagen que entra respecto de la que sale
+    uint conTabla;
+};
+
+constant float3 W = float3(0.2290, 0.6917, 0.0793);
+
+static inline float cod(float y) { return pow(max(y, 0.0f), 0.4545454f); }
+static inline float dec(float x) { return pow(max(x, 0.0f), 2.2f); }
+
+static inline float aclarar(float x, float b) {
+    float n = 1.6f * abs(b);
+    if (b >= 0) return x <= 1 ? x * (1 + n) / (1 + n * x) : 1 + (x - 1) / (1 + 0.5f * n);
+    return x <= 1 ? x / (1 + n - n * x) : x;
+}
+
+static inline float contrastar(float x, float k) {
+    if (k >= 0) {
+        if (x >= 1) return x;
+        float g = 1 + 0.85f * k;
+        return x < 0.5f ? 0.5f * pow(2 * x, g) : 1 - 0.5f * pow(2 * (1 - x), g);
+    }
+    return x <= 1 ? 0.5f + (x - 0.5f) * (1 + 0.55f * k) : x + 0.275f * k;
+}
+
+static inline float ruido(float2 p) { return fract(sin(dot(floor(p), float2(127.1f, 311.7f))) * 43758.5453f); }
+static inline float granito(float2 p) {
+    float2 f = fract(p); f = f * f * (3 - 2 * f);
+    return mix(mix(ruido(p), ruido(p + float2(1, 0)), f.x), mix(ruido(p + float2(0, 1)), ruido(p + float2(1, 1)), f.x), f.y) - 0.5f;
+}
+
+kernel void color(texture2d<float, access::read> entra [[texture(0)]],
+                  texture2d<float, access::sample> mapa [[texture(1)]],
+                  texture3d<float, access::sample> tabla [[texture(2)]],
+                  texture2d<float, access::write> sale [[texture(3)]],
+                  constant Perillas &p [[buffer(0)]],
+                  uint2 g [[thread_position_in_grid]]) {
+    if (g.x >= sale.get_width() || g.y >= sale.get_height()) return;
+    constexpr sampler liso(filter::linear, address::clamp_to_edge, coord::normalized);
+    int2 fin = int2(entra.get_width(), entra.get_height()) - 1;
+    int2 q = clamp(int2(g) + p.corre, int2(0), fin);
+    float4 e = entra.read(uint2(q));
+    float alfa = e.a;
+    if (alfa <= 0.0001f) { sale.write(float4(0), g); return; }
+    float3 c = max(e.rgb / alfa, 0.0f);
+    float2 lugar = p.origen + float2(g) + 0.5f;
+
+    // Más cálida o más fría, más rosada o más verde. El gris del medio no cambia de luz.
+    if (p.calidez != 0 || p.tono != 0) {
+        float w = p.calidez, t = p.tono;
+        float3 k = float3(1 + 0.26f * w, 1 + 0.02f * w, 1 - (w > 0 ? 0.36f : 0.32f) * w) * float3(1 + 0.09f * t, 1 - 0.15f * t, 1 + 0.09f * t);
+        c *= k / dot(k, W);
+    }
+    c *= exp2(p.exposicion * 1.6f);
+
+    float y = dot(c, W), x = cod(y);
+    float x0 = x;
+
+    // Nitidez: compara cada punto con sus vecinos.
+    if (p.nitidez > 0) {
+        int r = max(1, int(round(p.escala * 0.9f)));
+        float s = 0;
+        const int2 v[8] = {int2(1,0), int2(-1,0), int2(0,1), int2(0,-1), int2(1,1), int2(-1,1), int2(1,-1), int2(-1,-1)};
+        for (int i = 0; i < 8; i++) {
+            float4 o = entra.read(uint2(clamp(q + v[i] * r, int2(0), fin)));
+            s += cod(dot(max(o.rgb, 0.0f), W) / max(o.a, 0.001f)) * (i < 4 ? 0.17f : 0.08f);
+        }
+        float base = cod(dot(max(e.rgb / alfa, 0.0f), W));
+        float d = base - s;
+        x += clamp(d, -0.09f, 0.09f) * p.nitidez * 1.9f * smoothstep(0.0f, 0.012f, abs(d) + 0.004f);
+    }
+
+    // Sombras, luces y detalle se mueven sobre la luz general de cada zona, para no dejar aureolas.
+    if (p.sombras != 0 || p.luces != 0 || p.detalle != 0) {
+        float2 ab = mapa.sample(liso, lugar / p.foto).rg;
+        float zona = max(ab.x * x + ab.y, 0.0f), fina = x - zona;
+        float z = min(zona, 1.0f), u = 1 - z;
+        float n = zona + p.sombras * (p.sombras > 0 ? 1.75f : 0.95f) * z * u * u * u;
+        float alto = smoothstep(0.3f, 1.0f, zona);
+        n += p.luces * (p.luces < 0 ? 0.2f : 0.15f) * alto;
+        if (zona > 1 && p.luces < 0) n += (zona - 1) * 0.5f * p.luces;
+        x = max(n + fina * (1 + p.detalle * (p.detalle > 0 ? 1.3f : 0.75f)), 0.0f);
+    }
+    if (p.brillo != 0) x = aclarar(x, p.brillo);
+    if (p.contraste != 0) x = contrastar(x, p.contraste);
+    if (p.negros > 0) x = max(x - 0.14f * p.negros, 0.0f) / (1 - 0.14f * p.negros);
+    if (p.negros < 0) x = x * (1 + 0.1f * p.negros) - 0.1f * p.negros;
+    if (p.suave > 0) x = mix(x, 0.1f + x * 0.82f, p.suave);
+
+    if (x != x0) {
+        float y2 = dec(x), k = min(y2 / max(y, 0.0004f), 14.0f);
+        // Lo que sube mucho en lo oscuro sube con menos color: ahí vive el ruido.
+        float viva = 1 / (1 + 0.035f * max(k - 1, 0.0f));
+        c = c * k;
+        float m = dot(c, W);
+        c = max(y2 + (c - m) * viva, 0.0f);
+        y = y2;
+    }
+    float s = p.color - 0.22f * p.suave;
+    if (s != 0) {
+        float alto = max(c.r, max(c.g, c.b)), bajo = min(c.r, min(c.g, c.b));
+        float ya = alto > 0.0001f ? (alto - bajo) / alto : 0;
+        float k = s > 0 ? 1 + s * 1.05f * (1 - 0.62f * ya) : 1 + s;
+        c = max(dot(c, W) + (c - dot(c, W)) * k, 0.0f);
+    }
+    if (p.conTabla) {
+        float m = max(1.0f, max(c.r, max(c.g, c.b)));
+        float n = float(tabla.get_width());
+        float3 t = pow(c / m, 0.4545454f) * ((n - 1) / n) + 0.5f / n;
+        c = mix(c, pow(max(tabla.sample(liso, t).rgb, 0.0f), 2.2f) * m, p.fuerza);
+    }
+    if (p.vineta != 0) {
+        float d = length((lugar - p.centro) / p.medio) * 0.7071f;
+        float f = smoothstep(0.32f, 1.02f, d);
+        if (p.vineta > 0) c *= 1 - 0.88f * p.vineta * f; else c = mix(c, float3(max(1.0f, dot(c, W))), -p.vineta * f * 0.75f);
+    }
+    if (p.grano > 0) {
+        float2 u = lugar / max(p.escala * 1.35f, 0.75f);
+        float n = granito(u) * 0.65f + granito(u * 2.1f + 17.3f) * 0.35f;
+        float z = cod(dot(c, W));
+        c = max(c + c * n * p.grano * 0.9f * (1.15f - min(z, 1.0f)) + n * p.grano * 0.012f, 0.0f);
+    }
+    sale.write(float4(c * alfa, alfa), g);
+}

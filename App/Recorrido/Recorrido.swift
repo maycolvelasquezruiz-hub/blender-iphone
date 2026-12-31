@@ -189,6 +189,42 @@ enum Recorrido {
         }
     }
 
+    static weak var editor: EditorVC?
+
+    /// Edita una foto como lo haría una persona y mira cómo queda.
+    private static func editar(_ nombre: String, _ n: Int, _ pasos: [(String, @MainActor (Taller) -> Void)], guardar: Bool = false) async {
+        let o = PHFetchOptions()
+        o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        o.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+        let r = PHAsset.fetchAssets(with: o)
+        guard r.count > n else { return di("editor: faltan fotos") }
+        let a = r.object(at: n)
+        editor = nil
+        let t0 = Date()
+        let e = EditorVC(a, previa: nil)
+        var copia: String?
+        var listo = false
+        e.alTerminar = { copia = $0; listo = true }
+        Ventana.arriba?.present(e, animated: true)
+        guard await hasta(20, { editor != nil && editor?.paraProbar?.cargando == false }), let t = editor?.paraProbar else { return di("editor \(nombre): NO ABRIÓ") }
+        di("editor \(nombre): abrió en \(String(format: "%.2f", Date().timeIntervalSince(t0))) s, \(a.pixelWidth)×\(a.pixelHeight)")
+        await esperar(1)
+        for (p, hacer) in pasos {
+            hacer(t)
+            await esperar(1.4)
+            if p == "borrado" { _ = await hasta(60) { !t.borrando }; await esperar(1) }
+            await foto("e-\(nombre)-\(p)")
+        }
+        if guardar {
+            let g = Date()
+            t.alGuardar?(true)
+            _ = await hasta(40) { listo }
+            await esperar(1.5)
+            let x = copia.flatMap { PHAsset.fetchAssets(withLocalIdentifiers: [$0], options: nil).firstObject }
+            di("editor \(nombre): \(listo ? "guardó" : "NO GUARDÓ") en \(String(format: "%.2f", Date().timeIntervalSince(g))) s, \(x.map { "\($0.pixelWidth)×\($0.pixelHeight), \(PHAssetResource.assetResources(for: $0).map(\.originalFilename))" } ?? "sin copia")")
+        } else { await cerrarTodo() }
+    }
+
     private static func musica() async {
         let c = Central.uno, m = Musica.uno
         await ir(.musica, 2)
@@ -230,6 +266,36 @@ enum Recorrido {
         switch p {
         case "galeria":
             await galeria()
+        case "editor":
+            await editar("mapache", 2, [
+                ("0-abre", { _ in }),
+                ("1-auto", { $0.auto() }),
+                ("2-sombras", { $0.perilla = .sombras; $0.hacer { $0.luz = Luz(); $0.luz[.sombras] = 1 } }),
+                ("3-luces", { $0.perilla = .luces; $0.hacer { $0.luz = Luz(); $0.luz[.luces] = -1 } }),
+                ("4-contraste", { $0.perilla = .contraste; $0.hacer { $0.luz = Luz(); $0.luz[.contraste] = 0.7 } }),
+                ("5-calidez", { $0.perilla = .calidez; $0.hacer { $0.luz = Luz(); $0.luz[.calidez] = 0.7; $0.luz[.vineta] = 0.6 } }),
+                ("6-detalle", { $0.perilla = .detalle; $0.hacer { $0.luz = Luz(); $0.luz[.detalle] = 1; $0.luz[.nitidez] = 1 } }),
+                ("7-grano", { $0.perilla = .grano; $0.hacer { $0.luz = Luz(); $0.luz[.grano] = 1; $0.luz[.suave] = 0.6 } }),
+                ("8-filtro-cine", { $0.modo = .filtros; $0.hacer { $0.luz = Luz(); $0.filtro = 5 } }),
+                ("9-filtro-noir", { $0.hacer { $0.filtro = 15 } }),
+            ])
+            await editar("bote", 3, [
+                ("0-girar", { $0.modo = .girar }),
+                ("1-inclinar", { t in t.hacer { $0.corte.inclinar(0.21, en: t.foto.tam) } }),
+                ("2-cuarto", { $0.cuarto() }),
+                ("3-forma", { $0.forma(9.0 / 16) }),
+                ("4-voltear", { $0.voltear() }),
+                ("5-luz", { $0.modo = .luz }),
+                ("6-texto", { $0.modo = .texto; var l = Letrero(); l.texto = "Mar de Paita"; l.estilo = .fondo; l.letra = 1; $0.poner(.texto(l), ancho: 0.7) }),
+                ("7-sticker", { $0.modo = .sticker; $0.poner(.emoji("🦑"), ancho: 0.4) }),
+                ("8-dibujar", { $0.modo = .dibujar }),
+            ], guardar: true)
+        case "borrador":
+            await editar("borrar", 3, [
+                ("0-abre", { $0.modo = .borrar }),
+                ("1-marca", { _ in editor?.marcarParaProbar([CGPoint(x: 0.22, y: 0.62), CGPoint(x: 0.46, y: 0.62), CGPoint(x: 0.3, y: 0.5), CGPoint(x: 0.42, y: 0.52)], grosor: 0.12) }),
+                ("borrado", { $0.alBorrar?() }),
+            ], guardar: true)
         case "sonidos":
             await sonidos()
         case "oscuro", "dia":

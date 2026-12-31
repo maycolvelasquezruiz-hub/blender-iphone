@@ -195,6 +195,14 @@ final class Pagina: UICollectionViewCell, UIScrollViewDelegate, PHLivePhotoViewD
         }
     }
 
+    /// La foto se editó: se vuelve a pedir sin que parpadee.
+    func refrescar(_ a: PHAsset) {
+        let antes = imagen.image
+        asset = nil
+        poner(a)
+        if imagen.image == nil { imagen.image = antes }
+    }
+
     private func pedirGrande() {
         guard let a = asset, a.mediaType == .image, a.playbackStyle != .imageAnimated, completa, pedidoGrande == PHInvalidImageRequestID,
               let c = imagen.image?.cgImage, max(a.pixelWidth, a.pixelHeight) > max(c.width, c.height) * 11 / 10 else { return }
