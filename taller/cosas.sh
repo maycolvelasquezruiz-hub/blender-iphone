@@ -27,3 +27,23 @@ mirar() { python3 -u Guiones/mirar.py "$U" "$S" "$@"; }   # mirar <segundos> <pa
 foto() { xcrun simctl io "$U" screenshot --type=jpeg "$S/fotos/$1.jpg" > /dev/null 2>&1; }
 datos() { xcrun simctl get_app_container "$U" $APP data; }
 salidas() { mkdir -p "$S/salidas"; cp "$(datos)"/tmp/salidas/* "$S/salidas/" 2>/dev/null; ls -l "$S/salidas"; }
+toques() {   # toques <prueba…>: recorre la app tocando la pantalla
+  for t in "$@"; do
+    rm -rf /tmp/r.xcresult
+    timeout 1500 xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD \
+      -parallel-testing-enabled NO -resultBundlePath /tmp/r.xcresult -only-testing:PruebasGaleria/Pruebas/$t ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > "$S/$t.log" 2>&1
+    grep -E "PRUEBA:|error:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | sed "s#$PWD/##g" | cut -c1-400 | sort -u -s -k1,1000 | head -5 > /dev/null
+    grep -E "PRUEBA:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | cut -c1-420
+    rm -rf /tmp/adj; mkdir -p /tmp/adj; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/adj > /dev/null 2>&1
+    python3 - "$S/fotos" <<'PY'
+import json, sys, subprocess, re, os
+m = '/tmp/adj/manifest.json'
+if os.path.exists(m):
+    for t in json.load(open(m)):
+        for a in t.get('attachments', []):
+            n = re.sub(r'_\d+_[0-9A-F-]{36}(?=\.)', '', a.get('suggestedHumanReadableName', a['exportedFileName']))
+            if n.lower().endswith(('.png', '.jpeg', '.jpg')) and not n.startswith('UI Snapshot'):
+                subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '/tmp/adj/' + a['exportedFileName'], '--out', f"{sys.argv[1]}/{os.path.splitext(n)[0].replace(' ', '-')}.jpg"], capture_output=True)
+PY
+  done
+}

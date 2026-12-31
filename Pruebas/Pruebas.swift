@@ -48,6 +48,352 @@ final class Pruebas: XCTestCase {
         sleep(2)
     }
 
+    private func cerrarBuscar() {
+        for n in ["Cancelar", "Cerrar", "cerrar", "Cancel", "Close"] where app.buttons[n].exists && app.buttons[n].isHittable { app.buttons[n].tap(); break }
+        sleep(1)
+        let atras = app.navigationBars.buttons.element(boundBy: 0)
+        if !app.buttons["elegir"].exists, atras.exists, atras.isHittable { atras.tap() }
+        sleep(1)
+    }
+
+    /// Abre la app y da permiso si lo pide. Devuelve la cuadrícula.
+    @discardableResult
+    private func abrir(_ mas: [String] = []) -> XCUIElement {
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_PE", "-quieto"] + mas
+        app.launch()
+        let lista = app.collectionViews["cuadricula"].firstMatch
+        if !lista.waitForExistence(timeout: 12) {
+            let alerta = inicio.alerts.firstMatch
+            if alerta.waitForExistence(timeout: 15) {
+                for b in alerta.buttons.allElementsBoundByIndex where ["full", "total"].contains(where: { b.label.localizedCaseInsensitiveContains($0) }) {
+                    b.tap()
+                    break
+                }
+            }
+        }
+        revisar(lista.waitForExistence(timeout: 30), "abre en las fotos")
+        sleep(2)
+        return lista
+    }
+
+    private func esperar(_ s: TimeInterval, _ si: () -> Bool) -> Bool {
+        let fin = Date().addingTimeInterval(s)
+        while Date() < fin {
+            if si() { return true }
+            usleep(200_000)
+        }
+        return si()
+    }
+
+    private func pasar(_ de: XCUICoordinate, _ a: XCUICoordinate, _ v: XCUIGestureVelocity = .default) { de.press(forDuration: 0.05, thenDragTo: a, withVelocity: v, thenHoldForDuration: 0.1) }
+    private func en(_ e: XCUIElement, _ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { e.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+
+    /// El lápiz con una foto: todo con los dedos, como lo haría una persona.
+    func testEditor() {
+        let lista = abrir()
+        guard tocar(que(lista, "Foto,").element(boundBy: 1), "una foto") else { return }
+        guard tocar(app.buttons["editar"], "Editar") else { return }
+        let guardar = app.descendants(matching: .any)["editorGuardar"].firstMatch, regla = app.descendants(matching: .any)["regla"].firstMatch
+        revisar(guardar.waitForExistence(timeout: 20), "abre el editor")
+        sleep(1)
+        foto("e01 abre")
+        let deshacer = app.buttons["deshacer"], rehacer = app.buttons["rehacer"]
+        revisar(!deshacer.isEnabled && !guardar.isEnabled, "recién abierto no hay nada que guardar")
+
+        // Luz
+        pasar(en(regla, 0.5, 0.5), en(regla, 0.78, 0.5), .slow)
+        usleep(600_000)
+        let v = Int(regla.value as? String ?? "") ?? 0
+        revisar(v > 20, "la regla sube el brillo con el dedo (\(v))")
+        revisar(deshacer.isEnabled && guardar.isEnabled, "ya se puede deshacer y guardar")
+        foto("e02 brillo")
+        en(regla, 0.5, 0.5).doubleTap()
+        usleep(500_000)
+        revisar((regla.value as? String) == "0", "dos toques la vuelven a cero")
+        deshacer.tap()
+        usleep(400_000)
+        revisar(regla.value as? String == "\(v)", "deshacer devuelve el brillo")
+        tocar(app.buttons["luz-Contraste"], "Contraste")
+        pasar(en(regla, 0.5, 0.5), en(regla, 0.3, 0.5), .slow)
+        usleep(400_000)
+        revisar((Int(regla.value as? String ?? "") ?? 0) < -10, "el contraste baja")
+        tocar(app.buttons["luz-Auto"], "Auto")
+        sleep(1)
+        foto("e03 auto")
+        let comparar = app.descendants(matching: .any)["comparar"].firstMatch
+        if comparar.waitForExistence(timeout: 3) { comparar.press(forDuration: 1.0) } else { revisar(false, "está el botón de comparar") }
+
+        // Filtros
+        tocar(app.buttons["modo-Filtros"], "Filtros")
+        tocar(app.buttons["filtro-2"], "filtro 2")
+        sleep(1)
+        pasar(en(regla, 0.9, 0.5), en(regla, 0.5, 0.5), .slow)
+        usleep(400_000)
+        foto("e04 filtro")
+
+        // Girar: manija, inclinar, cuarto de vuelta y pellizco
+        tocar(app.buttons["modo-Girar"], "Girar")
+        sleep(1)
+        let marco = app.descendants(matching: .any)["marcoCorte"].firstMatch
+        revisar(marco.waitForExistence(timeout: 4), "sale el marco para recortar")
+        let antes = marco.frame
+        pasar(en(marco, 1, 1), en(marco, 0.8, 0.75), .slow)
+        sleep(2)
+        foto("e05 recorte")
+        revisar(marco.frame.width > 40 && marco.frame != antes, "el marco cambia al jalar la esquina")
+        pasar(en(regla, 0.5, 0.5), en(regla, 0.62, 0.5), .slow)
+        usleep(500_000)
+        tocar(app.buttons["cuarto"], "cuarto de vuelta")
+        sleep(1)
+        marco.pinch(withScale: 1.6, velocity: 1)
+        sleep(1)
+        foto("e06 girado")
+        tocar(app.buttons["1:1"], "forma 1:1")
+        sleep(1)
+        revisar(abs(marco.frame.width - marco.frame.height) < 3, "queda cuadrado")
+
+        // Texto
+        tocar(app.buttons["modo-Texto"], "Texto")
+        if tocar(app.buttons["agregarTexto"], "Agregar texto") {
+            let campo = app.descendants(matching: .any)["campoTexto"].firstMatch
+            if campo.waitForExistence(timeout: 5) {
+                campo.typeText("Hola Paita")
+                sleep(1)
+                foto("e07 escribiendo")
+                tocar(app.buttons["textoListo"], "Listo")
+            } else { revisar(false, "sale para escribir") }
+        }
+        sleep(1)
+        let adorno = app.descendants(matching: .any)["adorno"].firstMatch
+        revisar(adorno.waitForExistence(timeout: 4), "el texto queda en la foto")
+        if adorno.exists {
+            let c0 = adorno.frame
+            pasar(en(adorno, 0.5, 0.5), en(adorno, 0.5, 2.2), .slow)
+            sleep(1)
+            revisar(adorno.frame.midY > c0.midY + 20, "el texto se mueve con el dedo")
+            adorno.pinch(withScale: 1.5, velocity: 1)
+            sleep(1)
+            revisar(adorno.frame.width > c0.width * 1.15, "el texto crece con dos dedos")
+            adorno.rotate(0.5, withVelocity: 1)
+            sleep(1)
+            foto("e08 texto movido")
+        }
+
+        // Sticker y dibujo
+        tocar(app.buttons["modo-Sticker"], "Sticker")
+        tocar(app.buttons.matching(identifier: "emoji").firstMatch, "un emoji")
+        sleep(1)
+        foto("e09 sticker")
+        tocar(app.buttons["modo-Dibujar"], "Dibujar")
+        sleep(1)
+        pasar(punto(0.3, 0.4), punto(0.7, 0.5), .slow)
+        pasar(punto(0.7, 0.5), punto(0.35, 0.55), .slow)
+        sleep(1)
+        foto("e10 dibujo")
+
+        // Borrar algo
+        tocar(app.buttons["modo-Borrar"], "Borrar")
+        sleep(1)
+        pasar(punto(0.42, 0.45), punto(0.56, 0.47), .slow)
+        sleep(1)
+        foto("e11 marcado")
+        let borrar = app.buttons["borrarMarcado"]
+        if tocar(borrar, "Borrar lo marcado") {
+            revisar(esperar(60) { !self.app.staticTexts["Borrando…"].exists && self.app.buttons["modo-Luz"].isEnabled }, "termina de borrar")
+            sleep(1)
+            foto("e12 borrado")
+        }
+        for _ in 0..<3 { deshacer.tap(); usleep(500_000) }
+        for _ in 0..<3 { rehacer.tap(); usleep(500_000) }
+        sleep(1)
+        foto("e13 deshacer y rehacer")
+
+        // Guardar una copia
+        guardar.tap()
+        if app.buttons["Guardar una copia"].waitForExistence(timeout: 3) { foto("e14 guardar"); app.buttons["Guardar una copia"].tap() }
+        let a = leerAviso(40, ["guardada", "No se pudo"])
+        revisar(a.contains("Copia guardada"), "guarda la copia (\(a))")
+        sleep(3)
+        foto("e15 guardada")
+        revisar(app.buttons["volver"].exists, "vuelve a la foto")
+
+        // Reemplazar y volver a la original
+        if tocar(app.buttons["editar"], "Editar otra vez"), guardar.waitForExistence(timeout: 20) {
+            sleep(1)
+            tocar(app.buttons["luz-Auto"], "Auto")
+            sleep(1)
+            guardar.tap()
+            if tocar(app.buttons["Reemplazar la original"], "Reemplazar la original") {
+                let r = leerAviso(40, ["original", "No se pudo"])
+                revisar(r.contains("Puedes volver"), "reemplaza la original (\(r))")
+                sleep(3)
+                foto("e16 reemplazada")
+                tocar(app.buttons["masVisor"], "Más opciones")
+                if tocar(app.buttons["Volver a la original"], "Volver a la original") {
+                    let o = leerAviso(20, ["Volvió", "No se pudo"])
+                    revisar(o.contains("Volvió"), "vuelve a la original (\(o))")
+                }
+            }
+        }
+        sleep(2)
+        volver()
+        revisar(app.state == .runningForeground, "sigue abierta al final")
+    }
+
+    /// El lápiz con un video.
+    func testEditorVideo() {
+        let lista = abrir()
+        guard tocar(que(lista, "Video,").firstMatch, "un video"), tocar(app.buttons["editar"], "Editar") else { return }
+        let guardar = app.descendants(matching: .any)["editorGuardar"].firstMatch
+        revisar(guardar.waitForExistence(timeout: 25), "abre el editor de videos")
+        sleep(2)
+        foto("v01 abre")
+        let ini = app.descendants(matching: .any)["manijaInicio"].firstMatch, fin = app.descendants(matching: .any)["manijaFin"].firstMatch
+        revisar(ini.waitForExistence(timeout: 5) && fin.exists, "están las manijas para cortar")
+        let x0 = ini.frame.midX, x1 = fin.frame.midX
+        pasar(en(ini, 0.5, 0.5), ini.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 70, dy: 0)), .slow)
+        sleep(1)
+        pasar(en(fin, 0.5, 0.5), fin.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -110, dy: 0)), .slow)
+        sleep(1)
+        revisar(ini.frame.midX > x0 + 40 && fin.frame.midX < x1 - 60, "las manijas cortan el video")
+        foto("v02 cortado")
+        tocar(app.buttons["2×"], "velocidad 2×")
+        sleep(1)
+        tocar(app.buttons["jugarEditor"], "pausa")
+        sleep(1)
+        tocar(app.buttons["jugarEditor"], "seguir")
+        tocar(app.buttons["modo-Sonido"], "Sonido")
+        if tocar(app.buttons["elegirMusica"], "elegir música") {
+            let c = app.buttons.matching(identifier: "cancionVideo").firstMatch
+            if c.waitForExistence(timeout: 5) { sleep(1); foto("v03 canciones"); c.tap(); sleep(3) } else { app.swipeDown(velocity: .fast) }
+            foto("v04 sonido")
+        }
+        tocar(app.buttons["modo-Filtros"], "Filtros")
+        tocar(app.buttons["filtro-3"], "filtro 3")
+        sleep(1)
+        foto("v05 filtro")
+        tocar(app.buttons["modo-Cortar"], "Cortar")
+        sleep(1)
+        guardar.tap()
+        if app.buttons["Guardar una copia"].waitForExistence(timeout: 3) { app.buttons["Guardar una copia"].tap() }
+        let a = leerAviso(150, ["guardada", "guardado", "No se pudo"])
+        revisar(a.contains("Copia guardada"), "guarda la copia del video (\(a))")
+        sleep(3)
+        foto("v06 guardado")
+        volver()
+        revisar(app.state == .runningForeground, "sigue abierta al final")
+    }
+
+    /// Las estrellas: collage, GIF y película con fotos elegidas a dedo.
+    func testCrear() {
+        let lista = abrir()
+        let fotos = que(lista, "Foto,")
+        for (n, c) in ["collage", "gif", "pelicula"].enumerated() {
+            guard tocar(app.buttons["elegir"], "Elegir varias") else { return }
+            sleep(1)
+            for i in [0, 1, 3, 4].prefix(n == 0 ? 3 : 4) { tocar(fotos.element(boundBy: i), "foto \(i)") }
+            tocar(app.buttons["crearElegidas"], "Crear")
+            let b = app.descendants(matching: .any)["crear-\(c)"].firstMatch
+            revisar(b.waitForExistence(timeout: 4), "salen las burbujas")
+            sleep(1)
+            foto("k\(n)1 burbujas")
+            b.tap()
+            let guardar = app.buttons["crearGuardar"]
+            revisar(guardar.waitForExistence(timeout: 10), "abre \(c)")
+            sleep(4)
+            foto("k\(n)2 \(c)")
+            if c == "collage" {
+                let l = app.descendants(matching: .any)["lienzoCollage"].firstMatch
+                l.pinch(withScale: 1.5, velocity: 1)
+                sleep(1)
+                en(l, 0.5, 0.25).press(forDuration: 0.8, thenDragTo: en(l, 0.25, 0.8), withVelocity: .slow, thenHoldForDuration: 0.4)
+                sleep(1)
+                foto("k\(n)3 cambiadas")
+                tocar(app.buttons.matching(identifier: "plantilla").element(boundBy: 2), "otra plantilla")
+                sleep(1)
+                for m in ["Bordes", "Fondo"] where app.buttons[m].exists { app.buttons[m].tap(); sleep(1); foto("k\(n)4 \(m)") }
+            }
+            if c == "pelicula" {
+                for m in ["Pasos", "Tiempo", "Forma", "Música"] { tocar(app.buttons["pelicula-\(m)"], m); sleep(1); foto("k\(n)4 \(m)") }
+                if tocar(app.buttons["musicaPelicula"], "canción de la película") {
+                    let s = app.buttons.matching(identifier: "cancionVideo").firstMatch
+                    if s.waitForExistence(timeout: 5) { s.tap(); sleep(2) } else { app.swipeDown(velocity: .fast) }
+                }
+            }
+            guardar.tap()
+            revisar(esperar(180) { !guardar.exists }, "guarda \(c)")
+            sleep(4)
+            foto("k\(n)5 guardado")
+            if app.buttons["volver"].exists { volver() }
+            if app.buttons["cancelar"].exists { app.buttons["cancelar"].tap() }
+            sleep(2)
+        }
+        revisar(app.state == .runningForeground, "sigue abierta al final")
+    }
+
+    /// Bajar algo desde su botón, y que aparezca en las fotos.
+    func testBajar() {
+        let lista = abrir()
+        foto("b01 abre en fotos")
+        let cuantas = que(lista, "Foto,").count + que(lista, "Video,").count
+        tocar(app.tabBars.buttons["Bajar"], "Bajar")
+        let campo = app.descendants(matching: .any)["campo"].firstMatch
+        guard tocar(campo, "dónde pegar el enlace") else { return }
+        campo.typeText("https://www.instagram.com/p/DYhqaremniv/\n")
+        let bajar = app.buttons["bajar"]
+        revisar(bajar.waitForExistence(timeout: 60), "muestra lo que se va a bajar")
+        sleep(2)
+        foto("b02 vista previa")
+        if bajar.exists {
+            bajar.tap()
+            revisar(app.descendants(matching: .any)["listo"].firstMatch.waitForExistence(timeout: 90), "termina de bajar")
+            sleep(1)
+            foto("b03 guardado")
+            tocar(app.buttons["cerrar"].firstMatch, "cerrar")
+        }
+        sleep(1)
+        tocar(app.buttons["navegador"], "Navegador")
+        sleep(2)
+        foto("b04 navegador")
+        tocar(app.buttons["cerrar-navegador"], "cerrar el navegador")
+        sleep(1)
+        tocar(app.tabBars.buttons["Fotos"], "Fotos")
+        sleep(2)
+        foto("b05 en fotos")
+        revisar(que(lista, "Foto,").count + que(lista, "Video,").count >= cuantas, "la foto nueva está en la galería")
+        tocar(app.tabBars.buttons["Música"], "Música")
+        if tocar(app.descendants(matching: .any).matching(identifier: "cancion").firstMatch, "una canción") {
+            sleep(3)
+            foto("b06 musica")
+            tocar(app.descendants(matching: .any)["mini"].firstMatch, "lo que suena")
+            sleep(2)
+            foto("b07 sonando")
+            app.swipeDown(velocity: .fast)
+            sleep(2)
+        }
+        // Al volver a abrir, siempre empieza en las fotos.
+        app.terminate()
+        abrir()
+        revisar(app.buttons["elegir"].exists && app.collectionViews["cuadricula"].firstMatch.isHittable, "al volver a abrir empieza en las fotos")
+        foto("b08 abre otra vez en fotos")
+    }
+
+    /// Cuánto demora en abrir y qué tan parejo se desliza.
+    func testRapidez() {
+        abrir()
+        app.terminate()
+        let o = XCTMeasureOptions()
+        o.iterationCount = 5
+        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: o) { app.launch() }
+        let lista = app.collectionViews["cuadricula"].firstMatch
+        o.iterationCount = 3
+        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: o) {
+            lista.swipeUp(velocity: .fast)
+            lista.swipeUp(velocity: .fast)
+            lista.swipeDown(velocity: .fast)
+        }
+    }
+
     func testRecorrido() {
         app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_PE", "-quieto"]
         app.launch()
@@ -166,10 +512,17 @@ final class Pruebas: XCTestCase {
         }
 
         // 8. Las otras pestañas
-        for (i, t) in ["Álbumes", "Colecciones", "Menú"].enumerated() {
+        for (i, t) in ["Álbumes", "Música", "Menú", "Bajar"].enumerated() {
             tocar(app.tabBars.buttons[t], t)
             sleep(3)
             foto("\(18 + i) \(t)")
+        }
+        tocar(app.tabBars.buttons["Menú"], "Menú")
+        sleep(1)
+        if tocar(que(app.collectionViews["menu"], "Colecciones").firstMatch, "Colecciones") {
+            revisar(app.collectionViews["colecciones"].waitForExistence(timeout: 6), "abre las colecciones")
+            sleep(2)
+            foto("22 colecciones")
         }
         tocar(app.tabBars.buttons["Álbumes"], "Álbumes")
         sleep(1)
@@ -177,14 +530,18 @@ final class Pruebas: XCTestCase {
             sleep(2)
             foto("21 dentro del album")
         }
-        tocar(app.tabBars.buttons["Buscar"], "Buscar")
-        sleep(2)
-        foto("22 buscar")
-        let caja = app.searchFields.firstMatch
-        if tocar(caja, "caja de buscar") {
-            caja.typeText("videos\n")
+        tocar(app.tabBars.buttons["Fotos"], "Fotos")
+        if tocar(app.buttons["buscarFotos"], "Buscar") {
             sleep(2)
-            foto("23 buscar videos")
+            foto("22 buscar")
+            let caja = app.searchFields.firstMatch
+            if tocar(caja, "caja de buscar") {
+                caja.typeText("videos\n")
+                sleep(2)
+                foto("23 buscar videos")
+                revisar(app.collectionViews["buscar"].cells.count > 0, "encuentra los videos")
+            }
+            cerrarBuscar()
         }
 
         // 9. Tamaño de la cuadrícula y recorrido largo
