@@ -4,12 +4,13 @@ import AVFoundation
 /// Todo ocurre en su propia cola: prender el sonido del iPhone a veces demora y la pantalla no tiene por qué esperarlo.
 final class Parlante: @unchecked Sendable {
     private let cola = DispatchQueue(label: "musica.parlante", qos: .userInitiated)
-    private let motor = AVAudioEngine()
-    private let nodo = AVAudioPlayerNode()
-    private let mezcla = AVAudioMixerNode()
-    private let bandas = AVAudioUnitEQ(numberOfBands: Ecualizacion.frecuencias.count)
+    // Se arman en la cola la primera vez que hacen falta: así la pantalla no espera por ellos.
+    private lazy var motor = AVAudioEngine()
+    private lazy var nodo = AVAudioPlayerNode()
+    private lazy var mezcla = AVAudioMixerNode()
+    private lazy var bandas = AVAudioUnitEQ(numberOfBands: Ecualizacion.frecuencias.count)
     /// Cuida que al subir una parte del sonido nada llegue a raspar.
-    private let tope = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+    private lazy var tope = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
         componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter, componentManufacturer: kAudioUnitManufacturer_Apple,
         componentFlags: 0, componentFlagsMask: 0))
 

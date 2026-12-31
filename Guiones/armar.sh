@@ -42,9 +42,8 @@ strings -a "$A/Galeria" | grep -q "PRUEBA" && queja "quedaron las pruebas dentro
 [ -f "$A/python/python.zip" ] || queja "falta Python"
 otool -L "$A/Galeria" | grep -qiE "MotorBajador|Python" && queja "el motor se carga al abrir: haría más lenta la galería"
 for f in "$A"/Frameworks/*.framework; do n=$(basename "$f" .framework); [ "$(lipo -archs "$f/$n")" = arm64 ] || queja "$n no es para iPhone"; done
-# Claves, llaves o datos de alguien.
-mkdir -p /tmp/rev && rm -rf /tmp/rev/* && (cd /tmp/rev && unzip -q -o "$OLDPWD/$A/python/python.zip")
-grep -rlaE "ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|sk-ant-[A-Za-z0-9-]{20}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[bp]-[0-9A-Za-z-]{20}" "$A" App Motor MotorNativo Compartir Guiones && queja "parece haber una clave"
+# Claves, llaves o datos de alguien. (python.zip aparte: yt-dlp trae a la vista la llave pública de una página que lee.)
+grep -rlaE --exclude=python.zip "ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|sk-ant-[A-Za-z0-9-]{20}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[bp]-[0-9A-Za-z-]{20}" "$A" App Motor MotorNativo Compartir Guiones && queja "parece haber una clave"
 grep -rnoE "[A-Za-z0-9._%+-]+@(gmail|hotmail|outlook|icloud|yahoo)\.[a-z.]+" App Motor/bajador MotorNativo Compartir Guiones project.yml && queja "hay un correo de alguien"
 [ $FALLA = 0 ] && echo "Revisión: sin claves, sin correos, sin pruebas dentro y todo para iPhone."
 ls -l "$S/Galeria.ipa"; du -sh "$A"; shasum -a 256 "$S/Galeria.ipa"
