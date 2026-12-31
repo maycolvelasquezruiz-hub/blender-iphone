@@ -86,6 +86,7 @@ enum Arranque {
             o.isSynchronous = true
             o.deliveryMode = .fastFormat
             o.resizeMode = .fast
+            var puestas = 0
             let f = UIGraphicsImageRendererFormat()
             f.scale = 2
             f.opaque = true
@@ -97,6 +98,7 @@ enum Arranque {
                     _ = autoreleasepool {
                         PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: m.width * 2, height: m.height * 2), contentMode: .aspectFill, options: o) { im, _ in
                             guard let im, im.size.width > 0, im.size.height > 0 else { return }
+                            puestas += 1
                             x.cgContext.saveGState()
                             UIBezierPath(roundedRect: m, cornerRadius: 6).addClip()
                             let k = max(m.width / im.size.width, m.height / im.size.height)
@@ -114,7 +116,7 @@ enum Arranque {
                 try? FileManager.default.removeItem(at: carpeta.appending(path: v))
             }
             UserDefaults.standard.set(n, forKey: "vistazo")
-            marcar("vistazo guardado, \(d.count / 1024) KB")
+            marcar("vistazo guardado: \(puestas) de \(pedazos.count), \(d.count / 1024) KB")
         }
     }
 
