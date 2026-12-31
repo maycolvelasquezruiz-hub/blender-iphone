@@ -30,7 +30,7 @@ salidas() { mkdir -p "$S/salidas"; cp "$(datos)"/tmp/salidas/* "$S/salidas/" 2>/
 toques() {   # toques <prueba…>: recorre la app tocando la pantalla
   for t in "$@"; do
     rm -rf /tmp/r.xcresult
-    timeout 1500 xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD \
+    perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD \
       -parallel-testing-enabled NO -resultBundlePath /tmp/r.xcresult -only-testing:PruebasGaleria/Pruebas/$t ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > "$S/$t.log" 2>&1
     grep -E "PRUEBA:|error:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | sed "s#$PWD/##g" | cut -c1-400 | sort -u -s -k1,1000 | head -5 > /dev/null
     grep -E "PRUEBA:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | cut -c1-420
