@@ -78,6 +78,9 @@ final class FotoEditable {
         // Una foto normal no lleva canal transparente: pesaría más para nada.
         let opaca: (CIImage) -> CIImage = { self.transparente ? $0 : $0.settingAlphaOne(in: $0.extent) }
         let i = opaca(normal).settingProperties(p)
+        #if DEBUG
+        NSLog("editor: opaca \(normal.isOpaque) → \(opaca(normal).isOpaque) → \(i.isOpaque), transparente \(transparente)")
+        #endif
 
         let espacio = Cocina.p3
         let calidad = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
@@ -87,7 +90,7 @@ final class FotoEditable {
         }
         var o: [CIImageRepresentationOption: Any] = [calidad: 0.94]
         if let brillante { o[.hdrImage] = opaca(brillante) }
-        if vale(.heic), let d = c.contexto.heifRepresentation(of: i, format: .RGBA8, colorSpace: espacio, options: o) { return try dejar(d, .heic, u, i) }
+        if vale(.heic), let d = c.contexto.heifRepresentation(of: i, format: transparente ? .RGBA8 : .RGBX8, colorSpace: espacio, options: o) { return try dejar(d, .heic, u, i) }
         o[calidad] = 0.96
         guard let d = c.contexto.jpegRepresentation(of: i, colorSpace: espacio, options: o) else { throw Falla.noSePudo }
         return try dejar(d, .jpeg, u, i)
