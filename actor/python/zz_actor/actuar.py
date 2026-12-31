@@ -171,6 +171,17 @@ class Obra:
             if o is not None and (self.C.aca(o.matrix_world.translation) - c.manos[s][0]).length < .55:
                 self.tiene[s] = q = self.cosa(o)
                 q.en_mano(0, s, self._mano_mundo(c, s).inverted() @ o.matrix_world)
+        # Una mano que estaba en la cara, en la boca (bebiendo) o en la pierna sigue pegada ahí aunque eso se mueva.
+        self.pegado = {"l": "", "r": ""}
+        for s, parte in (g.get("pegado") or {}).items():
+            if s in "lr" and parte in C.i and g.get("postura") == self.postura:
+                W, H = c.manos[s]
+                S, E = c.P[C.i["brazo_" + s]], c.P[C.i["ante_" + s]]
+                u = nor(W - S)
+                codo = c.pec.transposed() @ nor((E - S) - u * (E - S).dot(u), Vector((0, .2, -1)))
+                w, h = self._pegado(parte, W, H, c)
+                self.p["brazo_" + s].inicial = C.alcanzar(s, w, h, lambda x, v=codo: x.pec @ v)
+                self.pegado[s] = parte
 
     def _m_dedos(self, s, a, b, k):
         a, b = (x if isinstance(x, dict) else self._giros_dedos(s, x) for x in (a, b))
@@ -286,6 +297,7 @@ class Obra:
         if self.tiene[s] is not None:
             return
         p = self.p
+        self.pegado[s] = ""
         if self.postura == "sentado":
             self._en_muslo(s, t0, t1)
             return
@@ -355,6 +367,7 @@ class Obra:
         f = self.C.alcanzar(s, w, h, codo)
         f(self.en(t1))                                       # elige el codo con el cuerpo ya en su sitio
         self.p["brazo_" + s].poner(t0, t1, f, curva)
+        self.pegado[s] = parte
         if dedos_ is not None:
             self.p["dedos_" + s].poner(t0, t1, fijo(dedos_ if not isinstance(dedos_, str) else dedos(dedos_)))
         if falta > .03 * self.C.k:
@@ -1356,6 +1369,7 @@ class Obra:
         if not self.animar:
             self.p["brazo_" + s].poner(t, tb, C.alcanzar(s, lambda c: con(g, incl * .62)(c)[0], lambda c: con(g, incl * .62)(c)[1], codo))
             self.p["boca"].poner(t, tb, fijo(labios))
+            self.pegado[s] = "cabeza"
             return tb - t0
         mira = self.p["cab"].valor(t - 1e-3) if t > 0 else self.p["cab"].inicial
         for i in range(max(1, min(6, int(sorbos or 1)))):
@@ -1579,6 +1593,7 @@ class Obra:
             sg = SIG[s]
             W = lambda c: P(c) + B(c) @ Vector((sg * w[0], w[1], w[2])) * k
             H = lambda c: C.giro_mano(s, B(c) @ Vector((sg * h[0], h[1], h[2])), B(c) @ Vector((sg * n[0], n[1], n[2])))
+            self.pegado[s] = ""
             self.p["brazo_" + s].poner(t, t + d, C.alcanzar(s, W, H, (lambda c: B(c) @ Vector((sg * codo[0], codo[1], codo[2]))) if codo else None))
             self.p["dedos_" + s].poner(t, t + d, fijo(dedos(ded)))
         if c_.startswith("cruz"):
@@ -1672,6 +1687,7 @@ class Obra:
             return p + Q @ tm, Q @ Rm
         d = self.d(seg or .8)
         self._mano_a(s, t, t + d, lambda c: mano_(c)[0], lambda c: mano_(c)[1], None, inclina=False)
+        self.pegado[s] = "cabeza"
         return t + d - t0
 
     def p_abrazar(self, t, seg=None, a=""):
@@ -1826,6 +1842,7 @@ class Obra:
         c = self.en(self.t + .02)
         base = c.pel.transposed() @ self.p["pec"].en(self.t + .02, c)
         self.rig["actor_estado"] = json.dumps({"postura": self.postura, "mueble": self.mueble, "pecho": [round(x, 5) for x in base.to_quaternion()], "mira": getattr(self, "mira", estado(self.rig).get("mira", "")),
+                                               "pegado": {s: x for s, x in self.pegado.items() if x},
                                                "tiene": {s: q.o.name for s, q in self.tiene.items() if q is not None}})
 
     def foto(self):
@@ -2194,6 +2211,7 @@ def leer_toma(rig, esq):
 
 def refrescar_miradas(quien=""):
     """Los que estaban mirando a alguien (o a la cámara) que se movió, lo siguen mirando."""
+    escena.actualizar()
     for n in vivo.personajes():
         rig = bpy.data.objects[n]
         m = estado(rig).get("mira", "")
