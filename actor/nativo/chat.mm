@@ -226,13 +226,13 @@
   }
   [_por removeAllObjects];
   UILabel *t = AMTexto(14, UIFontWeightRegular, [UIColor colorWithWhite:1 alpha:0.75]);
-  t.text = @"Escríbeme o háblame. Muevo la cámara, las luces y a tus personajes, y te hago fotos y videos de lo que actuaste.";
+  t.text = @"Soy tu asistente. Pídeme lo que quieras con tus palabras: armo el lugar, creo y muevo a tus personajes, y pongo la cámara y la luz.";
   UIStackView *s = [[UIStackView alloc] initWithArrangedSubviews:@[ t ]];
   s.axis = UILayoutConstraintAxisVertical;
   s.spacing = 7;
   s.alignment = UIStackViewAlignmentLeading;
   __weak AMChat *yo = self;
-  for (NSString *q in @[ @"Hazme una foto realista de esto", @"Haz un video de lo que grabé", @"Pon luz de atardecer", @"Acerca la cámara a la cara" ]) {
+  for (NSString *q in @[ @"Que tome un café en la mesa, pensativo", @"Que camine al sofá y se siente", @"Crea un personaje nuevo", @"Hazme una foto realista de esto" ]) {
     UIButtonConfiguration *k = [UIButtonConfiguration grayButtonConfiguration];
     k.attributedTitle = [[NSAttributedString alloc] initWithString:q attributes:@{NSFontAttributeName : [UIFont systemFontOfSize:13.5 weight:UIFontWeightMedium]}];
     k.cornerStyle = UIButtonConfigurationCornerStyleCapsule;

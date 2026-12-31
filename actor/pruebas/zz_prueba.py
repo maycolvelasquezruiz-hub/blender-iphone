@@ -224,6 +224,42 @@ def prueba():
     yield 2
     yield from foto("11_ia_escena")
     anotar("caben en la cámara:", dentro())
+    # ............ la IA arma un lugar y hace actuar al personaje
+    def pide(texto, guion, tope=90):
+        GUION[:] = guion
+        decir(que="chat", tipo="yo", texto=texto)
+        n = len(agente.A.mensajes)
+        agente.A.recibir(texto)
+        t = time.time()
+        yield from esperar("la IA hizo: " + texto, lambda: not agente.A.hilo.is_alive(), tope)
+        for m in agente.A.mensajes[n:]:
+            if m["role"] == "tool":
+                anotar("herramienta", m["name"], ("MAL: " if '"error"' in m["content"] else "") + m["content"][:330])
+        anotar("tardó %.1f s, de los que %.1f fueron del Venice de mentira" % (time.time() - t, .6 * len(guion)))
+    yield from pide("Que Sondra tome un café en la mesa, pensativa", [
+        responde("", usar("cuarto", ancho=4, fondo=4, ventana="izquierda"), usar("poner_objeto", que="mesa", x=0, y=0),
+                 usar("poner_objeto", que="silla", junto_a="Mesa", lado="atras"), usar("poner_objeto", que="taza", encima_de="Mesa")),
+        responde("", usar("actuar", personaje="Sondra", modo="foto", pasos=[{"haz": "sentarse", "en": "Silla"}, {"haz": "beber"}, {"haz": "cara", "emocion": "pensativo"}]),
+                 usar("camara", encuadre="medio_cuerpo", lado=-25, altura=6, personaje="Sondra")),
+        responde("", usar("escena_guardada", accion="guardar", nombre="Café"), usar("memoria", accion="anotar", texto="Sondra toma café sola.")),
+        responde("Sondra ya está tomando su café, pensativa.")])
+    yield 1
+    yield from foto("11b_cafe")
+    n = sum(isinstance(m["content"], list) for m in agente.A.mensajes)
+    anotar("imágenes para la IA:", n or "MAL: ninguna")
+    yield from pide("Ahora un video: deja la taza, se para, camina y saluda", [
+        responde("", usar("actuar", personaje="Sondra", modo="video", nombre="Saludo", pasos=[{"haz": "dejar", "en": "Mesa"}, {"haz": "pararse"}, {"haz": "caminar", "a": {"x": 1.2, "y": -1.2}}, {"haz": "girar", "a": "camara"}, {"haz": "saludar"}]),
+                 usar("camara", encuadre="general", lado=10, altura=10, personaje="Sondra")),
+        responde("Ahí va.")])
+    yield 3
+    yield from foto("11c_camina")
+    anotar("reproduciendo", vivo.reproduciendo(), "| tomas", [a.name for a in vivo.guardadas("toma")])
+    vivo.reproducir(False)
+    yield from pide("Vuelve a la escena del café", [responde("", usar("escena_guardada", accion="poner", nombre="café")), responde("Listo.")])
+    yield 1
+    yield from foto("11d_vuelve")
+    vivo.aplicar_toma(vivo.guardadas("toma")[0])
+    yield 1
     GUION[:] = [responde("", usar("foto_realista", descripcion="Sala de una casa en Lima al atardecer", formato="16:9")), responde("Aquí está tu foto.")]
     decir(que="chat", tipo="yo", texto="Hazme una foto realista en una sala")
     agente.A.recibir("Hazme una foto realista en una sala")
