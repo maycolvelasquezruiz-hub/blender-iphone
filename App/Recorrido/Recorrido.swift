@@ -490,6 +490,25 @@ enum Recorrido {
                 di("video \(i): \(listo ? "guardó" : "NO GUARDÓ") en \(String(format: "%.1f", Date().timeIntervalSince(g) - 1)) s, \(x.map { "\($0.pixelWidth)×\($0.pixelHeight) \(String(format: "%.2f", $0.duration)) s" } ?? "")")
                 await cerrarTodo()
             }
+        case "reemplazar":
+            var ya = Set<String>()
+            for a in primeras(80) {
+                let n = (PHAssetResource.assetResources(for: a).first?.originalFilename ?? "?") as NSString
+                guard a.mediaType == .image, ya.insert(n.pathExtension.lowercased()).inserted else { continue }
+                editor = nil
+                let e = EditorVC(a, previa: nil)
+                var listo = false
+                e.alTerminar = { _ in listo = true }
+                Ventana.arriba?.present(e, animated: true)
+                guard await hasta(25, { editor != nil && editor?.paraProbar?.cargando == false }), let t = editor?.paraProbar else { di("reemplazar \(n): NO ABRIÓ"); continue }
+                di("reemplazar \(n): puede \(t.puedeReemplazar), editable \(a.canPerform(.content))")
+                t.hacer { $0.luz[.brillo] = 0.3 }
+                t.alGuardar?(false)
+                await esperar(4)
+                await foto("r-\(n.pathExtension)")
+                di("reemplazar \(n): \(await hasta(10) { listo } ? "BIEN" : "no"), guardando \(t.guardando), dijo que no \(Biblioteca.unica.dijoQueNo)")
+                await cerrarTodo()
+            }
         case "hdr":
             // Un video HDR con filtro, texto y recorte: tiene que seguir siendo HDR.
             guard let a = primeras(300, videos: true).first(where: { $0.mediaType == .video && $0.pixelWidth == 540 && $0.pixelHeight == 960 && $0.duration > 3.5 && $0.duration < 5 }) else { return di("hdr: no está el video") }
