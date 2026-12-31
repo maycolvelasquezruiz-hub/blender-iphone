@@ -235,7 +235,7 @@ def _prendas(t, s):
         q = "vestido_gala" if tiene(r"gala|noche|\bcola\b|sirena|alfombra|novia|princesa|lujos") else "vestido_largo" if tiene(r"larg|midi|hasta los (pies|tobillos)|elegant") else \
             "vestido_ajustado" if tiene(r"ajustad|pegad|cenid|entallad|sexy|sensual|apretad") else "vestido_corto" if tiene(r"cort|mini|strapless|sin tirantes") else \
             "vestido_vuelo" if tiene(r"vuelo|verano|playa|campestre|acampanad|plisad|amplio|suelto|primaver") or tiene(ESTAMPADO) else "vestido_manga" if tiene(r"manga|oficina|cuello") else "vestido"
-        return ([(q, {})], None) if m else ([], "Los vestidos solo los tengo para mujer.")
+        return ([(q, {"abierto": tiene(r"abertura|cut ?out|calado|recorte|huecos")} if q == "vestido_ajustado" else {})], None) if m else ([], "Los vestidos solo los tengo para mujer.")
     if tiene(r"\bbata\b|batin|kimono|salida de bano"):
         return [("bata", {})], None
     if tiene(r"overol|mameluco|jardinero|enterizo|jumpsuit"):
@@ -594,7 +594,7 @@ def _ropa(f, d, avisos, no):
     t0 = llano(d.get("ropa", ""))
     if t0:
         nuevas, quitar, partes = [], set(), []
-        for t in [x.strip() for x in re.split(r"[,;.\n]+|\s+y\s+|\s+con\s+(?!cuello|vuelo|flor|raya|estamp|manga|tirante|cerquillo|capucha|bolsillo|dibujo|falda|pantalon|corbata)", t0) if x.strip()]:
+        for t in [x.strip() for x in re.split(r"[,;.\n]+|\s+y\s+|\s+con\s+(?!cuello|vuelo|flor|raya|estamp|manga|tirante|cerquillo|capucha|bolsillo|dibujo|falda|pantalon|corbata|abertura|recorte|calado)", t0) if x.strip()]:
             if partes and _solo_adjetivos(t):
                 partes[-1] += " " + t                                # «vestido negro corto» + «ajustado»
             else:
@@ -628,6 +628,8 @@ def _ropa(f, d, avisos, no):
                     r["color"] = mas.get("color") or c
                 if dib:
                     r["dibujo"] = True
+                if mas.get("abierto"):
+                    r["abierto"] = True
                 if "corbata" in mas:
                     r["corbata"] = mas["corbata"]
                 nuevas.append(r)

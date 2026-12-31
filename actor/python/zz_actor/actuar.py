@@ -8,6 +8,7 @@ se usa solo el final; para un video, todos los cuadros quedan guardados como una
 import inspect
 import json
 import math
+import re
 
 import bpy
 import numpy as np
@@ -1433,10 +1434,11 @@ class Obra:
         R = rz(self.rumbo)
         f = R @ FRENTE
         yo = C.alla(c.cad)
+        del_piso = medidas(o)[1].z - medidas(o)[0].z > .45 or re.search(r"maleta|mochila|silla|bolsa|lampara_de_pie", str(o.get("actor_cosa", "")) + llano(o.name)) is not None
         if en and llano(en) not in ("piso", "suelo"):
             m = lugares.buscar(en, self.mundo())
         else:
-            m = None if en else next(iter(sorted([x for x in lugares.cosas() if x != o and x.name != self.mueble and any(w in llano(x.name) for w in (
+            m = None if en or del_piso else next(iter(sorted([x for x in lugares.cosas() if x != o and x.name != self.mueble and any(w in llano(x.name) for w in (
                 "mesa", "escritorio", "velador", "cocina", "barra", "repisa"))], key=lambda x: (centro_de(x) - yo).length)), None)
         lo, hi = medidas(o)
         ancho = max(hi.x - lo.x, hi.y - lo.y) / 2

@@ -160,6 +160,8 @@ class Pieza:
         self.z = z[t + "z"] if t + "z" in z.files else np.zeros(len(self.n), np.uint8)
         self.tapa = z[t + "q"].astype(np.intp) if t + "q" in z.files else np.zeros(0, np.intp)
         self.quitar = np.zeros(len(self.P), bool)
+        self.relleno = z[t + "r"].astype(np.intp) if t + "r" in z.files else None
+        self.donde = e.get("donde", 0)
         self._arbol = None
 
     def caras(self):
@@ -242,6 +244,7 @@ def _bajo(P, mira, elegidos, fuera, holgura=.003, borde=None, hasta=.015):
 
 
 CAPA = {"calzado": 1, "abajo": 2, "entero": 3, "arriba": 4}
+ENCIMA = {"saco_h": 5, "saco_m": 5, "casaca": 5, "falda_vuelo": 4.5, "falda_larga": 4.5, "minifalda": 4.5}   # con falda de vuelo, el polo va por dentro
 PEGADOS = ("jean_m", "leggings")          # con estos, la bota va por fuera
 
 
@@ -251,7 +254,7 @@ def vestir(H, piezas, caras, cuello):
     def capa(p):
         if p.ide == "botas" and any(q.ide in PEGADOS for q in piezas):
             return 2.5
-        return CAPA[p.clase]
+        return ENCIMA.get(p.ide, CAPA[p.clase])
     ropa = sorted((p for p in piezas if p.clase in CAPA), key=capa)
     for a, dentro in enumerate(ropa):
         for fuera in ropa[a + 1:]:
@@ -400,10 +403,19 @@ def poner_huesos(rig, H):
     _en_edicion(rig, f)
 
 
-def _pesos_base(z):
+def _pesos_base(z, H, hombro=.5):
+    """Cuánto sigue cada punto a cada hueso. Al bajar los brazos desde la pose abierta de MakeHuman, el hombro se
+    abombaba como hombrera: parte de lo que movía el brazo ahí se le pasa a la clavícula («hombro»: cuánta)."""
     W = np.zeros((N, len(info()["huesos"])), np.float32)
     h, v = z["peso_h"].astype(np.intp), z["peso_v"]
     np.add.at(W, (np.repeat(np.arange(N), h.shape[1]), h.ravel()), v.ravel())
+    J = {x[0]: (i, H[x[2]].mean(0), H[x[3]].mean(0)) for i, x in enumerate(info()["huesos"])}
+    for s in "lr":
+        a, S, E = J["upperarm_" + s]
+        t = np.clip(((H - S) @ (E - S)) / ((E - S) @ (E - S)) / .42 + .12, 0, 1)
+        k = (hombro * (1 - t * t * (3 - 2 * t))).astype(np.float32) * W[:, a]
+        W[:, a] -= k
+        W[:, J["clavicle_" + s][0]] += k
     return W
 
 
@@ -444,12 +456,15 @@ def hacer(ficha, rig=None):
             p.grosor(.0035)
     caras = z["caras"].astype(np.intp)
     huesos = [h[0] for h in I["huesos"]]
-    Wb = _pesos_base(z)
+    Wb = _pesos_base(z, H)
+    H0 = H[:CUERPO].copy()
+    mira0 = _normales(H0, np.full(len(caras), 4), caras.ravel())
     piel = vestir(H, ropa, caras, Wb[:CUERPO, [huesos.index("neck_01"), huesos.index("head")]].sum(1) > .3)
     calzado = [p for p in ropa if p.clase == "calzado"]
     suela = min([p.P[:, 2].min() for p in calzado] or [H[:CUERPO][~piel][:, 2].min()])
     if abs(suela) > .0005:   # la suela pisa el piso
         H[:, 2] -= suela
+        H0[:, 2] -= suela
         for p in ropa:
             p.P[:, 2] -= suela
             p._arbol = None
@@ -474,7 +489,8 @@ def hacer(ficha, rig=None):
             sig[fin - 1] = fin - p.n
             a, b = p.f, p.f[sig]
             grado = np.bincount(np.concatenate([a, b]), minlength=len(W)).astype(np.float32)[:, None]
-            for _ in range(4):
+            paso = float(np.linalg.norm(p.P[a] - p.P[b], axis=1).mean())
+            for _ in range(int(np.clip(round((.025 / max(paso, 1e-4)) ** 2), 1, 6))):
                 S = np.zeros_like(W)
                 np.add.at(S, a, W[b])
                 np.add.at(S, b, W[a])
@@ -518,7 +534,11 @@ def hacer(ficha, rig=None):
     hechos = [cu.hacer(nombre + "_cuerpo", rig, col, huesos, I["gestos"])]
     te = Malla()
     for p, r in zip(ropa, ficha["ropa"] + ficha.get("accesorios", [])):
-        te.suma(p.P, p.n, p.f, p.u, pesos(p), m.tela(p, r), None, p.fuera(2 if r.get("corbata") is False else None))
+        mat = m.tela(p, r)
+        te.suma(p.P, p.n, p.f, p.u, pesos(p), mat, None, p.fuera(2 if r.get("corbata") is False else None))
+        if p.relleno is not None and not r.get("abierto"):          # las aberturas del vestido se cierran con la misma tela
+            q = caras[p.relleno]
+            te.suma(H0 + mira0 * .0045, np.full(len(q), 4), q.ravel(), np.repeat(p.u[p.donde][None], q.size, 0), Wb[:CUERPO], mat)
         yield
     if te.mats:
         hechos.append(te.hacer(nombre + "_ropa", rig, col, huesos))
@@ -573,7 +593,7 @@ def _borrar(obs):
     """Quita mallas viejas con sus telas e imágenes, para que el archivo no engorde."""
     for o in obs:
         me = o.data
-        mats = [m for m in me.materials if m is not None]
+        mats = list({m.name: m for m in me.materials if m is not None}.values())
         bpy.data.objects.remove(o, do_unlink=True)
         if me.users == 0:
             bpy.data.meshes.remove(me)

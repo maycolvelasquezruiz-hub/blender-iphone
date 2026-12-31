@@ -355,12 +355,38 @@ R = {
     "boina": ("jujube_newsboy_cap", "gorro", dict(tapa=False)),
     "gorra": ("toigo_maga_hat", "gorro", dict(tapa=False)),
 }
+
+
+def aberturas(ide):
+    """Las caras del cuerpo que se ven por los huecos de los costados de un vestido, para poder cerrarlos con tela."""
+    Pq, cs, us, vt = FORMA[ide]
+    from collections import Counter
+    e = [x for x, n in Counter(tuple(sorted((c[k], c[(k + 1) % len(c)]))) for c in cs for k in range(len(c))).items() if n == 1]
+    k, l = connected_components(coo_matrix((np.ones(len(e)), np.array(e).T), shape=(len(Pq), len(Pq))), directed=False)
+    fuera, donde = [], 0
+    cuerpo_ = D["caras"].astype(int)
+    c = Hm[cuerpo_].mean(1)
+    for i in range(k):
+        q = Pq[l == i]
+        if len(q) < 6 or np.abs(q[:, 0]).min() < .03 or np.ptp(q[:, 2]) > .35 or not .95 < q[:, 2].mean() < 1.25 or np.abs(q[:, 0]).max() > .24:
+            continue
+        lo, hi = q.min(0) - .02, q.max(0) + .02
+        print("   abertura", ide, "en", q.mean(0).round(2), "puntos", len(q))
+        fuera += list(np.where(((c > lo) & (c < hi)).all(1))[0])
+        v = int(np.where(l == i)[0][0])
+        donde = next(j for j, x in enumerate(D[f"p/{ide}/f"]) if x == v)
+    D[f"p/{ide}/r"] = np.array(sorted(set(fuera)), np.uint16)
+    INFO["piezas"][ide]["donde"] = donde
+
+
 FORMA = {}
 for ide, (ruta, clase, mas) in R.items():
     mas = dict(mas)
     if mas.get("falda"):
         mas["autor"] = True
     FORMA[ide] = pieza(ide, ruta, clase, tex=mas.pop("tex", ruta), **mas)
+
+aberturas("vestido_ajustado")
 
 PELO = {
     # clave: (archivo, de quién suele ser)
