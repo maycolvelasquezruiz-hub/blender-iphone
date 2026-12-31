@@ -313,12 +313,11 @@ struct TallerPelicula: View {
             UIApplication.shared.endBackgroundTask(tarea)
             guard let u else {
                 p.guardando = false
-                Central.uno.avisar("No se pudo hacer la película")
-                return
+                return Crear.noSePudo()
             }
             Biblioteca.unica.guardarCopia(u, de: nil, video: true, nombre: "Película.mov") { id in
                 p.guardando = false
-                if let id { Creador.listo?(id) }
+                if let id { Creador.listo?(id) } else { Crear.noSePudo() }
             }
         }
     }

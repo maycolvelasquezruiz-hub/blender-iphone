@@ -149,6 +149,11 @@ enum Crear {
         }
     }
 
+    static func noSePudo() {
+        guard let v = Ventana.arriba?.view else { return }
+        Aviso.mostrar("No se pudo guardar. Prueba otra vez", icono: "exclamationmark.triangle.fill", en: v, dura: 2.6)
+    }
+
     private static func abrir(_ v: some View, desde vc: UIViewController, _ listo: ((String) -> Void)?) {
         let h = Creador(rootView: AnyView(v.environment(Musica.uno).tint(.white)))
         h.overrideUserInterfaceStyle = .dark

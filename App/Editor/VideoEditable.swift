@@ -33,6 +33,8 @@ final class VideoEditable {
     let dura: Double
     let ritmo: Double
     let brilla: Bool
+    /// Viene en HEVC (como graba la cámara): se guarda igual, que pesa la mitad.
+    private let ligero: Bool
     private let natural: CGSize
     private let giro: CGAffineTransform
     /// Canciones listas para meter en un video (las Opus se pasan antes a otro formato).
@@ -51,6 +53,7 @@ final class VideoEditable {
         dura = d.seconds
         ritmo = r > 1 ? Double(r) : 30
         brilla = f.first.map(GuardarLento.esHDR) ?? false
+        ligero = f.first.map { ![kCMVideoCodecType_H264, kCMVideoCodecType_MPEG4Video].contains(CMFormatDescriptionGetMediaSubType($0)) } ?? false
     }
 
     /// El cuadro tal como sale del video, puesto derecho.
@@ -189,7 +192,7 @@ final class VideoEditable {
             } catch { try? FileManager.default.removeItem(at: u) }
         }
         let a = try await armar(r.tiempo, entero: false)
-        guard let x = AVAssetExportSession(asset: a.mezcla, presetName: brilla ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality) else { throw FotoEditable.Falla.noSePudo }
+        guard let x = AVAssetExportSession(asset: a.mezcla, presetName: brilla || ligero ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality) else { throw FotoEditable.Falla.noSePudo }
         x.audioMix = a.sonido
         x.audioTimePitchAlgorithm = .spectral
         if !soloTiempo { x.videoComposition = try await pintura(a.mezcla, r) }

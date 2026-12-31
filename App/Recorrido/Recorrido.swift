@@ -319,6 +319,59 @@ enum Recorrido {
         }
     }
 
+    /// Las capturas para mostrar cómo quedó.
+    private static func vitrina() async {
+        func numero(_ n: String) -> Int? { primeras(60).firstIndex { PHAssetResource.assetResources(for: $0).first?.originalFilename.contains(n) == true } }
+        await ir(.fotos)
+        await foto("x01-fotos")
+        if let n = numero("p1015") {
+            await editar("x02", n, [("luz", { $0.auto(); $0.perilla = .contraste }), ("filtros", { $0.modo = .filtros; $0.hacer { $0.filtro = 5 } }),
+                                    ("girar", { t in t.modo = .girar; t.forma(4.0 / 5); t.hacer { $0.corte.inclinar(0.07, en: t.foto.tam) } }),
+                                    ("texto", { $0.modo = .texto; var l = Letrero(); l.texto = "Mar de Paita"; l.estilo = .fondo; l.letra = 1; $0.poner(.texto(l), ancho: 0.62); $0.modo = .sticker; $0.poner(.emoji("🦑"), ancho: 0.26) })])
+        }
+        if let n = numero("p1011") {
+            await editar("x03", n, [("marca", { $0.modo = .borrar; editor?.marcarParaProbar([CGPoint(x: 0.612, y: 0.545), CGPoint(x: 0.655, y: 0.57), CGPoint(x: 0.7, y: 0.6), CGPoint(x: 0.755, y: 0.612), CGPoint(x: 0.7, y: 0.565), CGPoint(x: 0.735, y: 0.645)], grosor: 0.055) }), ("borrado", { $0.alBorrar?() })])
+        }
+        if let v = primeras(300, videos: true).first(where: { $0.mediaType == .video && $0.duration > 20 }) {
+            editor = nil
+            Ventana.arriba?.present(EditorVC(v, previa: nil), animated: true)
+            if await hasta(25, { editor != nil && editor?.paraProbar?.cargando == false }), let t = editor?.paraProbar {
+                await esperar(3)
+                t.hacer { $0.tiempo.desde = 8; $0.tiempo.hasta = 26; $0.tiempo.velocidad = 0.5 }
+                await esperar(2)
+                await foto("x04-video")
+                if let c = Musica.uno.canciones.first, await t.video?.alistar(c) == true {
+                    t.modo = .sonido
+                    t.hacer { $0.tiempo.cancion = c.id; $0.tiempo.volumen = 0.4 }
+                    await esperar(2)
+                    await foto("x05-musica-video")
+                }
+            }
+            await cerrarTodo()
+        }
+        let lindas = ["p1018", "p1041", "p1074", "p1022", "p1015"].compactMap { numero($0) }.map { primeras(60)[$0] }
+        await crear(.collage, "x06", Array(lindas.prefix(4)), guardar: false)
+        await crear(.pelicula, "x07", lindas, espera: 7, guardar: false)
+        await ir(.musica, 2)
+        await foto("x08-musica")
+        if let c = Musica.uno.canciones.first {
+            Musica.uno.tocar(c)
+            await esperar(2)
+            Central.uno.reproductor()
+            await esperar(2.5)
+            await foto("x09-sonando")
+            await cerrarTodo()
+            NotificationCenter.default.post(name: .init("recorrido-ecualizador"), object: true)
+            await esperar(2)
+            await foto("x10-ecualizador")
+            NotificationCenter.default.post(name: .init("recorrido-ecualizador"), object: false)
+            await esperar(1)
+        }
+        await ir(.bajar, 2)
+        await foto("x11-bajar")
+        await ir(.fotos)
+    }
+
     private static func pelicula() async {
         let a = primeras(3, desde: 5) + primeras(200, videos: true).filter { $0.mediaType == .video && $0.duration < 15 }.prefix(2)
         if let c = Musica.uno.canciones.first(where: { $0.tipo == "opus" }) ?? Musica.uno.canciones.first {
@@ -537,6 +590,8 @@ enum Recorrido {
                     di("alfa \(n) hdr \(hdr): \(d.count) bytes, tiene alfa \(p[kCGImagePropertyHasAlpha] ?? "-"), mapa de brillo \(g), CGImage \(CGImageSourceCreateImageAtIndex(s, 0, nil)?.alphaInfo.rawValue ?? 99)")
                 }
             }
+        case "vitrina":
+            await vitrina()
         case "reemplazar":
             var ya = Set<String>()
             for a in primeras(80) {

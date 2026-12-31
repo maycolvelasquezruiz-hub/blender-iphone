@@ -202,10 +202,13 @@ struct TallerGif: View {
         g.guardando = true
         g.avance = 0
         Task {
-            guard let u = await g.hacer() else { g.guardando = false; return }
+            guard let u = await g.hacer() else {
+                g.guardando = false
+                return Crear.noSePudo()
+            }
             Biblioteca.unica.guardarCopia(u, de: nil) { id in
                 g.guardando = false
-                if let id { Creador.listo?(id) }
+                if let id { Creador.listo?(id) } else { Crear.noSePudo() }
             }
         }
     }

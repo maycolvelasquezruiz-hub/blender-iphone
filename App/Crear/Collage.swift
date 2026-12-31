@@ -264,10 +264,13 @@ struct TallerCollage: View {
         Task {
             let d = await c.hacer()
             let u = Compartir.nuevo("Collage.heic")
-            guard let d, (try? d.write(to: u)) != nil else { c.guardando = false; return }
+            guard let d, (try? d.write(to: u)) != nil else {
+                c.guardando = false
+                return Crear.noSePudo()
+            }
             Biblioteca.unica.guardarCopia(u, de: nil) { id in
                 c.guardando = false
-                if let id { Creador.listo?(id) }
+                if let id { Creador.listo?(id) } else { Crear.noSePudo() }
             }
         }
     }
