@@ -14,7 +14,11 @@ enum Arranque {
     private static var usado = false
     private static var ordenado = false
 
+    /// Cuándo se abrió la app.
+    static let inicio = Date()
+
     static func empezar() {
+        _ = inicio
         marcar("empieza")
         grupoVistazo.enter()
         DispatchQueue.global(qos: .userInteractive).async {

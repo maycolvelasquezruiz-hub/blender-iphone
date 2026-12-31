@@ -490,6 +490,30 @@ enum Recorrido {
                 di("video \(i): \(listo ? "guardó" : "NO GUARDÓ") en \(String(format: "%.1f", Date().timeIntervalSince(g) - 1)) s, \(x.map { "\($0.pixelWidth)×\($0.pixelHeight) \(String(format: "%.2f", $0.duration)) s" } ?? "")")
                 await cerrarTodo()
             }
+        case "hdr":
+            // Un video HDR con filtro, texto y recorte: tiene que seguir siendo HDR.
+            guard let a = primeras(300, videos: true).first(where: { $0.mediaType == .video && $0.pixelWidth == 540 && $0.pixelHeight == 960 && $0.duration > 3.5 && $0.duration < 5 }) else { return di("hdr: no está el video") }
+            for n in [0, 5] {
+                editor = nil
+                let e = EditorVC(a, previa: nil)
+                var copia: String?, listo = false
+                e.alTerminar = { copia = $0; listo = true }
+                Ventana.arriba?.present(e, animated: true)
+                guard await hasta(25, { editor != nil && editor?.paraProbar?.cargando == false }), let t = editor?.paraProbar else { di("hdr: NO ABRIÓ"); continue }
+                await esperar(2)
+                di("hdr: brilla \(t.video?.brilla ?? false)")
+                t.modo = .texto
+                var l = Letrero(); l.texto = "HDR"; l.estilo = .borde
+                t.poner(.texto(l), ancho: 0.5)
+                t.hacer { $0.filtro = n; $0.tiempo.velocidad = 1.5 }
+                await esperar(1.5)
+                await foto("h\(n)")
+                t.alGuardar?(true)
+                _ = await hasta(60) { listo }
+                await esperar(1)
+                if let x = copia.flatMap({ PHAsset.fetchAssets(withLocalIdentifiers: [$0], options: nil).firstObject }) { await sacar(x, "h\(n)"); di("hdr \(n): guardó \(x.pixelWidth)×\(x.pixelHeight) \(x.duration) s") } else { di("hdr \(n): NO GUARDÓ") }
+                await cerrarTodo()
+            }
         case "borrador":
             // La foto de la canoa: se borra a la chica.
             let todas = primeras(60)

@@ -8,9 +8,15 @@ enum Compartir {
         FileManager.default.temporaryDirectory.appendingPathComponent("compartir", isDirectory: true)
     }
 
+    /// Borra lo que quedó de otras veces. Lo de ahora no se toca: puede estar guardándose.
     static func limpiar() {
-        try? FileManager.default.removeItem(at: carpeta)
-        try? FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
+        let f = FileManager.default
+        for d in [carpeta, f.temporaryDirectory.appending(path: "canciones", directoryHint: .isDirectory)] {
+            for u in (try? f.contentsOfDirectory(at: d, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
+                guard let c = try? u.resourceValues(forKeys: [.creationDateKey]).creationDate, c < Arranque.inicio else { continue }
+                try? f.removeItem(at: u)
+            }
+        }
     }
 
     /// Un archivo nuevo dentro de la carpeta temporal.
