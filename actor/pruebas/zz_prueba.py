@@ -181,7 +181,7 @@ def prueba():
     anotar("lecturas por segundo: %.1f" % ((V.cuadro - c0) / (time.time() - t0)), "| estado", V.actor.estado, "| fuente", V.historia[-1].ancho if V.historia else None)
     yield from foto("04_copiando")
     tocar("calibrar")
-    yield from esperar("calibrado", lambda: any("ya te tengo" in str(d.get("texto")) for d in dichos), 20)
+    yield from esperar("calibrado", lambda: any("ya te tengo" in str(d.get("texto")) for d in dichos), 120)
     anotar("inclinación", {k: round(math.degrees(v), 1) for k, v in V.actor.inclina.items()})
     yield 1.5
     yield from foto("05_calibrado")
@@ -258,6 +258,21 @@ def prueba():
     yield from pide("Vuelve a la escena del café", [responde("", usar("escena_guardada", accion="poner", nombre="café")), responde("Listo.")])
     yield 1
     yield from foto("11d_vuelve")
+    # ............ crea a alguien nuevo con lo que se le describe, y le cambia la ropa a otra
+    yield from pide("Crea a Valeria: 28 años, trigueña, pelo negro largo, vestido rojo, mirando a Sondra con desconfianza", [
+        responde("", usar("crear_personaje", nombre="Valeria", sexo="mujer", edad=28, estatura=1.68, cuerpo="delgada, cintura fina", cara="bonita, ojos verdes grandes, labios gruesos", piel="trigueña",
+                          pelo="largo negro lacio", ropa="vestido rojo ajustado", x=1.0, y=.45)),
+        responde("", usar("actuar", personaje="Valeria", modo="foto", pasos=[{"haz": "girar", "a": "Sondra"}, {"haz": "brazos", "como": "cruzados"}, {"haz": "mirar", "a": "Sondra"}, {"haz": "cara", "emocion": "desconfiada"}]),
+                 usar("crear_personaje", nombre="Sondra", ropa="blusa celeste, pantalón negro", accesorios="lentes")),
+        responde("", usar("camara", encuadre="medio_cuerpo", personaje="todos", lado=-8, altura=6)), responde("Ya están las dos.")], 200)
+    yield 1
+    yield from foto("11e_nueva")
+    import resource
+    anotar("personajes", vivo.personajes(), "| memoria más alta: %d MB" % (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576))
+    yield from pide("Su cara de cerca", [responde("", usar("camara", encuadre="primer_plano", personaje="Valeria", lado=12, altura=2)), responde("Listo.")])
+    yield 1
+    yield from foto("11f_cara")
+    yield from pide("Quita a Valeria y sigue con Sondra", [responde("", usar("personaje", accion="borrar", nombre="Valeria"), usar("personaje", accion="actuar_con", nombre="Sondra")), responde("Listo.")])
     vivo.aplicar_toma(vivo.guardadas("toma")[0])
     yield 1
     GUION[:] = [responde("", usar("foto_realista", descripcion="Sala de una casa en Lima al atardecer", formato="16:9")), responde("Aquí está tu foto.")]

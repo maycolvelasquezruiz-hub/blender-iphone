@@ -14,7 +14,7 @@ import traceback
 
 import bpy
 
-from . import actuar, codigo, director, escena, fotos, lib, lugares, medios, objetos, vivo
+from . import actuar, codigo, director, escena, ficha, fotos, gente, lib, lugares, medios, objetos, vivo
 
 GUIA = """Eres el asistente de dirección de una novela visual para adultos. Vives dentro de Blender, en un iPhone. Quien te habla es el director: una sola persona que hace todo desde su celular. Tú armas los lugares, mueves a sus personajes 3D y pones cámara y luces.
 
@@ -26,6 +26,7 @@ Cómo trabajas:
 - El único límite: todos los personajes son adultos. Nada romántico ni sexual con menores de edad.
 - Pon lo que falte sin preguntar: si pide que tome café en la mesa y no hay mesa, silla o taza, ponlas. Pregunta solo cuando haya dos caminos muy distintos.
 - Para que un personaje haga algo usa «actuar» y manda todos los pasos juntos en una sola llamada. Modo «foto»: deja la pose final quieta; es lo normal, porque la novela es de imágenes fijas. Modo «video»: los anima uno tras otro; úsalo si pide animación, video o que se mueva.
+- Para un personaje nuevo usa «crear_personaje» con todo lo que te dijo; lo que no dijo, invéntalo tú para que calce con la historia (cara, pelo, ropa con colores), sin preguntar. Para cambiarle algo a uno que ya está, la misma herramienta con su nombre y solo lo que cambia. Apunta en «memoria» cómo es.
 - En una foto los pasos se suman: sentarse + beber + cara + mirar da a alguien sentado, bebiendo, con esa cara y mirando ahí. Pon «mirar» y «cara» al final.
 - Si son dos personajes, primero acomoda a uno y después al otro; al final haz que se miren si corresponde.
 - La expresión es lo más importante de una novela. Si pide algo que no está en las emociones listas, combínalo tú con «gestos» (los 52 de ARKit, de 0 a 1), sutil y creíble: casi nunca pases de 0.7 y haz los dos lados un poco distintos.
@@ -103,9 +104,21 @@ def herramientas(ve, programar):
             "desenfoque": _s("Fondo borroso"), "formato": f,
             "personaje": _t("Nombre del personaje; vacío: el que se está usando; «todos»: que salgan todos juntos")}, ["encuadre"]),
         _h("luz", "Cambia las luces y el ambiente.", {"ambiente": _t("Ambiente", escena.LUCES), "fuerza": _n("1 normal, 0.5 suave, 2 fuerte")}, ["ambiente"]),
-        _h("personaje", "Trae, mueve, esconde o borra personajes. Los que ya vienen hechos: Damian y Sondra.", {
+        _h("personaje", "Trae, mueve, esconde o borra personajes. Ya vienen hechos Damian y Sondra; para otro nuevo, crear_personaje.", {
             "accion": _t("Qué hacer", ["traer", "actuar_con", "mover", "girar", "esconder", "mostrar", "borrar", "renombrar"]), "nombre": per,
             "x": _n("Metros (mover)"), "y": _n("Metros (mover)"), "grados": _n("Hacia dónde queda mirando: 0 a la cámara (girar)"), "nuevo_nombre": _t("Para renombrar")}, ["accion"]),
+        _h("crear_personaje", "Crea un personaje nuevo con las características que pida, o cambia a uno que ya existe (también a Damián y a Sondra): pon su nombre y solo lo que cambia, "
+           "por ejemplo la ropa. Se describe con palabras sencillas separadas por comas; sirven «muy», «algo», «más» y «menos». Solo adultos.", {
+            "nombre": _t("Su nombre"), "sexo": _t("Obligatorio si es nuevo", ["mujer", "hombre"]), "edad": _n("Años, de 18 para arriba"), "estatura": _n("Metros"),
+            "cuerpo": _t("Como: delgada, cintura fina, caderas anchas, busto grande, piernas largas; o: musculoso, hombros anchos; o: gordito, barriga grande"),
+            "cara": _t("Como: ovalada, guapa, ojos grandes rasgados, nariz respingada, labios gruesos, pómulos marcados, mandíbula fuerte, cejas pobladas, pecas, arrugas"),
+            "origen": _t("Como: peruana, andina, europea, africana, coreana, mulata"), "piel": _t("pálida, clara, trigueña clara, trigueña, canela, morena, morena oscura, negra o #rrggbb"),
+            "ojos": _t("Color: café, miel, verdes, azules, grises…"),
+            "pelo": _t("Largo, forma y color. Hay: largo, largo lacio, largo con capas, rizado, melena, con cerquillo, bob, cola, trenza, dos trenzas, moño, corto, corto rizado, hacia atrás, de lado, despeinado, afro, rapado, calvo"),
+            "barba": _t("de tres días, corta, poblada, larga, candado, bigote o sin barba"), "maquillaje": _t("Como: labios rojos, ojos delineados, rubor; o sin maquillaje"),
+            "ropa": _t("Prendas con su color. Hay: polo, polo con cuello, manga larga, camisa o blusa (lisa o a rayas), polo sin mangas, chompa, casaca, saco, terno, esmoquin, top, corsé, jean, pantalón de vestir, cargo, buzo, leggings, short, "
+                       "bermuda, falda (corta, larga, con vuelo), vestido (sencillo, con mangas, corto, ajustado, con vuelo, largo, de gala), bata, overol, zapatos, zapatos de vestir, zapatillas, botines, botas, balerinas, descalzo"),
+            "accesorios": _t("lentes, lentes de sol, gorra, sombrero, boina; o sin lentes"), "x": _n("Dónde se para, en metros"), "y": _n("Metros")}, ["nombre"]),
         _h("gesto", "Pone solo una expresión en la cara, sin tocar el cuerpo.", {
             "emocion": _t("Expresión lista", escena.EMOCIONES), "fuerza": _n("De 0 a 1.3"), "sumar": _s("Sumarla a la que ya tiene"),
             "gestos": {"type": "object", "description": "Gestos sueltos de ARKit con valor de 0 a 1, por ejemplo {\"eyeBlinkLeft\": 1, \"jawOpen\": 0.3}",
@@ -676,6 +689,53 @@ class Agente:
             vivo.redibujar()
             return {"nombre": rig.name}
         return self._cambio("personaje", f)
+
+    def h_crear_personaje(self, nombre="", x=None, y=None, **a):
+        a.pop("accion", None)
+
+        def f():
+            nuevo = str(nombre or "").strip()[:40] or "Personaje"
+            rig = next((bpy.data.objects[n] for n in vivo.personajes() if ficha.llano(n) == ficha.llano(nuevo)), None)
+            antes = gente.ficha_de(rig) if rig is not None else None
+            if rig is not None and antes is None:
+                raise ValueError("«%s» no se hizo aquí, así que no le puedo cambiar el cuerpo ni la ropa. Crea a otro personaje." % rig.name)
+            fi, avisos, no = ficha.leer(dict(a, nombre=rig.name if rig is not None else nuevo), antes)
+            yield
+            if rig is not None:
+                r = yield from gente.hacer(fi, rig)
+                vivo.V.esq = None
+            else:
+                otros = [actuar.centro_de(bpy.data.objects[n]) for n in vivo.personajes()]
+                r = yield from gente.hacer(fi)
+                r.location = (float(x) if x is not None else max((p.x for p in otros), default=-.9) + .9, float(y) if y is not None else otros[0].y if otros else 0.0, 0)
+                vivo.esconder_cubo()
+                vivo.vista_con_texturas()
+                escena.actualizar()
+                vivo.elegir(r.name, avisar=False)
+                yield
+                yield from actuar.actuar(r.name, [{"haz": "pararse"}], "foto")
+                if not otros:
+                    vivo.encuadrar(r, "cuerpo")
+            escena.actualizar()
+            actuar.refrescar_miradas(r.name)
+            vivo.deshacer_hasta_aqui("IA: " + r.name)
+            vivo.mandar_estado()
+            vivo.redibujar()
+            out = {"bien": True, "nombre": r.name, "quedo": ficha.resumen(fi)}
+            if avisos:
+                out["dile"] = avisos
+            if no:
+                out["no_entendi"] = no
+            return out
+        r = self.en_principal(f)
+        if self._ve():
+            try:
+                r["_imagenes"] = [("Cómo quedó, de cuerpo entero", self.en_principal(self._control, "frente", r["nombre"])), ("Su cara", self.en_principal(self._control, "cara", r["nombre"]))]
+            except Cancelado:
+                raise
+            except Exception as e:
+                print("Asistente: no se pudo sacar la imagen:", e)
+        return r
 
     def h_pose(self, accion, nombre="", personaje=""):
         def f():

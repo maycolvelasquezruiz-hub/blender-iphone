@@ -1762,11 +1762,8 @@ class Obra:
 
     def p_cara(self, t, seg=None, emocion="", fuerza=1.0, gestos=None):
         v = NADA.copy()
-        e = llano(emocion).replace(" ", "_")
-        if e:
-            if e not in escena.EMOCIONES:
-                raise ValueError("Emociones: %s. O usa «gestos» con los nombres de ARKit." % ", ".join(escena.EMOCIONES))
-            for k, x in escena.EMOCIONES[e].items():
+        if emocion:
+            for k, x in escena.EMOCIONES[escena.cara_lista(emocion)].items():
                 v[N_GESTOS[k]] = x * float(fuerza or 1)
         for k, x in (gestos or {}).items():
             if k in N_GESTOS:
@@ -2260,12 +2257,13 @@ def actuar(personaje="", pasos=(), modo="foto", sigue=False, nombre=""):
     O.previa = previa
     hechos, fallas = [], []
     for i, p in enumerate(pasos):
-        p = {"haz": p} if isinstance(p, str) else p
+        p = {"haz": p} if isinstance(p, str) else dict(p)
+        cual = str(p.get("haz", p.get("accion", "?")))
         try:
             O.paso(p)
-            hechos.append(str(p.get("haz", p.get("accion", ""))))
+            hechos.append(cual)
         except ValueError as e:
-            fallas.append("paso %d (%s): %s" % (i + 1, p.get("haz", "?"), e))
+            fallas.append("paso %d (%s): %s" % (i + 1, cual, e))
         yield
     if not hechos:
         raise ValueError("; ".join(fallas))

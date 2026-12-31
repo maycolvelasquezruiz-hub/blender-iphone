@@ -87,7 +87,7 @@ jobs:
           (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola.txt 2>&1 &)
           # A dónde se conecta la app mientras se usa (los servicios de la prueba están en 127.0.0.1).
           (while [ ! -e "$D/fin" ]; do for p in $(pgrep -f 'Blender.app/Blender'); do lsof -nP -a -p "$p" -i 2>/dev/null | grep -- '->' | sed 's/.*->//;s/ .*//' ; done; sleep 0.3; done > sal/conexiones.txt &)
-          for i in $(seq 1 1100); do
+          for i in $(seq 1 2000); do
             for f in "$D"/foto_*; do [ -e "$f" ] || continue; n=$(basename "$f"); xcrun simctl io "$U" screenshot --type=jpeg "sal/${n#foto_}.jpg" >/dev/null 2>&1; rm -f "$f"; done
             [ "$i" -lt 80 ] || pgrep -f 'Blender.app/Blender' >/dev/null || { echo "Blender se cerró"; break; }
             [ -e "$D/fin" ] && break; sleep 0.5

@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from . import actuar, escena, lib, lugares, nucleo, objetos, vivo
+from . import actuar, escena, ficha, gente, lib, lugares, nucleo, objetos, vivo
 from .lugares import llano
 
 COLECCION = "Objetos Actor"
@@ -308,8 +308,9 @@ def describir():
             p["tiene"] = t
         if e.get("mira"):
             p["mira_a"] = e["mira"]
-        if rig.get("actor_ficha"):
-            p["es"] = str(rig["actor_ficha"])[:160]
+        fi = gente.ficha_de(rig)
+        if fi:
+            p["es"] = ficha.resumen(fi)
         if not p["toma_puesta"]:
             p.pop("toma_puesta")
         if not p["escondido"]:

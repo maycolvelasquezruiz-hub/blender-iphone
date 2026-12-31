@@ -57,6 +57,31 @@ EMOCIONES = {
     "ojos_cerrados": {**_LR("eyeBlink", 1.0), "mouthSmileLeft": .06},
     "beso": {"mouthPucker": .72, **_LR("eyeBlink", .86), "browInnerUp": .15, "mouthFunnel": .08},
 }
+OTRAS_CARAS = {  # otras maneras de decir lo mismo
+    "feliz": "alegre contento sonriendo sonrisa sonreir encantado euforico", "sonrisa_leve": "sonriente sonrisa_suave sonrisa_ligera amable satisfecho", "triste": "melancolico apenado desanimado afligido dolido",
+    "enojado": "molesto furioso enfadado rabia ira colerico enojo indignado", "sorprendido": "asombrado sorpresa impresionado", "miedo": "asustado aterrado temor panico aterrorizado", "pensativo": "reflexivo pensando dudoso ensimismado",
+    "seductor": "sexy sensual provocativo seduciendo insinuante", "coqueto": "coqueteando picaro jugueton", "tentado": "deseo deseoso excitado con_deseo", "llanto": "llorando lloroso llorar", "serio": "frio distante firme inexpresivo",
+    "preocupado": "angustiado inquieto preocupacion", "nervioso": "ansioso tenso incomodo", "avergonzado": "verguenza apenada ruborizado", "tierno": "dulce carinoso enamorado ternura", "malicioso": "malvado maldad siniestro", "risa": "riendo carcajada riendose",
+    "cansado": "agotado somnoliento sueno con_sueno", "confundido": "desconcertado perplejo", "desconfiado": "sospecha suspicaz receloso celoso", "desprecio": "despectivo burla burlon sarcastico ironico", "gritando": "gritar grito", "dolor": "adolorido sufriendo",
+    "relajado": "tranquilo calmado sereno", "beso": "besando besar", "ojos_cerrados": "dormido durmiendo", "shock": "impactado en_shock", "neutral": "normal nada sin_expresion", "orgulloso": "arrogante altivo soberbio",
+}
+
+
+def cara_lista(nombre):
+    """El nombre exacto de una emoción aunque la digan de otra forma: «pensativa», «llorando», «muy feliz»."""
+    from .ficha import llano
+    t = llano(nombre).strip().replace(" ", "_")
+    for x in (t, t[:-1] + "o" if t.endswith("a") else t, t.replace("muy_", "").replace("un_poco_", "").replace("algo_", "")):
+        x = x[:-1] + "o" if x.endswith("a") and x not in EMOCIONES and x[:-1] + "o" in EMOCIONES else x
+        if x in EMOCIONES:
+            return x
+        for k, v in OTRAS_CARAS.items():
+            if x in v.split() or x[:-1] + "o" in v.split():
+                return k
+    for k in EMOCIONES:                                   # «triste y cansada»: la primera que se reconozca
+        if k in t or (k.endswith("o") and k[:-1] + "a" in t):
+            return k
+    raise ValueError("Emociones: %s. O usa «gestos» con los nombres de ARKit." % ", ".join(EMOCIONES))
 
 LUCES = {  # color del ambiente, fuerza del ambiente, [(lugar respecto al personaje, tamaño, fuerza, color)]
     "dia": ((.55, .72, 1.0), .9, [((-2.4, -2.6, 3.6), 1.2, 420, (1, .96, .88)), ((2.6, -1.6, 1.8), 2.6, 90, (.75, .86, 1))]),
@@ -458,9 +483,7 @@ def gesto(emocion="", gestos=None, fuerza=1.0, sumar=False, personaje=""):
             if g >= 0:
                 v[g] = sk.key_blocks[j].value
     if emocion:
-        if emocion not in EMOCIONES:
-            raise ValueError("Emociones: " + ", ".join(EMOCIONES))
-        for k, x in EMOCIONES[emocion].items():
+        for k, x in EMOCIONES[cara_lista(emocion)].items():
             v[nucleo.N_GESTOS[k]] = x * fuerza
     malos = []
     for k, x in (gestos or {}).items():

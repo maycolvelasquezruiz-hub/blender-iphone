@@ -252,11 +252,11 @@ def encuadrar(rig=None, zona=None):
     redibujar()
 
 
-ADORNOS = ("show_bones", "show_outline_selected", "show_object_origins", "show_cursor", "show_relationship_lines")
+ADORNOS = ("show_bones", "show_outline_selected", "show_object_origins", "show_cursor", "show_relationship_lines", "show_extras")
 
 
 def vista_limpia(si=True):
-    """Mientras actúas no se ven los huesos ni el borde naranja de lo elegido; al salir vuelve todo como estaba."""
+    """Mientras actúas no se ven los huesos, las rayas de las luces ni el borde naranja de lo elegido; al salir vuelve todo."""
     c = contexto_3d()
     if si == (V.adornos is not None) or not c:
         return
