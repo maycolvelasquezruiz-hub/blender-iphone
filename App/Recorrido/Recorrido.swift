@@ -508,7 +508,8 @@ enum Recorrido {
             var ya = Set<String>()
             for a in primeras(80) {
                 let n = (PHAssetResource.assetResources(for: a).first?.originalFilename ?? "?") as NSString
-                guard a.mediaType == .image, ya.insert(n.pathExtension.lowercased()).inserted else { continue }
+                // Solo fotos que nunca se hayan editado.
+                guard a.mediaType == .image, !PHAssetResource.assetResources(for: a).contains(where: { $0.type == .adjustmentData }), ya.insert(n.pathExtension.lowercased()).inserted else { continue }
                 editor = nil
                 let e = EditorVC(a, previa: nil)
                 var listo = false
