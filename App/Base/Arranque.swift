@@ -80,7 +80,7 @@ enum Arranque {
             defer { DispatchQueue.main.async { UIApplication.shared.endBackgroundTask(tarea) } }
             guard !pedazos.isEmpty else { return UserDefaults.standard.removeObject(forKey: "vistazo") }
             // Primero la miniatura buena; si esa foto está solo en iCloud, la chica que haya.
-            let modos: [PHImageRequestOptions] = [.opportunistic, .fastFormat].map { m in
+            let modos: [PHImageRequestOptions] = [PHImageRequestOptionsDeliveryMode.opportunistic, .fastFormat].map { m in
                 let o = PHImageRequestOptions()
                 o.isSynchronous = true
                 o.deliveryMode = m
