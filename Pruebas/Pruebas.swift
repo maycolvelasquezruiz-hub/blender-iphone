@@ -43,7 +43,9 @@ final class Pruebas: XCTestCase {
 
     /// El video largo de muestra (los pedazos que guarda la prueba duran muy poco).
     private func videoLargo(_ v: XCUIElement) -> XCUIElement {
-        v.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Video,' AND label ENDSWITH '0:40'")).firstMatch
+        let e = v.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Video,' AND label ENDSWITH '0:40'")).firstMatch
+        for _ in 0..<8 where !(e.exists && e.isHittable) { v.swipeUp(velocity: .slow) }
+        return e
     }
 
     private func volver() {

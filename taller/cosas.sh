@@ -30,7 +30,7 @@ salidas() { mkdir -p "$S/salidas"; cp "$(datos)"/tmp/salidas/* "$S/salidas/" 2>/
 toques() {   # toques <prueba…>: recorre la app tocando la pantalla
   for t in "$@"; do
     rm -rf /tmp/r.xcresult
-    perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD \
+    perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration ${CONF:-Debug} -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD \
       -parallel-testing-enabled NO -resultBundlePath /tmp/r.xcresult -only-testing:PruebasGaleria/Pruebas/$t ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > "$S/$t.log" 2>&1
     grep -E "PRUEBA:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | grep -v "^objc" | cut -c1-420
     xcrun simctl spawn "$U" log show --style compact --last 8m --predicate 'process == "Galeria" AND (eventMessage CONTAINS "editor:" OR eventMessage CONTAINS "biblioteca:" OR eventMessage CONTAINS "película:" OR eventMessage CONTAINS "canción para")' 2>/dev/null | tail -n +2 | cut -c1-600 | tail -12
@@ -63,4 +63,11 @@ bonitas() {   # fotos de paisajes para las capturas
   [ -f /tmp/bonitas.ok ] && return
   mkdir -p /tmp/b; for i in 1084 1039 1003 1036 1016 1069 1043 1025 237 1018 1041 1074 1022 1011 1015; do curl -sSL -m 60 -o /tmp/b/p$i.jpg "https://picsum.photos/id/$i/4032/3024.jpg" || rm -f /tmp/b/p$i.jpg; done
   ls -l /tmp/b | awk '{print $5, $9}'; for f in $(ls -tr /tmp/b/*.jpg); do xcrun simctl addmedia "$U" "$f"; done; touch /tmp/bonitas.ok
+}
+verdadera() {   # verdadera <prueba…>: la app tal cual se instala (optimizada y sin nada de pruebas adentro), recorrida con toques
+  local t=$SECONDS
+  xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/ver \
+    ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build-for-testing > "$S/verdadera.log" 2>&1 || { grep -E "error:" "$S/verdadera.log" | sort -u | head -20; return 1; }
+  echo "verdadera: $((SECONDS - t)) s"
+  CONF=Release DD=build/ver toques "$@"
 }
