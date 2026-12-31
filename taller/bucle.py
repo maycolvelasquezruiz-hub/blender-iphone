@@ -60,12 +60,12 @@ def correr(sha, tope):
                     git("fetch", "--depth", "1", "origin", RAMA)
                     corta = corta or "[cortar]" in git("log", "-1", "--format=%B", h).stdout
             if corta:
-                os.killpg(p.pid, signal.SIGTERM)
-                time.sleep(3)
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                for x in (signal.SIGTERM, signal.SIGKILL):
+                    try:
+                        os.killpg(p.pid, x)
+                    except (ProcessLookupError, PermissionError):
+                        pass
+                    time.sleep(3)
                 return "cortado", round(time.time() - t)
             if time.time() - ultimo > 40:
                 ultimo = time.time()
