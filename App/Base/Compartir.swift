@@ -139,7 +139,7 @@ final class ElegirAlbumVC: UITableViewController {
             x.image = UIImage(systemName: "photo")
             if let f = a.portada {
                 let o = PHImageRequestOptions()
-                o.deliveryMode = .fastFormat
+                o.deliveryMode = .opportunistic
                 o.isSynchronous = true
                 o.resizeMode = .exact
                 Biblioteca.unica.imagenes.requestImage(for: f, targetSize: CGSize(width: 138, height: 138), contentMode: .aspectFill, options: o) { im, _ in

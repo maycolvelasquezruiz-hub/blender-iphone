@@ -60,6 +60,12 @@ final class Pruebas: XCTestCase {
     @discardableResult
     private func abrir(_ mas: [String] = []) -> XCUIElement {
         app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_PE", "-quieto"] + mas
+        addUIInterruptionMonitor(withDescription: "preguntas del iPhone") { a in
+            let b = a.buttons.allElementsBoundByIndex
+            print("PRUEBA: interrupción: \(a.label) \(b.map(\.label))")
+            b.last?.tap()
+            return true
+        }
         app.launch()
         let lista = app.collectionViews["cuadricula"].firstMatch
         if !lista.waitForExistence(timeout: 12) {
@@ -74,6 +80,20 @@ final class Pruebas: XCTestCase {
         revisar(lista.waitForExistence(timeout: 30), "abre en las fotos")
         sleep(2)
         return lista
+    }
+
+    /// El iPhone pregunta si la app puede cambiar esa foto: se le dice que sí.
+    private func contestar() {
+        for a in [inicio, app, XCUIApplication(bundleIdentifier: "com.apple.PhotosUIPrivate.PhotosPicker"), XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")] {
+            let p = a.alerts.firstMatch
+            guard p.exists else { continue }
+            let b = p.buttons.allElementsBoundByIndex
+            decir("el iPhone pregunta: \(p.label) \(b.map(\.label))")
+            b.last?.tap()
+            return
+        }
+        // Lo muestra otro programa: se contesta por el aviso de interrupciones.
+        punto(0.5, 0.2).tap()
     }
 
     private func esperar(_ s: TimeInterval, _ si: () -> Bool) -> Bool {
@@ -224,21 +244,18 @@ final class Pruebas: XCTestCase {
             sleep(1)
             guardar.tap()
             if tocar(app.buttons["Reemplazar la original"], "Reemplazar la original") {
-                // El iPhone pregunta si la app puede cambiar esa foto.
-                let pregunta = inicio.alerts.firstMatch
-                if pregunta.waitForExistence(timeout: 12) {
-                    foto("e15b pregunta")
-                    decir("el iPhone pregunta: \(pregunta.label) \(pregunta.buttons.allElementsBoundByIndex.map(\.label))")
-                    pregunta.buttons.element(boundBy: pregunta.buttons.count - 1).tap()
-                }
+                sleep(6)
+                foto("e15b pregunta")
+                contestar()
                 let r = leerAviso(40, ["original", "No se pudo"])
                 revisar(r.contains("Puedes volver"), "reemplaza la original (\(r))")
                 sleep(3)
                 foto("e16 reemplazada")
                 tocar(app.buttons["masVisor"], "Más opciones")
                 if tocar(app.buttons["Volver a la original"], "Volver a la original") {
-                    let p2 = inicio.alerts.firstMatch
-                    if p2.waitForExistence(timeout: 6) { p2.buttons.element(boundBy: p2.buttons.count - 1).tap() }
+                    sleep(3)
+                    foto("e17 pregunta")
+                    contestar()
                     let o = leerAviso(20, ["Volvió", "No se pudo"])
                     revisar(o.contains("Volvió"), "vuelve a la original (\(o))")
                 }
@@ -260,10 +277,12 @@ final class Pruebas: XCTestCase {
         let ini = app.descendants(matching: .any)["manijaInicio"].firstMatch, fin = app.descendants(matching: .any)["manijaFin"].firstMatch
         revisar(ini.waitForExistence(timeout: 5) && fin.exists, "están las manijas para cortar")
         let x0 = ini.frame.midX, x1 = fin.frame.midX
+        decir("manijas: \(ini.frame) \(fin.frame)")
         pasar(en(ini, 0.5, 0.5), ini.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 70, dy: 0)), .slow)
         sleep(1)
         pasar(en(fin, 0.5, 0.5), fin.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -110, dy: 0)), .slow)
         sleep(1)
+        decir("manijas: \(ini.frame) \(fin.frame)")
         revisar(ini.frame.midX > x0 + 40 && fin.frame.midX < x1 - 60, "las manijas cortan el video")
         foto("v02 cortado")
         tocar(app.buttons["2×"], "velocidad 2×")
