@@ -45,7 +45,14 @@ final class Pelicula {
 
     var lista: Bool { listas >= cosas.count }
 
+    #if DEBUG
+    static weak var paraProbar: Pelicula?
+    #endif
+
     func cargar() async {
+        #if DEBUG
+        Pelicula.paraProbar = self
+        #endif
         for c in cosas where c.chica == nil {
             if c.esVideo {
                 c.video = await Traer.video(c.asset)
@@ -160,7 +167,7 @@ struct Pintor {
         let caja = CGRect(origin: .zero, size: chico)
         let mini = base.transformed(by: CGAffineTransform(translationX: chico.width / 2, y: chico.height / 2).scaledBy(x: kc, y: kc).translatedBy(x: -e.width / 2, y: -e.height / 2), highQualityDownsample: true).cropped(to: caja)
         let borron = mini.clampedToExtent().applyingGaussianBlur(sigma: 2.4).cropped(to: caja).transformed(by: CGAffineTransform(scaleX: 1 / c, y: 1 / c)).cropped(to: marco)
-            .applyingFilter("CIColorControls", parameters: [kCIInputBrightnessKey: -0.12, kCIInputSaturationKey: 1.15])
+            .applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: -0.75])
         return foto.composited(over: borron).cropped(to: marco)
     }
 }
@@ -194,7 +201,7 @@ final class Proyector {
             if let p = proximo { actual = p.0 }
             guard let b = salida.copyNextSampleBuffer() else { proximo = nil; break }
             guard let i = CMSampleBufferGetImageBuffer(b) else { continue }
-            proximo = (video.enderezar(CIImage(cvPixelBuffer: i)), CMSampleBufferGetPresentationTimeStamp(b).seconds)
+            proximo = (video.enderezar(CIImage(cvPixelBuffer: i, options: video.brilla ? [.toneMapHDRtoSDR: true] : nil)), CMSampleBufferGetPresentationTimeStamp(b).seconds)
         }
         return actual ?? proximo?.0
     }

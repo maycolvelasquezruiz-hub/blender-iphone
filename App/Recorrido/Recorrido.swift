@@ -237,6 +237,18 @@ enum Recorrido {
     }
 
     /// Edita una foto como lo haría una persona y mira cómo queda.
+    private static func pelicula() async {
+        let a = primeras(3, desde: 5) + primeras(200, videos: true).filter { $0.mediaType == .video && $0.duration < 15 }.prefix(2)
+        if let c = Musica.uno.canciones.first(where: { $0.tipo == "opus" }) ?? Musica.uno.canciones.first {
+            Task { @MainActor in
+                _ = await hasta(20) { Pelicula.paraProbar != nil }
+                Pelicula.paraProbar?.cancion = c
+                di("película con \(c.titulo) (\(c.tipo))")
+            }
+        }
+        await crear(.pelicula, "pelicula", a, espera: 8)
+    }
+
     private static func editar(_ nombre: String, _ n: Int, _ pasos: [(String, @MainActor (Taller) -> Void)], guardar: Bool = false) async {
         let o = PHFetchOptions()
         o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
@@ -257,7 +269,7 @@ enum Recorrido {
         for (p, hacer) in pasos {
             hacer(t)
             await esperar(1.4)
-            if p == "borrado" { _ = await hasta(60) { !t.borrando }; await esperar(1) }
+            if p.hasSuffix("borrado") { _ = await hasta(60) { !t.borrando }; await esperar(1) }
             await foto("e-\(nombre)-\(p)")
         }
         if guardar {
@@ -297,10 +309,10 @@ enum Recorrido {
         await foto("37-fotos-con-musica")
         m.parar()
         for f in [FormatoMusica.alac, .mp3, .m4a, .flac, .wav] {
-            let n = m.canciones.count
+            let antes = Set(m.canciones.map(\.id))
             m.convertir(s, a: f)
-            let listo = await hasta(90) { m.canciones.count > n }
-            let x = m.canciones.first { $0.tipo == f.rawValue }
+            let listo = await hasta(90) { m.canciones.contains { !antes.contains($0.id) } }
+            let x = m.canciones.first { !antes.contains($0.id) }
             di("convertir a \(f.nombre): \(listo ? "BIEN" : "FALLÓ") \(x.map { "\(String(format: "%.2f", $0.duracion)) s de \(String(format: "%.2f", s.duracion)), \(Medida.peso($0.peso)), portada \($0.portada != nil)" } ?? "")")
             if let x { m.borrar(x) }
         }
@@ -341,7 +353,21 @@ enum Recorrido {
             await crear(.collage, "collage6", primeras(6, desde: 1))
             await crear(.gif, "gif", primeras(6, desde: 6))
             if let v = primeras(200, videos: true).first(where: { $0.mediaType == .video }) { await crear(.gif, "gif-video", [v]) }
-            await crear(.pelicula, "pelicula", primeras(4, desde: 5) + primeras(200, videos: true).filter { $0.mediaType == .video && $0.duration < 15 }.prefix(1), espera: 6)
+            await pelicula()
+        case "pelicula":
+            await pelicula()
+        case "abrir":
+            // Cuánto tarda en abrir el lápiz: la primera vez y las demás.
+            for (i, n) in [2, 3, 4].enumerated() {
+                let t = Date()
+                editor = nil
+                let e = EditorVC(primeras(n + 1)[n], previa: nil)
+                Ventana.arriba?.present(e, animated: true)
+                let bien = await hasta(30) { editor != nil && editor?.paraProbar?.cargando == false }
+                di("abrir editor \(i): \(bien) en \(Int(Date().timeIntervalSince(t) * 1000)) ms")
+                await esperar(1)
+                await cerrarTodo()
+            }
         case "video":
             let v = primeras(200, videos: true).filter { $0.mediaType == .video }
             for (i, a) in v.enumerated() {
@@ -385,11 +411,16 @@ enum Recorrido {
                 await cerrarTodo()
             }
         case "borrador":
-            await editar("borrar", 3, [
-                ("0-abre", { $0.modo = .borrar }),
-                ("1-marca", { _ in editor?.marcarParaProbar([CGPoint(x: 0.22, y: 0.62), CGPoint(x: 0.46, y: 0.62), CGPoint(x: 0.3, y: 0.5), CGPoint(x: 0.42, y: 0.52)], grosor: 0.12) }),
-                ("borrado", { $0.alBorrar?() }),
-            ], guardar: true)
+            // La foto de la canoa: se borra a la chica.
+            let todas = primeras(60)
+            for a in todas.prefix(30) { di("foto \(todas.firstIndex(of: a) ?? -1): \(PHAssetResource.assetResources(for: a).first?.originalFilename ?? "?")") }
+            if let n = todas.firstIndex(where: { PHAssetResource.assetResources(for: $0).first?.originalFilename.lowercased().contains("p1011") == true }) {
+                await editar("borrar", n, [
+                    ("0-abre", { $0.modo = .borrar }),
+                    ("1-marca", { _ in editor?.marcarParaProbar([CGPoint(x: 0.612, y: 0.545), CGPoint(x: 0.655, y: 0.57), CGPoint(x: 0.7, y: 0.6), CGPoint(x: 0.75, y: 0.61), CGPoint(x: 0.7, y: 0.57), CGPoint(x: 0.735, y: 0.64)], grosor: 0.05) }),
+                    ("2-borrado", { $0.alBorrar?() }),
+                ], guardar: true)
+            }
         case "sonidos":
             await sonidos()
         case "oscuro", "dia":

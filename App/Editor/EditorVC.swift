@@ -160,12 +160,15 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
                 guard let self else { return }
                 guard let a, let v = await VideoEditable(a), let c = await v.cuadro(en: min(0.05, v.dura / 2)) else { return self.noSePudo() }
                 let f = FotoEditable(c, asset: self.asset)
+                // Muchos videos empiezan en negro: los filtros se muestran con un cuadro del medio.
+                let medio = await v.cuadro(en: v.dura / 2, lado: 640).map { CIImage(cgImage: $0) }
                 self.trabajo.async {
                     let k = min(1, 1600 / max(f.tam.width, f.tam.height)), t = CGSize(width: (f.tam.width * k).rounded(), height: (f.tam.height * k).rounded())
                     guard let g = Cocina.unica.fijar(Cocina.unica.escalar(f.base(0, hdr: false), a: t), ancho: Int(t.width), alto: Int(t.height)) else { return }
-                    let e = Cocina.unica.estudiar(g).map { Cocina.Estudio(mapa: Cocina.mapaGlobal, auto: $0.auto) }
+                    let e = Cocina.unica.estudiar(medio ?? g).map { Cocina.Estudio(mapa: Cocina.mapaGlobal, auto: $0.auto) }
                     DispatchQueue.main.async {
                         self.video = v
+                        self.muestra = medio
                         self.armar(f, g, e)
                     }
                 }
@@ -565,14 +568,14 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
         }
     }
 
+    private var muestra: CIImage?
     private func hacerMiniaturas() {
-        let g = previaGrande!, mapa = taller.estudio?.mapa
+        let g = muestra ?? previaGrande!
         trabajo.async { [weak self] in
             let lado = min(g.extent.width, g.extent.height), m: CGFloat = 168
             let c = g.cropped(to: CGRect(x: (g.extent.width - lado) / 2, y: (g.extent.height - lado) / 2, width: lado, height: lado))
                 .transformed(by: CGAffineTransform(translationX: -(g.extent.width - lado) / 2, y: -(g.extent.height - lado) / 2))
             guard let chica = Cocina.unica.fijar(Cocina.unica.escalar(c, a: CGSize(width: m, height: m)), ancho: Int(m), alto: Int(m)) else { return }
-            _ = mapa
             let r: [UIImage] = Filtro.todos.indices.map { i in
                 var x = Receta()
                 x.filtro = i
