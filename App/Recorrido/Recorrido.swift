@@ -237,6 +237,80 @@ enum Recorrido {
     }
 
     /// Edita una foto como lo haría una persona y mira cómo queda.
+    /// Una galería grande de mentira: 2400 fotos repartidas en tres años.
+    private static func llenar() async {
+        let t = Date()
+        guard PHAsset.fetchAssets(with: .image, options: nil).count < 2000 else { return di("llenar: ya está llena") }
+        let caras: [Data] = (0..<24).map { i in
+            let s = CGSize(width: i % 3 == 0 ? 1600 : 1200, height: i % 3 == 0 ? 1200 : 1600), f = UIGraphicsImageRendererFormat()
+            f.scale = 1
+            return UIGraphicsImageRenderer(size: s, format: f).jpegData(withCompressionQuality: 0.7) { x in
+                for k in 0..<60 {
+                    UIColor(hue: CGFloat((i * 37 + k * 11) % 100) / 100, saturation: 0.6, brightness: 0.35 + CGFloat(k % 7) / 12, alpha: 1).setFill()
+                    x.cgContext.fillEllipse(in: CGRect(x: CGFloat((k * 211 + i * 97) % 1500) - 150, y: CGFloat((k * 331 + i * 53) % 1500) - 150, width: 420, height: 420))
+                }
+            }
+        }
+        for b in 0..<24 {
+            try? await PHPhotoLibrary.shared().performChanges {
+                for k in 0..<100 {
+                    let r = PHAssetCreationRequest.forAsset(), n = b * 100 + k
+                    r.addResource(with: .photo, data: caras[n % 24], options: nil)
+                    r.creationDate = Date(timeIntervalSinceNow: -86400 * 3 - Double(n) * 39000)
+                }
+            }
+        }
+        di("llenar: \(PHAsset.fetchAssets(with: .image, options: nil).count) fotos en \(Int(Date().timeIntervalSince(t))) s")
+    }
+
+    /// Baja la cuadrícula a toda velocidad y mide si algún cuadro se demoró.
+    private static func fluidez() async {
+        await ir(.fotos, 3)
+        guard let c = Cuadricula.principal, let l = c.view.subviews.compactMap({ $0 as? UICollectionView }).first else { return di("fluidez: no hay cuadrícula") }
+        for (nombre, v) in [("despacio", CGFloat(900)), ("rápido", 4200), ("volando", 14000)] {
+            l.contentOffset.y = -l.adjustedContentInset.top
+            await esperar(1.5)
+            let m = Ritmo(l, v)
+            await esperar(5)
+            di("fluidez \(nombre): \(m.parar())")
+        }
+        l.contentOffset.y = -l.adjustedContentInset.top
+        await esperar(1)
+    }
+
+    /// Mueve la lista cuadro a cuadro y anota cuánto trabajó el hilo principal en cada uno.
+    private final class Ritmo {
+        private var d: CADisplayLink!
+        private weak var l: UIScrollView?
+        private let v: CGFloat
+        private var antes = 0.0, saltos: [Double] = [], trabajo: [Double] = []
+        init(_ l: UIScrollView, _ v: CGFloat) {
+            self.l = l
+            self.v = v
+            d = CADisplayLink(target: self, selector: #selector(paso))
+            d.add(to: .main, forMode: .common)
+        }
+        @objc private func paso() {
+            guard let l else { return }
+            let a = d.timestamp
+            if antes > 0 {
+                saltos.append(a - antes)
+                let t = CACurrentMediaTime()
+                l.contentOffset.y += v * min(a - antes, 0.05)
+                l.layoutIfNeeded()
+                trabajo.append(CACurrentMediaTime() - t)
+            }
+            antes = a
+        }
+        func parar() -> String {
+            d.invalidate()
+            let t = trabajo.sorted(), s = saltos.sorted()
+            guard t.count > 10 else { return "sin datos" }
+            func p(_ x: [Double], _ f: Double) -> String { String(format: "%.1f", x[min(x.count - 1, Int(Double(x.count) * f))] * 1000) }
+            return "\(saltos.count) cuadros en 5 s; trabajo por cuadro: medio \(p(t, 0.5)) ms, 95 % \(p(t, 0.95)) ms, peor \(p(t, 1)) ms; entre cuadros: medio \(p(s, 0.5)) ms, peor \(p(s, 1)) ms"
+        }
+    }
+
     private static func pelicula() async {
         let a = primeras(3, desde: 5) + primeras(200, videos: true).filter { $0.mediaType == .video && $0.duration < 15 }.prefix(2)
         if let c = Musica.uno.canciones.first(where: { $0.tipo == "opus" }) ?? Musica.uno.canciones.first {
@@ -421,6 +495,10 @@ enum Recorrido {
                     ("2-borrado", { $0.alBorrar?() }),
                 ], guardar: true)
             }
+        case "llenar":
+            await llenar()
+        case "fluidez":
+            await fluidez()
         case "sonidos":
             await sonidos()
         case "oscuro", "dia":

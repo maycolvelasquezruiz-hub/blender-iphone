@@ -70,7 +70,7 @@ enum Arranque {
     }
 
     static func guardarVistazo() {
-        guard let c = Cuadricula.principal, let pedazos = c.paraVistazo() else { return }
+        guard let c = Cuadricula.principal, let pedazos = c.paraVistazo() else { return marcar("sin vistazo") }
         let oscuro = c.traitCollection.userInterfaceStyle == .dark
         let ancho = c.view.bounds.width, alto = c.view.bounds.height
         let fondo = Tono.fondo.resolvedColor(with: c.traitCollection)
@@ -114,6 +114,7 @@ enum Arranque {
                 try? FileManager.default.removeItem(at: carpeta.appending(path: v))
             }
             UserDefaults.standard.set(n, forKey: "vistazo")
+            marcar("vistazo guardado, \(d.count / 1024) KB")
         }
     }
 

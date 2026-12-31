@@ -47,20 +47,11 @@ if os.path.exists(m):
 PY
   done
 }
-apertura() {   # graba la pantalla mientras abre: la segunda vez ya tiene la foto de la última vez
-  local a=$DD/Build/Products/Debug-iphonesimulator/Galeria.app
-  xcrun simctl terminate "$U" $APP > /dev/null 2>&1
-  xcrun simctl launch "$U" $APP > /dev/null; sleep 9
-  xcrun simctl launch "$U" com.apple.Preferences > /dev/null; sleep 6
-  xcrun simctl terminate "$U" $APP; sleep 2
-  ls -l "$(datos)/Library/Application Support/Inicio"
-  for n in 1 2; do
-    xcrun simctl io "$U" recordVideo --codec=h264 --force "$S/abre$n.mov" > /dev/null 2>&1 & local g=$!
-    sleep 3
-    xcrun simctl launch --stderr=/tmp/abre.txt --terminate-running-process "$U" $APP > /dev/null; sleep 9
-    kill -INT $g; wait $g 2>/dev/null
-    grep "PRUEBA apertura" /tmp/abre.txt 2>/dev/null || cat "$(datos)/tmp/abre.txt" 2>/dev/null
-    xcrun simctl launch "$U" com.apple.Preferences > /dev/null; sleep 4
-    xcrun simctl terminate "$U" $APP
-  done
+rapida() {   # la app como la de verdad (optimizada), pero contando lo que hace
+  local t=$SECONDS
+  xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Release -destination "platform=iOS Simulator,id=$U" -derivedDataPath build/rap \
+    ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG build > "$S/rapida.log" 2>&1 || { grep -E "error:" "$S/rapida.log" | sort -u | head -20; return 1; }
+  echo "rapida: $((SECONDS - t)) s"
+  xcrun simctl install "$U" build/rap/Build/Products/Release-iphonesimulator/Galeria.app
+  for p in photos photos-add; do xcrun simctl privacy "$U" grant $p $APP; done
 }
