@@ -214,7 +214,14 @@ final class Taller {
     /// Pone algo nuevo al centro de lo que se ve, derecho aunque la foto esté girada.
     func poner(_ q: Adorno.Que, ancho: CGFloat) {
         let c = receta.corte, t = foto.tam
-        let a = Adorno(que: q, centro: CGPoint(x: c.centro.x / t.width, y: c.centro.y / t.height), ancho: ancho * c.tam.width / t.width, giro: c.angulo)
+        // Sale al medio. Si ahí ya hay algo, sale un poco más abajo o más arriba, para que no se tapen.
+        var centro = c.centro
+        for k in [0, 0.19, -0.19, 0.36, -0.36] as [CGFloat] {
+            let d = CGPoint(x: 0, y: k * c.tam.height).applying(CGAffineTransform(rotationAngle: c.angulo))
+            centro = CGPoint(x: c.centro.x + d.x, y: c.centro.y + d.y)
+            if !receta.adornos.contains(where: { hypot($0.centro.x * t.width - centro.x, $0.centro.y * t.height - centro.y) < 0.1 * min(c.tam.width, c.tam.height) }) { break }
+        }
+        let a = Adorno(que: q, centro: CGPoint(x: centro.x / t.width, y: centro.y / t.height), ancho: ancho * c.tam.width / t.width, giro: c.angulo)
         hacer { $0.adornos.append(a) }
         elegido = a.id
     }

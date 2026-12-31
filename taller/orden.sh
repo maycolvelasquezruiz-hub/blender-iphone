@@ -5,6 +5,9 @@ instalar
 canciones
 bonitas
 xcrun simctl ui "$U" appearance dark
-sleep 15
+toques testCorto
 mirar 480 vitrina
-toques testCorto testRecorrido
+xcrun simctl ui "$U" appearance light
+mirar 200 galeria claro
+xcrun simctl ui "$U" appearance dark
+mirar 420 memoria

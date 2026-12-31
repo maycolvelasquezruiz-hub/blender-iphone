@@ -234,12 +234,18 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         capaRecorte.frame = b
         let marco = CGRect(x: -VisorVC.hueco / 2, y: 0, width: b.width + VisorVC.hueco, height: b.height)
         if paginas.frame != marco || acomodado != b.size {
+            // Al girar, primero se corre a su nuevo sitio y después se acomoda: así no suelta lo que se está viendo.
+            let prendida = pagina?.activa == true, sitio = CGPoint(x: CGFloat(indice) * marco.width, y: 0)
             acomodado = b.size
-            paginas.frame = marco
+            acomodando = true
             flujo.itemSize = marco.size
             flujo.invalidateLayout()
+            paginas.frame = marco
+            paginas.contentOffset = sitio
             paginas.layoutIfNeeded()
-            paginas.contentOffset = CGPoint(x: CGFloat(indice) * marco.width, y: 0)
+            paginas.contentOffset = sitio
+            acomodando = false
+            if prendida, pagina?.activa != true { revivir() }
         }
         let s = view.safeAreaInsets
         let arriba = max(s.top, 12) + 4
@@ -432,6 +438,14 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
         mirarVideo()
         pintarVideo()
         mirarAntes()
+    }
+
+    /// Por si el carrusel igual cambió la página: se vuelve a prender, para que un video no se quede en una foto quieta.
+    private func revivir() {
+        terminarLento(ofrecer: false)
+        dejarDeMirar()
+        paginas.layoutIfNeeded()
+        asentar()
     }
 
     /// Analiza la foto de antemano para que el recorte salga al instante.
@@ -1154,12 +1168,7 @@ final class VisorVC: UIViewController, UICollectionViewDataSource, UICollectionV
             }
             acomodando = false
             tira.poner(fotos, en: indice)
-            // Por si el carrusel igual cambió la página: se vuelve a prender, para que el video no se quede en una foto quieta.
-            if prendida, pagina?.activa != true {
-                terminarLento(ofrecer: false)
-                dejarDeMirar()
-                asentar()
-            }
+            if prendida, pagina?.activa != true { revivir() }
             return
         }
         capaRecorte.cerrar(animado: false)
