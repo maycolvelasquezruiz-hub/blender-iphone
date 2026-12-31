@@ -1,6 +1,5 @@
 source taller/cosas.sh
-COMO=build-for-testing compilar || exit 1
 rapida || exit 1
-python3 -u taller/abrir.py "$U" "$S"
-mirar 400 llenar fluidez
-python3 -u taller/abrir.py "$U" "$S"
+python3 -u taller/dyld.py "$U" $APP "$S/dyld.txt"
+otool -L build/rap/Build/Products/Release-iphonesimulator/Galeria.app/Galeria | awk '{print $1}'
+ls -l build/rap/Build/Products/Release-iphonesimulator/Galeria.app | head -40
