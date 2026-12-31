@@ -429,10 +429,13 @@ final class Pruebas: XCTestCase {
             }
             return false
         }
-        if !apretar(["ShareButton", "Compartir", "Share"]) {
+        // Recién abierta la página, Safari anuncia cosas en su barra («Traducción disponible») y no hace caso al primer toque.
+        for vez in 0..<4 where !apretar(["ShareButton", "Compartir", "Share"]) {
             _ = apretar(["MoreMenuButton", "More", "Más", "PageFormatMenuButton", "Page Menu"])
-            foto("s02 menu")
-            if !apretar(["ShareButton", "Compartir", "Share", "Compartir…", "Share…"]) { decir("Safari: \(safari.buttons.allElementsBoundByIndex.prefix(40).map { "\($0.identifier)|\($0.label)" })") }
+            foto("s02 menu \(vez)")
+            if apretar(["ShareButton", "Compartir", "Share", "Compartir…", "Share…"]) { break }
+            decir("Safari: \(safari.buttons.allElementsBoundByIndex.prefix(40).map { "\($0.identifier)|\($0.label)" })")
+            sleep(4)
         }
         sleep(3)
         foto("s03 compartir")
