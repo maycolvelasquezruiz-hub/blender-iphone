@@ -60,8 +60,10 @@ final class FotoEditable {
     enum Falla: Error { case noSePudo }
 
     /// Hace la foto final en su tamaño completo y la deja en un archivo.
-    func cocinar(_ r: Receta, estudio: Cocina.Estudio?, en u: (UTType) -> URL) throws -> (url: URL, tipo: UTType, tam: CGSize) {
+    /// Con `tipos`, solo en alguno de esos formatos: al reemplazar una foto, el iPhone no acepta todos.
+    func cocinar(_ r: Receta, estudio: Cocina.Estudio?, tipos: [UTType]? = nil, en u: (UTType) throws -> URL) throws -> (url: URL, tipo: UTType, tam: CGSize) {
         let c = Cocina.unica
+        let vale: (UTType) -> Bool = { t in tipos?.contains { $0 == t } ?? true }
         let encima = Self.adornos(r, tam: tam)
         let normal = Self.armar(base(r.borrados, hdr: false), r, mapa: estudio?.mapa, entero: tam, encima: encima)
         var brillante: CIImage?
@@ -77,20 +79,20 @@ final class FotoEditable {
 
         let espacio = Cocina.p3
         let calidad = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-        if transparente {
+        if transparente, vale(.png) {
             guard let d = c.contexto.pngRepresentation(of: i, format: .RGBA8, colorSpace: espacio, options: [:]) else { throw Falla.noSePudo }
             return try dejar(d, .png, u, i)
         }
         var o: [CIImageRepresentationOption: Any] = [calidad: 0.94]
         if let brillante { o[.hdrImage] = brillante }
-        if let d = c.contexto.heifRepresentation(of: i, format: .RGBA8, colorSpace: espacio, options: o) { return try dejar(d, .heic, u, i) }
+        if vale(.heic), let d = c.contexto.heifRepresentation(of: i, format: .RGBA8, colorSpace: espacio, options: o) { return try dejar(d, .heic, u, i) }
         o[calidad] = 0.96
         guard let d = c.contexto.jpegRepresentation(of: i, colorSpace: espacio, options: o) else { throw Falla.noSePudo }
         return try dejar(d, .jpeg, u, i)
     }
 
-    private func dejar(_ d: Data, _ t: UTType, _ u: (UTType) -> URL, _ i: CIImage) throws -> (url: URL, tipo: UTType, tam: CGSize) {
-        let a = u(t)
+    private func dejar(_ d: Data, _ t: UTType, _ u: (UTType) throws -> URL, _ i: CIImage) throws -> (url: URL, tipo: UTType, tam: CGSize) {
+        let a = try u(t)
         try d.write(to: a, options: .atomic)
         return (a, t, i.extent.size)
     }

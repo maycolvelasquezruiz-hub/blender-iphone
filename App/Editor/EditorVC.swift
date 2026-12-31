@@ -1165,12 +1165,7 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
                     } else {
                         guard let entrada else { throw FotoEditable.Falla.noSePudo }
                         let s = PHContentEditingOutput(contentEditingInput: entrada)
-                        var falla = false
-                        _ = try f.cocinar(r, estudio: e) { t in
-                            guard let u = try? s.renderedContentURL(for: t) else { falla = true; return s.renderedContentURL }
-                            return u
-                        }
-                        if falla { throw FotoEditable.Falla.noSePudo }
+                        _ = try f.cocinar(r, estudio: e, tipos: s.supportedRenderedContentTypes) { try s.renderedContentURL(for: $0) }
                         s.adjustmentData = PHAdjustmentData(formatIdentifier: "com.jairo.galeria.editor", formatVersion: "1", data: Data("1".utf8))
                         Biblioteca.unica.reemplazar(a, con: s) { bien in fin(bien, nil) }
                     }

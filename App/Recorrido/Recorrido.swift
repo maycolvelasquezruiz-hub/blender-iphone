@@ -506,6 +506,7 @@ enum Recorrido {
                 t.alGuardar?(false)
                 await esperar(4)
                 await foto("r-\(n.pathExtension)")
+                if n.pathExtension.lowercased() != "gif" { await sacar(a, "r-\(n.pathExtension)") }
                 di("reemplazar \(n): \(await hasta(10) { listo } ? "BIEN" : "no"), guardando \(t.guardando), dijo que no \(Biblioteca.unica.dijoQueNo)")
                 await cerrarTodo()
             }
