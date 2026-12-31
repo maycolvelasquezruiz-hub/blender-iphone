@@ -25,9 +25,16 @@ final class Biblioteca: NSObject, PHPhotoLibraryChangeObserver {
 
     // MARK: Cambios
 
+    /// La persona tocó «No permitir» en la pregunta del iPhone: no es una falla.
+    private(set) var dijoQueNo = false
+
     private func cambiar(_ que: @escaping () -> Void, _ fin: ((Bool) -> Void)?) {
-        PHPhotoLibrary.shared().performChanges(que) { bien, _ in
-            DispatchQueue.main.async { fin?(bien) }
+        PHPhotoLibrary.shared().performChanges(que) { bien, falla in
+            if let falla { NSLog("biblioteca: \(falla)") }
+            DispatchQueue.main.async {
+                self.dijoQueNo = (falla as? PHPhotosError)?.code == .userCancelled
+                fin?(bien)
+            }
         }
     }
 

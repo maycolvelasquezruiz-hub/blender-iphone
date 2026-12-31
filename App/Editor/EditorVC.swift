@@ -1148,7 +1148,10 @@ final class EditorVC: UIViewController, UIScrollViewDelegate, PKCanvasViewDelega
             UIApplication.shared.endBackgroundTask(tarea)
             guard let self else { return }
             self.taller.guardando = false
-            guard bien else { return self.avisar("No se pudo guardar", "exclamationmark.triangle.fill") }
+            guard bien else {
+                if !Biblioteca.unica.dijoQueNo { self.avisar("No se pudo guardar", "exclamationmark.triangle.fill") }
+                return
+            }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             self.alTerminar?(id)
             self.cerrar()

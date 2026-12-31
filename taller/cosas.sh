@@ -32,8 +32,8 @@ toques() {   # toques <prueba…>: recorre la app tocando la pantalla
     rm -rf /tmp/r.xcresult
     perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild -project Galeria.xcodeproj -scheme Galeria -configuration Debug -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD \
       -parallel-testing-enabled NO -resultBundlePath /tmp/r.xcresult -only-testing:PruebasGaleria/Pruebas/$t ARCHS=arm64 CODE_SIGN_IDENTITY=- test-without-building > "$S/$t.log" 2>&1
-    grep -E "PRUEBA:|error:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | sed "s#$PWD/##g" | cut -c1-400 | sort -u -s -k1,1000 | head -5 > /dev/null
-    grep -E "PRUEBA:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | cut -c1-420
+    grep -E "PRUEBA:|measured|Test Case.*(passed|failed)|crash" "$S/$t.log" | grep -v "^objc" | cut -c1-420
+    xcrun simctl spawn "$U" log show --style compact --last 8m --predicate 'process == "Galeria" AND (eventMessage CONTAINS "editor:" OR eventMessage CONTAINS "biblioteca:" OR eventMessage CONTAINS "película:" OR eventMessage CONTAINS "canción para")' 2>/dev/null | tail -n +2 | cut -c1-600 | tail -12
     rm -rf /tmp/adj; mkdir -p /tmp/adj; xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/adj > /dev/null 2>&1
     python3 - "$S/fotos" <<'PY'
 import json, sys, subprocess, re, os
@@ -45,5 +45,22 @@ if os.path.exists(m):
             if n.lower().endswith(('.png', '.jpeg', '.jpg')) and not n.startswith('UI Snapshot'):
                 subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '/tmp/adj/' + a['exportedFileName'], '--out', f"{sys.argv[1]}/{os.path.splitext(n)[0].replace(' ', '-')}.jpg"], capture_output=True)
 PY
+  done
+}
+apertura() {   # graba la pantalla mientras abre: la segunda vez ya tiene la foto de la última vez
+  local a=$DD/Build/Products/Debug-iphonesimulator/Galeria.app
+  xcrun simctl terminate "$U" $APP > /dev/null 2>&1
+  xcrun simctl launch "$U" $APP > /dev/null; sleep 9
+  xcrun simctl launch "$U" com.apple.Preferences > /dev/null; sleep 6
+  xcrun simctl terminate "$U" $APP; sleep 2
+  ls -l "$(datos)/Library/Application Support/Inicio"
+  for n in 1 2; do
+    xcrun simctl io "$U" recordVideo --codec=h264 --force "$S/abre$n.mov" > /dev/null 2>&1 & local g=$!
+    sleep 3
+    xcrun simctl launch --stderr=/tmp/abre.txt --terminate-running-process "$U" $APP > /dev/null; sleep 9
+    kill -INT $g; wait $g 2>/dev/null
+    grep "PRUEBA apertura" /tmp/abre.txt 2>/dev/null || cat "$(datos)/tmp/abre.txt" 2>/dev/null
+    xcrun simctl launch "$U" com.apple.Preferences > /dev/null; sleep 4
+    xcrun simctl terminate "$U" $APP
   done
 }

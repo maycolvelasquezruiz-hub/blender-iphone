@@ -224,12 +224,21 @@ final class Pruebas: XCTestCase {
             sleep(1)
             guardar.tap()
             if tocar(app.buttons["Reemplazar la original"], "Reemplazar la original") {
+                // El iPhone pregunta si la app puede cambiar esa foto.
+                let pregunta = inicio.alerts.firstMatch
+                if pregunta.waitForExistence(timeout: 12) {
+                    foto("e15b pregunta")
+                    decir("el iPhone pregunta: \(pregunta.label) \(pregunta.buttons.allElementsBoundByIndex.map(\.label))")
+                    pregunta.buttons.element(boundBy: pregunta.buttons.count - 1).tap()
+                }
                 let r = leerAviso(40, ["original", "No se pudo"])
                 revisar(r.contains("Puedes volver"), "reemplaza la original (\(r))")
                 sleep(3)
                 foto("e16 reemplazada")
                 tocar(app.buttons["masVisor"], "Más opciones")
                 if tocar(app.buttons["Volver a la original"], "Volver a la original") {
+                    let p2 = inicio.alerts.firstMatch
+                    if p2.waitForExistence(timeout: 6) { p2.buttons.element(boundBy: p2.buttons.count - 1).tap() }
                     let o = leerAviso(20, ["Volvió", "No se pudo"])
                     revisar(o.contains("Volvió"), "vuelve a la original (\(o))")
                 }

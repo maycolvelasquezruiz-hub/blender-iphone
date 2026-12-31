@@ -316,7 +316,8 @@ private struct Celdita: View {
             Color.gray.opacity(0.35)
             if let i = p.imagen { Image(uiImage: i).resizable().frame(width: l.width, height: l.height).offset(x: l.minX, y: l.minY) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .frame(width: marco.width, height: marco.height)
+        // Pegada arriba a la izquierda: el corrimiento ya viene en la cuenta.
+        .frame(width: marco.width, height: marco.height, alignment: .topLeading)
         .clipShape(.rect(cornerRadius: radio))
         .overlay { RoundedRectangle(cornerRadius: radio).strokeBorder(.white, lineWidth: elegida ? 4 : 0).shadow(radius: elegida ? 4 : 0) }
         .contentShape(.rect)

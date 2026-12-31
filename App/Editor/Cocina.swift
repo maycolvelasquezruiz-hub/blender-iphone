@@ -281,9 +281,11 @@ extension Cocina {
         }
         satura /= Float(n)
         var l = Luz()
-        l[.brillo] = entre((0.45 - p(0.5)) * 1.1, -0.18, 0.4)
+        // Una hoja, una captura o la nieve son blancas a propósito: no se oscurecen.
+        let blanca = entre((quemado - 0.15) * 5, 0, 1)
+        l[.brillo] = p(0.5) > 0.45 ? entre((0.45 - p(0.5)) * 0.5, -0.1, 0) * (1 - blanca) : entre((0.45 - p(0.5)) * 1.1, 0, 0.4)
         l[.sombras] = entre((oscuro - 0.22) * 0.8, 0, 0.42)
-        l[.luces] = -entre((quemado - 0.02) * 5, 0, 0.45)
+        l[.luces] = -entre((quemado - 0.02) * 5, 0, 0.45) * (1 - blanca)
         l[.contraste] = entre((0.9 - (p(0.99) - p(0.01))) * 0.8, 0.04, 0.32)
         l[.negros] = entre((p(0.01) - 0.05) * 3, 0, 0.4)
         l[.color] = satura < 0.03 ? 0 : entre((0.42 - satura) * 0.7, 0, 0.24)

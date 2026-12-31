@@ -133,8 +133,8 @@ struct Pintor {
             }
             r = x.composited(over: r).cropped(to: marco)
         }
-        // Empieza desde negro y termina en negro, sin golpes.
-        let fin = turnos.last?.sale ?? 0, luz = min(1, t / 0.35, max(0, fin - t) / 0.6)
+        // Termina en negro, sin golpes. Empieza de frente con la primera foto: esa es la cara que tendrá en la galería.
+        let fin = turnos.last?.sale ?? 0, luz = min(1, max(0, fin - t) / 0.6)
         return luz < 0.999 ? transparente(r, suave(luz)).composited(over: CIImage(color: .black).cropped(to: marco)) : r
     }
 

@@ -53,6 +53,11 @@ final class VistaCorte: UIView, UIGestureRecognizerDelegate {
     }
     required init?(coder: NSCoder) { fatalError() }
 
+    override var accessibilityFrame: CGRect {
+        get { UIAccessibility.convertToScreenCoordinates(caja, in: self) }
+        set {}
+    }
+
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
 
     func poner(_ r: CGRect) {
