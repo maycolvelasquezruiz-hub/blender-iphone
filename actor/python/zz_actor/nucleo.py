@@ -642,7 +642,7 @@ class Actor:
         """Mano relajada cuando no se ve: dedos un poco cerrados."""
         r = self.esq.r
         lat = nor(mano @ r["palma_" + s])
-        sig = 1 if s == "l" else -1
+        sig = -1 if s == "l" else 1
         # Hacia la palma: se decide con el pulgar, que siempre queda de ese lado.
         for d, _ in DEDOS:
             pa = mano
