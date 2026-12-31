@@ -16,7 +16,7 @@ final class Cuadricula: UIViewController, UICollectionViewDataSource, UICollecti
     private var nivel = min(max(Ajustes.tamano, 0), 4)
 
     private let disposicion = Disposicion()
-    private lazy var lista = UICollectionView(frame: .zero, collectionViewLayout: disposicion)
+    private(set) lazy var lista = UICollectionView(frame: .zero, collectionViewLayout: disposicion)
     private let deslizador = Deslizador()
     private let vacio = UILabel()
     private let cola = DispatchQueue(label: "galeria.leer", qos: .userInitiated)
