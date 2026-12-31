@@ -252,9 +252,9 @@ enum Recorrido {
             } catch { di("motor: FALLÓ \(error) \((error as? Fallo)?.detalle ?? "")") }
             await cerrarTodo()
         case "tiktok":
-            await enlace("https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705", "10-tiktok-video")
+            await enlace("https://www.tiktok.com/@patroxofficial/video/6742501081818877190", "10-tiktok-video")
             await enlace("https://www.tiktok.com/@barbrusa_social/photo/7655373207515663639", "11-tiktok-vivas")
-            await enlace("https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705", "12-tiktok-musica", opcion: "musica")
+            await enlace("https://www.tiktok.com/@patroxofficial/video/6742501081818877190", "12-tiktok-musica", opcion: "musica")
         case "facebook":
             await enlace("https://www.facebook.com/cnn/videos/10155529876156509/", "20-facebook-720", opcion: "c1")
             await enlace("https://www.facebook.com/joho.press.jp/posts/pfbid02mfFRpVkErLQxQ8cpD2f1hwXEVsFzK8kfNBKdK2Jndnx6AkmMQZuXhovwDgwvoDNil", "21-facebook-fotos")
@@ -316,7 +316,7 @@ enum Recorrido {
         case "copiar":
             await ir(.bajar)
             leido = nil
-            UIPasteboard.general.string = "Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja"
+            UIPasteboard.general.string = "Mira este video https://www.tiktok.com/@patroxofficial/video/6742501081818877190 jaja"
             c.mirarPortapapeles()
             di("copiar enlace conocido: se abrió solo \(await hasta(8) { c.mirando != nil })")
             await cerrar()

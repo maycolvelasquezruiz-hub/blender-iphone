@@ -8,7 +8,7 @@ hasta() { for i in $(seq 1 "$2"); do grep -aq "$1" "$S/copiado.txt" && return; s
 # igual que cuando en el iPhone se elige Ajustes › Galería › Pegar desde otras apps › Permitir.
 sqlite3 ~/Library/Developer/CoreSimulator/Devices/"$U"/data/Library/TCC/TCC.db \
   "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServicePasteboard', 'com.jairo.galeria', 0, 2, 4, 2, 0)" || echo "no se pudo dar el permiso"
-copiar 'Mira este video https://www.tiktok.com/@ichuyfamilia/video/7722942246592744705 jaja'
+copiar 'Mira este video https://www.tiktok.com/@patroxofficial/video/6742501081818877190 jaja'
 xcrun simctl launch --console-pty --terminate-running-process "$U" com.jairo.galeria > "$S/copiado.txt" 2>&1 & L=$!
 hasta "portapapeles: detect" 60; sleep 12; foto 70-copiar-y-abrir
 xcrun simctl launch "$U" com.apple.mobilesafari; sleep 8
