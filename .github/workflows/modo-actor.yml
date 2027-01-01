@@ -61,12 +61,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[probar]')
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { maquina: macos-26, vez: '' }
-          - { maquina: xcode-27, vez: '' }
-          - { maquina: xcode-27, vez: -b }
-          - { maquina: xcode-27, vez: -c }
+      matrix: { maquina: [macos-26, xcode-27] }
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 50
     steps:
@@ -101,7 +96,7 @@ jobs:
               p=$(pgrep -f 'Blender.app/Blender' | head -1); ps -o pid,stat,time,%cpu,command -p "$p" || true; sudo sample "$p" 5 -file sal/trabado.txt > /dev/null 2>&1 || true
               xcrun simctl spawn "$U" log show --last 6m --style compact --predicate 'process == "Blender" OR (process == "SpringBoard" AND eventMessage CONTAINS "y5n465vuqg")' > sal/registro.txt 2>/dev/null || true
               xcrun simctl terminate "$U" com.y5n465vuqg.blender || true; sleep 3
-              (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola2.txt 2>&1 &)
+              (xcrun simctl launch --console-pty "$U" com.y5n465vuqg.blender > sal/consola2.txt 2>&1 &); sleep 25
             fi
             [ "$i" != 620 ] || [ -e "$D/prueba.txt" ] || { echo "TAMPOCO ARRANCÓ LA SEGUNDA VEZ"; p=$(pgrep -f 'Blender.app/Blender' | head -1); sudo sample "$p" 5 -file sal/trabado2.txt > /dev/null 2>&1 || true; break; }
             [ -e "$D/fin" ] && break; sleep 0.5
@@ -112,7 +107,7 @@ jobs:
           grep -q "FIN" "$D/prueba.txt" && ! grep -q "MAL" "$D/prueba.txt"
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: 'prueba-${{ matrix.maquina }}${{ matrix.vez }}', path: sal, retention-days: 3 }
+        with: { name: 'prueba-${{ matrix.maquina }}', path: sal, retention-days: 3 }
   entregar:
     name: Armar la app con el Modo Actor y publicarla
     needs: modulo

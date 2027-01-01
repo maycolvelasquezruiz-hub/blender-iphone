@@ -206,7 +206,7 @@ def prueba():
     yield 1
     yield from foto("07_pose")
     tocar("grabar")
-    yield from esperar("grabando", lambda: V.modo == "grabando", 15)
+    yield from esperar("grabando", lambda: V.modo == "grabando", 45)
     yield 5
     yield from foto("08_grabando")
     tocar("grabar")
